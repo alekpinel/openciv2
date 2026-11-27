@@ -222,6 +222,37 @@ static void ensure_focus(void)
         }
 }
 
+/* Screenshots NAME.bmp (and NAME-hd.bmp with HD graphics) in CIV2_SHOT_DIR. */
+void replay_shot(const char *name)
+{
+    char path[1300];
+    snprintf(path, sizeof path, "%s/%s.bmp", shot_dir, name);
+    plat_screenshot(path);
+    if (hd_on) {        /* HD graphics (CIV2_TEST_HD): the frame too */
+        snprintf(path, sizeof path, "%s/%s-hd.bmp", shot_dir, name);
+        hd_screenshot(path);
+    }
+    plat_log("shot %s at t=%lu ms\n", name, (unsigned long)(vclock_us / 1000));
+}
+
+/* A key combination ("shift+F1") pressed (up 0) or released (up 1), to the focus (bridge.c). */
+void replay_key(const char *combo, int up)
+{
+    char buf[64];
+    ensure_focus();
+    snprintf(buf, sizeof buf, "%s", combo);
+    press_combo(buf, up);
+}
+
+/* A click at desktop (x, y), button as the script's `click` (bridge.c). */
+void replay_click(int x, int y, int button)
+{
+    int b = button == 3 ? 2 : button == 2 ? 3 : 1;
+    input_mouse_move(x, y);
+    input_mouse_button(b, 1);
+    input_mouse_button(b, 0);
+}
+
 /* Screenshot of the desktop as a 24-bit BMP. */
 void plat_screenshot(const char *path)
 {
@@ -398,14 +429,7 @@ void replay_run_script(void)
             next_action_us = vclock_us + 100 * 1000;
             break;
         } else if (!strcmp(cmd, "shot")) {
-            char path[1300];
-            snprintf(path, sizeof path, "%s/%s.bmp", shot_dir, arg);
-            plat_screenshot(path);
-            if (hd_on) {        /* HD graphics (CIV2_TEST_HD): the frame too */
-                snprintf(path, sizeof path, "%s/%s-hd.bmp", shot_dir, arg);
-                hd_screenshot(path);
-            }
-            plat_log("shot %s at t=%lu ms\n", arg, (unsigned long)(vclock_us / 1000));
+            replay_shot(arg);
         } else if (!strcmp(cmd, "file")) {
             plat_getcwd(next_file, sizeof next_file);
             snprintf(next_file + strlen(next_file), sizeof next_file - strlen(next_file), "\\%s", arg);
@@ -415,7 +439,7 @@ void replay_run_script(void)
             plat_log("replay: unknown command %s\n", cmd);
         }
     }
-    if (script_pos >= script_len && vclock_us >= next_action_us)
+    if (script_pos >= script_len && vclock_us >= next_action_us && !plat_bridge_headless())
         finish();
     running = 0;
 }
@@ -438,10 +462,11 @@ void replay_init(void)
         if (call_log)
             setvbuf(call_log, NULL, _IOLBF, 0);
     }
-    if (!plat_replay)
-        return;
     if (d && *d)
         snprintf(shot_dir, sizeof shot_dir, "%s", d);
-    load_script(getenv("CIV2_SCRIPT"));
+    if (!plat_replay)
+        return;
+    if (getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT"))
+        load_script(getenv("CIV2_SCRIPT"));
     plat_log("replay: %d script lines\n", script_len);
 }

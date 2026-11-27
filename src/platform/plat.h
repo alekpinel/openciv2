@@ -335,6 +335,11 @@ extern char plat_game_dir[], plat_win_dir[], plat_data_dir[];
 void replay_run_script(void);
 extern int replay_hold;         /* > 0: the replay's script waits */
 int replay_file_dialog(OPENFILENAMEA *ofn, const char *kind);
+/* The bot bridge (bridge.c): CIV2_BRIDGE_PORT set; headless unless CIV2_BRIDGE_WINDOW. */
+int plat_bridge_requested(void);
+int plat_bridge_headless(void);
+void bridge_init(void);
+void bridge_poll(void);
 void sound_init(void);
 /* A sound effect the game folder lacks (NAME.WAV): OpenCiv2's own made
    (data/native/sound), 1 and its host path; 0 if none or no sound. */

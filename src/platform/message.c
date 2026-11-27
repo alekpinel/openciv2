@@ -1011,6 +1011,7 @@ void plat_idle(void)
         CLK("clk advance %llu @%llu\n", (unsigned long long)IDLE_STEP_MS * 1000, (unsigned long long)vclock_us);
         timers_fire();
         replay_run_script();
+        bridge_poll();
     } else {
         /* PeekMessage does not wait, as on Windows: the game runs work such
          * as building the world as its idle task, a small step per empty
@@ -1030,6 +1031,7 @@ void plat_idle(void)
         timers_fire();
         if (plat_replay)
             replay_run_script();
+        bridge_poll();
     }
 }
 

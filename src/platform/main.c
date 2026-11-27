@@ -260,7 +260,7 @@ int main(int argc, char **argv)
 #endif
     int classic = getenv("CIV2_CLASSIC") && *getenv("CIV2_CLASSIC");
     plat_unit_test = unit_test;
-    plat_replay = !unit_test && getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT");
+    plat_replay = !unit_test && ((getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT")) || plat_bridge_headless());
     /* Replays reproduce the reference desktop (Wine without a window
        manager) unless CIV2_NORMAL_DESKTOP is set. */
     plat_normal_desktop = !plat_replay || (getenv("CIV2_NORMAL_DESKTOP") && *getenv("CIV2_NORMAL_DESKTOP"));
@@ -380,6 +380,8 @@ int main(int argc, char **argv)
             plat_scale = atoi(scale);
     }
     replay_init();
+    if (!unit_test)
+        bridge_init();
     extras_load();
     fixes_load();
     pointer_init(screen_w / 2, screen_h / 2);      /* where the X server puts it */
