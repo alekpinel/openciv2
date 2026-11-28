@@ -3,6 +3,7 @@
 #include "auto_common.h"
 #include "hd_game.h"
 #include "lang.h"
+#include "bridge.h"
 
 /* 00408010 auto */
 void WndBase::set_cursor(i32 cursor)
@@ -5232,12 +5233,14 @@ void ModalMenuWindow::run_modal_loop()
     }
     wnd = get_window();
     wnd_obj_disable_owner(wnd,owner2);
+    bridge_wait_enter(BRIDGE_WAIT_MODAL);  /* (port) bridge.h */
     while (modal_running != 0) {
       win_pump_one_message();
       if (on_modal_idle != 0) {
         on_modal_idle();
       }
     }
+    bridge_wait_leave();
     if (modal_wnd.depth == 0) {
       owner_after = 0;
     }

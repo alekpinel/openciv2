@@ -447,6 +447,12 @@ LRESULT WINAPI DispatchMessageA(const MSG *m)
 
 static int send_depth;
 
+/* How many window procedures are running, one inside another (bridge.c). */
+int plat_send_depth(void)
+{
+    return send_depth;
+}
+
 static int is_builtin_proc(WNDPROC p)
 {
     return p == ctl_edit_proc || p == ctl_listbox_proc || p == ctl_combobox_proc || p == ctl_scrollbar_proc ||

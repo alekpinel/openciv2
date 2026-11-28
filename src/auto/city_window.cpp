@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "lang.h"
+#include "bridge.h"
 
 /* 00500e00 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -3709,10 +3710,12 @@ void CityWindow::open(int city)
         popup_text((const char *)(*(i8 * *)str_ptr_labels_rest),(const char *)&str_disorder2);
         popup_text((const char *)(*(i8 * *)str_ptr_labels_rest),(const char *)&str_disorder3);
       }
+      bridge_wait_enter(BRIDGE_WAIT_CITY);  /* (port) bridge.h */
       while (((redraw_suspended == 0 && (is_closed == 0))
              && (city_wnd_state.exit_requested == 0))) {
         win_pump_one_message();
       }
+      bridge_wait_leave();
     }
   }
   return;
