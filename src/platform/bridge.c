@@ -9,14 +9,16 @@
  *   {"cmd":"get_state"}                      the state (src/game/bridge_game.cpp)
  *   {"cmd":"key","keys":"KP_8 shift+F1"}     keys as the replay's `key`
  *   {"cmd":"type","text":"Rome"}             text as the replay's `type`
- *   {"cmd":"click","x":X,"y":Y,"button":B}   B 1 left, 2 middle, 3 right
+ *   {"cmd":"click","x":X,"y":Y,"button":B,"hold":"shift"}
+ *                                            B 1 left, 2 middle, 3 right; hold: keys held down meanwhile
  *   {"cmd":"choose","option":N}              the open dialog's option N (0-based)
  *   {"cmd":"button","button":N}              the open dialog's button N (0-based)
  *   {"cmd":"wait"}                           nothing; answered as input is
  *   {"cmd":"file","name":"NAME"}             the next file dialog answered with NAME in the game folder
  *   {"cmd":"shot","name":"NAME"}             NAME.bmp in CIV2_SHOT_DIR, as the replay's `shot`
  *   {"cmd":"windows"}                        the windows and their controls, through the window API only
- *   {"cmd":"memory","block":"B","civ":C}     memory block B (map, tiles, known, units, cities), raw, as base64;
+ *   {"cmd":"memory","block":"B","civ":C}     memory block B (map, tiles, known, units, cities, view,
+ *                                            city_clickmap), raw, as base64;
  *                                            known: civilization C's layer
  *
  * Input requests are answered once the input has been delivered and the
@@ -409,7 +411,15 @@ static void handle_request(const char *line, int may_defer)
         add_step(STEP_TYPE, arg, 0, 0, 0);
         await_game(line);
     } else if (!strcmp(cmd, "click")) {
+        char *save = NULL, *k;
+        int held = json_string(line, "hold", arg, sizeof arg);
+        if (held)
+            for (k = strtok_r(arg, " \t", &save); k; k = strtok_r(NULL, " \t", &save))
+                add_step(STEP_KEYDOWN, k, 0, 0, 0);
         add_step(STEP_CLICK, NULL, json_int(line, "x", 0), json_int(line, "y", 0), json_int(line, "button", 1));
+        if (held && json_string(line, "hold", arg, sizeof arg))
+            for (k = strtok_r(arg, " \t", &save); k; k = strtok_r(NULL, " \t", &save))
+                add_step(STEP_KEYUP, k, 0, 0, 0);
         await_game(line);
     } else if (!strcmp(cmd, "choose") || !strcmp(cmd, "button")) {
         err = cmd[0] == 'c' ? bridge_choose(json_int(line, "option", -1)) : bridge_button(json_int(line, "button", -1));

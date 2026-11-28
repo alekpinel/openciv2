@@ -206,7 +206,7 @@ EXTERN_C char *bridge_state_json(void)
     return j.buf;
 }
 
-/* The memory block named block (map, tiles, known, units, cities) in the original's layout: its start, and its size
+/* The memory block named block (map, tiles, known, units, cities, view, city_clickmap) in the original's layout: its start, and its size
    in *size; NULL if there is none.  known: civilization civ's layer. */
 EXTERN_C const void *bridge_memory(const char *block, int civ, int *size)
 {
@@ -222,6 +222,14 @@ EXTERN_C const void *bridge_memory(const char *block, int civ, int *size)
     if (!strcmp(block, "map")) {
         *size = (int)sizeof map;
         return &map;
+    }
+    if (!strcmp(block, "view")) {
+        *size = (int)sizeof(MapView);
+        return &map_views_block.map_view_recs[0];
+    }
+    if (!strcmp(block, "city_clickmap")) {
+        *size = (int)sizeof(ClickMap);
+        return &city_wnd.clickmap;
     }
     if (!map_data.allocated || map.area <= 0)
         return NULL;
