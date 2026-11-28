@@ -1,9 +1,10 @@
 /*
  * (port) The bot bridge's game side (src/platform/bridge.c): the state as
  * JSON, from the player's civilization's side, with what the game waits
- * for; the game's memory blocks, raw, in the original's layout
- * (civ2types.h); and the choices of the open dialog, made as a double click
- * on an option or a click on a button makes them.
+ * for and every civilization's names; the game's memory blocks, raw, in the
+ * original's layout (civ2types.h); and the choices of the open dialog, made
+ * as a double click on an option or a picture or a click on a button makes
+ * them.
  */
 #include <stdarg.h>
 #include "auto_common.h"
@@ -121,11 +122,18 @@ int selected_index(Dialog *d)
     return -1;
 }
 
+/* The dialog's pictures if they are to choose from (a unit among a tile's), else NULL. */
+DialogSprite *choosable_sprites(const Dialog *d)
+{
+    return (d->style_flags & 0x20000) ? d->sprite_list : NULL;
+}
+
 void put_dialog(Json *j, Dialog *d)
 {
     const DialogLine *line;
     const DialogOption *option;
     const DialogEditField *field;
+    const DialogSprite *sprite;
     int i, selected = selected_index(d);
     put_text(j, "{\"title\":");
     put_string(j, (const char *)d->title_text);
@@ -145,6 +153,12 @@ void put_dialog(Json *j, Dialog *d)
     for (i = 0; i < button_count(d); i++) {
         put_text(j, i ? "," : "");
         put_string(j, button_label(d, i));
+    }
+    put_text(j, "],\"sprites\":[");
+    for (sprite = choosable_sprites(d), i = 0; sprite; sprite = sprite->next, i++) {
+        putf(j, "%s{\"index\":%d,\"id\":%d,\"text\":", i ? "," : "", i, (int)sprite->id);
+        put_string(j, sprite->label);
+        putf(j, ",\"selected\":%s}", sprite == d->selected_sprite ? "true" : "false");
     }
     put_text(j, "],\"edit_fields\":[");
     for (field = d->edit_field_list, i = 0; field; field = field->next, i++) {
@@ -202,15 +216,40 @@ EXTERN_C char *bridge_state_json(void)
         put_civ(&j, c);
     else
         put_text(&j, "null");
-    put(&j, "}", 1);
+    put_text(&j, ",\"civs\":[");
+    for (int i = 0; i < 8; i++) {
+        putf(&j, "%s{\"id\":%d,\"name\":", i ? "," : "", i);
+        put_string(&j, civ_name_plural(i));
+        put_text(&j, ",\"adjective\":");
+        put_string(&j, (const char *)(iptr)civ_adjective(i));
+        put_text(&j, ",\"leader\":");
+        put_string(&j, civ_leader_name(i));
+        put_text(&j, "}");
+    }
+    put(&j, "]}", 2);
     return j.buf;
 }
 
-/* The memory block named block (map, tiles, known, units, cities, view, city_clickmap) in the original's layout: its start, and its size
-   in *size; NULL if there is none.  known: civilization civ's layer. */
+/* The memory block named block (game, civs, map, tiles, known, units, cities, view, city_clickmap,
+   taxrate) in the original's layout: its start, and its size in *size; NULL if there is none.
+   known: civilization civ's layer.  taxrate: the tax rate dialog, while it is open. */
 EXTERN_C const void *bridge_memory(const char *block, int civ, int *size)
 {
     *size = 0;
+    if (!strcmp(block, "game")) {
+        *size = (int)sizeof(GameState);
+        return &game;
+    }
+    if (!strcmp(block, "civs")) {
+        *size = 8 * (int)sizeof(Civ);
+        return civs;
+    }
+    if (!strcmp(block, "taxrate")) {
+        if (!taxrate_wnd.active || !taxrate_wnd.dlg)
+            return NULL;
+        *size = (int)sizeof(TaxRateDialog);
+        return taxrate_wnd.dlg;
+    }
     if (!strcmp(block, "units")) {
         *size = game.num_units * (int)sizeof(Unit);
         return units;
@@ -244,13 +283,26 @@ EXTERN_C const void *bridge_memory(const char *block, int civ, int *size)
     return NULL;
 }
 
-/* The open dialog's option at index chosen (a double click on it); NULL or why not. */
+/* The open dialog's option at index chosen (a double click on it), or its picture at index if it has
+   pictures to choose from and no options; NULL or why not. */
 EXTERN_C const char *bridge_choose(int index)
 {
     Dialog *d = open_dialog();
     DialogOption *o;
+    DialogSprite *sprite;
+    int i;
     if (!d)
         return "no dialog";
+    if (!d->option_list && choosable_sprites(d)) {
+        for (sprite = choosable_sprites(d), i = 0; sprite && i < index; sprite = sprite->next, i++)
+            ;
+        if (index < 0 || !sprite)
+            return "no such picture";
+        dialog_on_sprite_click(300 + index);
+        if (open_dialog() == d)
+            dialog_sprite_on_dblclick();
+        return NULL;
+    }
     if (!(o = option_at(d, index)))
         return "no such option";
     if (o->flags & 1)

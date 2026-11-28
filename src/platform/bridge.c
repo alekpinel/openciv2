@@ -17,9 +17,9 @@
  *   {"cmd":"file","name":"NAME"}             the next file dialog answered with NAME in the game folder
  *   {"cmd":"shot","name":"NAME"}             NAME.bmp in CIV2_SHOT_DIR, as the replay's `shot`
  *   {"cmd":"windows"}                        the windows and their controls, through the window API only
- *   {"cmd":"memory","block":"B","civ":C}     memory block B (map, tiles, known, units, cities, view,
- *                                            city_clickmap), raw, as base64;
- *                                            known: civilization C's layer
+ *   {"cmd":"memory","block":"B","civ":C}     memory block B (game, civs, map, tiles, known, units, cities, view,
+ *                                            city_clickmap, taxrate), raw, as base64;
+ *                                            known: civilization C's layer; taxrate: the open tax rate dialog
  *
  * Input requests are answered once the input has been delivered and the
  * game waits for input again (src/include/bridge.h), with "ready": true, or
