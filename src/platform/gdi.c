@@ -395,6 +395,18 @@ HDC WINAPI GetDC(HWND h)
     return new_window_dc(h);
 }
 
+/* A destroyed window's own DC is freed, as Windows frees an owned DC with its window. */
+void dc_window_destroyed(Window *w)
+{
+    DC *dc = w->own_dc ? get_dc(w->own_dc) : NULL;
+    if (dc) {
+        rgn_free(&dc->clip);
+        obj_free(w->own_dc);
+        free(dc);
+    }
+    w->own_dc = NULL;
+}
+
 HDC WINAPI GetWindowDC(HWND h)
 {
     API_TRACE();
@@ -415,8 +427,8 @@ int WINAPI ReleaseDC(HWND h, HDC hdc)
     (void)h;
     if (!dc || dc->is_memory)
         return 0;
-    /* Class and own DCs (CS_OWNDC) keep working after release. */
-    if (dc->wnd && dc->wnd != desktop && dc->wnd->cls && (dc->wnd->cls->wc.style & (CS_OWNDC | CS_CLASSDC)))
+    /* A window's own DC (CS_OWNDC) keeps working after release; its other DCs (GetWindowDC) go. */
+    if (dc->wnd && dc->wnd != desktop && hdc == dc->wnd->own_dc)
         return 1;
     rgn_free(&dc->clip);
     obj_free(hdc);
