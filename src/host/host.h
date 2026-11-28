@@ -101,8 +101,10 @@ void HOST_API(host_menu_end)(void);
  * messages posted meanwhile (the sound's). */
 void host_modal_tick(void);
 void HOST_API(host_present)(const void *pixels, int stride);
-/* HD graphics: the same desktop in density x density pixels each. */
-void HOST_API(host_present_hd)(const void *pixels, int stride, int density);
+/* HD graphics: the same desktop in density x density pixels each; only its
+ * rows [top, bottom) changed since the last frame (where the host keeps
+ * it: the rest as shown then). */
+void HOST_API(host_present_hd)(const void *pixels, int stride, int density, int top, int bottom);
 /* The desktop shown in the window is now w x h (HOST_EV_RESIZE). */
 void HOST_API(host_resize_desktop)(int w, int h);
 /* Minimize the window (the desktop's main window was minimized). */
@@ -155,6 +157,9 @@ void HOST_API(host_audio_close)(int dev);
 int HOST_API(host_music_play)(const void *file, uint32_t len);
 void HOST_API(host_music_stop)(void);
 int HOST_API(host_music_playing)(void);
+/* The music's loudness from now on, also of the track playing: per_mille
+ * of the file's samples (1000: as they are, 0: silent). */
+void HOST_API(host_music_volume)(int per_mille);
 
 /* A modal message box; returns the chosen button's id, -1 if it failed.
  * icon: 0 information, 1 warning, 2 error; enter/escape: the indices of

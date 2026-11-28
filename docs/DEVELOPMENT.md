@@ -73,6 +73,27 @@ make test-wonder     # OpenCiv2's own wonder movie (the Pyramids'), picture and 
 make unit-record     # record those cases again from the replays (needs the game and run/ref-*)
 ```
 
+### CI
+
+`.github/workflows/ci.yml` runs on every push and pull request, without the original game (GitHub
+has none: never in the repository, a cache or an artifact): the game folder an empty one
+(`CIV2_GAME`), the Docker targets in the CI's image (`tools/docker-ci`, civ2-dev's Debian 12 and
+gcc 12 without Wine: `CIV2_IMAGE=civ2-ci` for `tools/dk`). It runs `make test`; `make native`,
+`make test-extras NAMES='x-no-install x-no-install-hd'`, `make test-sound` and `test-music` (their
+cases with Classic graphics or the game's Sound and Music folders say SKIP without the game); `make
+port`, the browser version as `make web` makes it without `GAME`, its tests unit, setup, net and
+start (smoke and hd skip without the game), `web-parity.mjs x-no-install x-no-install-hd`, and
+perf.mjs only as advice (timings vary with the machine). The same locally:
+
+```sh
+docker build --build-arg UID=$(id -u) -t civ2-ci tools/docker-ci
+mkdir -p run/no-game && export CIV2_IMAGE=civ2-ci CIV2_GAME=$PWD/run/no-game && unset GAME
+make test   # ... as ci.yml
+```
+
+The browser version's site (`pages.yml`) and the "latest" release (`release.yml`) are made only
+after CI has passed for the commit pushed to main (`workflow_run`).
+
 The replay checker requires a nonempty, matching set of PNG screenshots (including
 dimensions and pixels) and nonempty `rand.log` traces on both sides. A seed-only
 trace is valid; missing or empty logs are not evidence of matching random calls.
@@ -306,8 +327,11 @@ builds do not use it.
   be persistent (`navigator.storage.persist`).  With nothing stored the page starts the game at
   once from the empty folder (`play`: OpenCiv2's own files fill it in, HD graphics; the store's
   `meta` `game` set to `{names: []}`, a game without the original's files; the downloads on the
-  install's bar, `firstStartBar`); a copy chosen later on the set-up page is merged into it as
-  Settings' *Find the original files...* merges one (`mergeFiles`), the player's files kept.
+  install's bar, `firstStartBar`); a copy chosen later in Settings' *Find the original files...*
+  is merged into it (`mergeFiles`), the player's files kept.  Before it, the start screen
+  (`showStart`: *Click to play*, whose click makes and resumes the page's `AudioContext`,
+  handed to `host.js` as `opts.audio`; *Export saves*, *Import saves*, *Remove from this
+  browser*); Settings' *Restart now* skips it (`sessionStorage` `civ2.restart`).
 * **HD graphics** (src/web/main.js, host.js's `host_present_hd`): `tools/build_web.py` puts the
   art (data/native/hd, which make web makes first: make hd-art) and, where present, the local staging folder data/native/hd-extra on the site as one
   file, `hd/art.bin`, listed in `hd/index.json`.  At start, where HD graphics are wanted (`?hd=N`,
@@ -368,14 +392,18 @@ builds do not use it.
   `src/web/test/net.mjs` (net.js under node with the relay: joining a TCP server, partial
   reads, the peer closing, refused ports, addresses and connections; hosting with two TCP
   clients, the listener closed while they stay), then
-  `src/web/test/start.mjs` (a fresh profile, no copy of the game: the page goes straight into
-  the game, its progress bar following the HD art's and OpenCiv2's own files' downloads, the
+  `src/web/test/start.mjs` (a fresh profile, no copy of the game, the browser's own autoplay
+  policy: the start screen, at a desktop's and a phone's width, its button clicked with the
+  mouse, the sound running at the main menu; the game's progress bar following the HD art's and OpenCiv2's own files' downloads, the
   main menu in HD, OpenCiv2's music, sound effects, wonder movies and texts all fetched, nothing
   of the original's in the game's folder, the store's `meta` noting a game without the
-  original's files; the *Saves* dialog's way to the set-up page, which has *Play*, the choice of
-  a copy, the saves and the language without one; a later visit at once, without the bar; then,
-  where `~/Civ2` is, a few of its files chosen on the set-up page: added, `CIV.INI` kept;
-  screenshots in `run/web-start`), then
+  original's files; a later visit (`?setup`: the start screen) started with Enter, at once,
+  without the bar; screenshots in `run/web-start`), then
+  `src/web/test/perf.mjs` (a fresh profile, no copy of the game, a device pixel ratio of 2: a
+  new game on a small world, its first units moved with the keypad until four moves slid, each
+  timed from its key: the slide's frames at most 25 ms apart and the move's last frame within
+  500 ms (medians; the original's slide is 17 frames 15 ms apart, 240 ms, at the default zoom); `PERF_SAVE=FILE` opens
+  a saved game instead, `PERF_PROFILE=1` adds a CPU profile; screenshots in `run/web-perf`), then
   `src/web/test/smoke.mjs` (node and Chrome's headless shell, pinned,
   from `tools/fetch-toolchain.sh browser`; Linux x86-64) first sets the game up from the made-up
   disc image through the page (its file input, the worker, IndexedDB; the music decoded by the
@@ -395,6 +423,26 @@ builds do not use it.
   chosen again, the missing files added, *Restart now*, Classic graphics; screenshots in `run/web-hd`.  `make web-replay SCRIPT=harness/scripts/NAME.txt` replays a
   scenario in the browser as the native suite does and compares it with the original's recording
   (newgame and long50: every screenshot, the `rand()` trace and the sounds identical).
+* **Parity with the desktop** (`make web-parity`, `src/web/test/web-parity.mjs`; some 8 minutes with the build, Docker for
+  part of it: `sg docker -c "make web-parity"`): the desktop's replays run in the browser version and
+  compared with the desktop's results, to catch what goes wrong only in the browser (a dialog drawn
+  grey on grey, the city view's shading pixelated).  A representative set: harness/extras scripts with
+  the original's files and without (no install), Classic and HD graphics, sharp text, translations,
+  the real file dialog, Settings, the city view in HD, compared with `harness/extras/expected` (each
+  screenshot's hash and the `rand()` trace, as `make test-extras`), and native-suite games (newgame,
+  citywindow, talks) compared with the original's recordings `run/ref-NAME` (skipped where there are
+  none).  The game's files are given to the page's store as `tools/native-run.sh` gives them to the
+  desktop's replay (the harness's `CIV2.DAT` and `CIV.INI`, no KINGS, Video or Music, the `CIV2_NO_*`
+  variables honoured), the game run from `/tmp/g` as there (the file dialog shows the folder).  The
+  cases without the original's pictures (`CIV2_NO_GRAPHICS=1`) are compared with `build/OpenCiv2`'s
+  replay instead, made in Docker at the time (`make port` first when it is out of date): the expected
+  results come from the 32-bit test build, whose x87 arithmetic dithers and scales the pictures made
+  from the HD art otherwise than SSE (the desktop game and the browser agree pixel for pixel; the
+  32-bit build differs in some 20,000 to 200,000 pixels of those screenshots).  PASS or FAIL per case;
+  on a mismatch `run/web-parity/CASE` holds `SHOT-web.png`, `SHOT-desktop.png` (where this machine has
+  the desktop's picture: `run/extras-blessed`, `run/ref-NAME`), `SHOT-diff.png`, `trace.txt` (the first
+  differing `rand()` call) and the browser's output.  `make web-parity NAMES="x-sharp suite:turns"` runs
+  others (`NAMES=--list`: every extras case).
 * **Network games, browser and native** (`tools/xdnet/webnet.py native-web|web-native [--turns N]
   [--exe OpenCiv2]`; on the docker host, after `make web` and `make port`): tools/xdnet/nettest.py's
   steps and checks, one player being the browser version (src/web/test/player.mjs: Chrome's

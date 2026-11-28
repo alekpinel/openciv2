@@ -5,12 +5,9 @@ Goal: reconstruct the source of *Sid Meier's Civilization II: Multiplayer Gold E
 
 ## Download and play
 
-**In your browser:** play at https://openciv2.github.io/openciv2/: no download and no copy of the
-original needed (HD graphics and OpenCiv2's own music, sounds and texts; built from `main` by
-`.github/workflows/pages.yml`).
+**In your browser:** play at https://openciv2.github.io/openciv2/
 
-You need your own copy of Civilization II Multiplayer Gold Edition: installed (or a `.zip` of
-the installed folder), on CD, or a disc image (`.cue`/`.bin`). Download the program for your system:
+Download the program for your system:
 
 - **Windows:** [OpenCiv2-windows.zip](https://github.com/openciv2/openciv2/releases/download/latest/OpenCiv2-windows.zip): unzip and run `OpenCiv2.exe`.
 - **macOS** 11+: [OpenCiv2-macos.zip](https://github.com/openciv2/openciv2/releases/download/latest/OpenCiv2-macos.zip): unzip and open `OpenCiv2.app`. The first time macOS
@@ -81,12 +78,14 @@ Docker, or, without Docker, with Python's Pillow and numpy and `cwebp` (the `web
 take it from `~/.cache/openciv2`, offline. `make HD_ART=` builds without it (Classic graphics
 only).
 
-OpenCiv2's own music, sound effects, heralds and wonder movies (the music, sound effects and
+OpenCiv2's own music, sound effects, heralds, wonder movies and historical leaders' portraits
+(the music, sound effects and
 wonder movies played first with HD graphics, with Classic graphics where the game folder lacks
-the CD's music or videos or the game's sounds; the heralds where it lacks the CD's) are not in
+the CD's music or videos or the game's sounds; the heralds where it lacks the CD's; the
+portraits, each tribe's own leader, with HD graphics) are not in
 the repository either: the builds (`make` too) fetch them from
-[openciv2/openciv2-assets](https://github.com/openciv2/openciv2-assets) (`assets/music`, `sound`, `heralds`, `wonders`) at its pinned commit
-once (`make own-assets`; about 35 MB, the music and sounds already Ogg Vorbis and the movies animated WebP as the game plays them, so
+[openciv2/openciv2-assets](https://github.com/openciv2/openciv2-assets) (`assets/music`, `sound`, `heralds`, `wonders`, `portraits-historical`) at its pinned commit
+once (`make own-assets`; about 51 MB, the music and sounds already Ogg Vorbis and the movies animated WebP as the game plays them, so
 nothing is converted and nothing needs installing but Python 3). Later builds take them from
 `~/.cache/openciv2`, offline. `make OWN_ASSETS=` builds without them.
 
@@ -115,10 +114,10 @@ make serve        # builds build/web (first time: downloads Binaryen into tools/
                   # and serves it: open http://localhost:8000 (PORT=8080 for another port)
 ```
 
-A visit starts the game at once, as the desktop game does without the original's files: HD
-graphics and OpenCiv2's own texts, rules, music and sounds, no copy of Civilization II needed. Your
-copy, for Classic graphics, is chosen on the set-up page (`?setup`, also reached from the game's
-*Saves* button, or from Settings > Classic graphics), with the saved games' export and import.
+A visit opens on a start screen (*Click to play*, which also starts the sound, and the saved
+games' export and import), then the game, as the desktop game starts without the original's
+files: HD graphics and OpenCiv2's own texts, rules, music and sounds, no copy of Civilization II
+needed. Your copy, for Classic graphics, is chosen in the game: Settings > Classic graphics.
 More details in [BROWSER.md](docs/BROWSER.md).
 
 ## Status

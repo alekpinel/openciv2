@@ -145,6 +145,9 @@ void hd_copy_end(void *dst_bits, void *src_bits, int dx, int dy, int sx, int sy,
 int hd_picture(void *bits, const char *key, double x, double y, double w, double h, int contain);
 /* The pack's picture's proportions (its size in the game's pixels): 0 none. */
 int hd_picture_size(const char *key, int *w, int *h);
+/* Whether the picture KEY is OpenCiv2's own (data/native/hd-extra's, the
+   historical leaders' portraits: data/native/portraits), not the pack's. */
+int hd_picture_own(const char *key);
 /* A rectangle of colour 0xAARRGGBB (AA the opacity) over the plane. */
 void hd_picture_fill(void *bits, double x, double y, double w, double h, unsigned int argb);
 /* The same, clipped to clip (l, t, r, b, surface pixels), each column of
@@ -226,6 +229,9 @@ void hd_compose_piece(struct Bitmap *s, int dx, int dy, int l, int t, int r, int
 void hd_compose_end(const unsigned char *lut);
 /* The HD frame to present (screen_w*d x screen_h*d), or NULL. */
 const unsigned int *hd_frame(void);
+/* The frame's rows that changed since this was last asked, [*top, *bottom)
+   (empty: none): what the host need upload again.  all: every row. */
+void hd_frame_changed(int *top, int *bottom, int all);
 void hd_screenshot(const char *path);
 
 #ifdef __cplusplus

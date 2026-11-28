@@ -17,9 +17,18 @@
 # 3. with Classic graphics and the game's Music folder (CIV2_KEEP_MEDIA=1)
 #    it plays the game's own Music\Track02;
 # 4. with HD graphics (CIV2_TEST_HD=1) it plays data/native/music/track02.ogg
-#    first, with the game's Music folder and without it (as 2).
+#    first, with the game's Music folder and without it (as 2);
+# 5. the volume (src/platform/sound.c: OWN_MUSIC_GAIN): the music's thread
+#    (src/host/host_sdl.c: music_scale) reports with CIV2_TEST_AUDIO the
+#    largest sample decoded and the largest played; their ratio is 0.562
+#    (-5 dB) for OpenCiv2's own track, 1 for the game's own.
 # Inside the container (make test-music): sh tests/music_fallback_test.sh
 # (EXE: the build to run, default civ2-linux32)
+# Without the original game's files in the game folder ($CIV2_GAME, /civ2;
+# CI, .github/workflows/ci.yml, has none): the cases with Classic graphics
+# (its pictures: civ2.exe, the sheets) and those with its Music folder are
+# skipped, each saying so; 1. and those with HD graphics without the folder
+# run.
 cd "$(dirname "$0")/.." || exit 1
 if [ ! -f data/native/music/track02.ogg ]; then
     echo "SKIP music fallback: no data/native/music (make own-assets)"
@@ -34,8 +43,8 @@ if ! build/music_decode data/native/music/track*.ogg > run/music-decode.txt; the
     echo "FAIL: a track of data/native/music does not decode (run/music-decode.txt)"; fail=1
 elif ! python3 - run/music-decode.txt <<'PY'
 import sys
-want = {'02': 35, '03': 42, '04': 89, '05': 110, '06': 161, '07': 205, '08': 165, '09': 150, '10': 165,
-        '11': 145, '12': 150}
+want = {'02': 46, '03': 57, '04': 90, '05': 146, '06': 172, '07': 272, '08': 155, '09': 187, '10': 216,
+        '11': 145, '12': 137}
 got = {}
 for line in open(sys.argv[1]):
     path, chans, rate, secs = line.split()
@@ -66,25 +75,66 @@ own() {
         echo "FAIL: $2, track 2 ended at once: the player was not fed (run/$1/hook.log)"; fail=1
     fi
 }
-# Classic graphics (a replay's), without the Music folder: OpenCiv2's
-run music-fallback CIV2_TEST_HD=
-own music-fallback "Classic graphics without the Music folder"
-# Classic graphics with it (CIV2_KEEP_MEDIA=1): the game's own
-run music-fallback-install CIV2_TEST_HD= CIV2_KEEP_MEDIA=1
-if ! grep -q 'cdaudio: playing track 2 (notify) from Music\\Track02\.' run/music-fallback-install/hook.log; then
-    echo "FAIL: Classic graphics with the Music folder, track 2 not played from it (run/music-fallback-install/hook.log)"; fail=1
+# volume NAME PER_MILLE WHAT: track 2 played at PER_MILLE/1000 of its
+# samples (the host's last report: the peaks decoded and played)
+volume() {
+    if ! grep -q "cdaudio: volume $2/1000" "run/$1/hook.log"; then
+        echo "FAIL: $3, the music's volume not $2/1000 (run/$1/hook.log)"; fail=1
+    elif ! python3 - "run/$1.log" "$2" <<'PY'
+import re, sys
+peaks = re.findall(r'civ2: music: (\d+) frames, peak (\d+) decoded, (\d+) played \(volume (\d+)/1000\)',
+                   open(sys.argv[1], errors='replace').read())
+assert peaks, 'no report of the music\'s peaks'
+frames, got, played, vol = map(int, peaks[-1])
+want = int(sys.argv[2]) / 1000
+assert vol == int(sys.argv[2]) and got > 2000, peaks[-1]
+assert abs(played / got - want) <= 0.002, (played, got, played / got, want)
+print('  %s: %d frames, peak %d decoded, %d played: %.3f (%+.1f dB)' % (
+    sys.argv[1], frames, got, played, played / got, 20 * __import__('math').log10(played / got)))
+PY
+    then
+        echo "FAIL: $3, the samples played not $2/1000 of those decoded (run/$1.log)"; fail=1
+    fi
+}
+# The game folder's pictures (Classic graphics) and Music folder (none in CI)
+game=${CIV2_GAME:-/civ2}
+has() { [ -n "$(find "$game" -maxdepth 1 -iname "$1" 2>/dev/null | head -1)" ]; }
+classic=; has civ2.exe && classic=1
+folder=; has music && folder=1
+[ -n "$classic" ] || echo "SKIP music with Classic graphics: no original game in $game (its pictures)"
+[ -n "$folder" ] || echo "SKIP music with the game's Music folder: no Music folder in $game"
+done=
+if [ -n "$classic" ]; then
+    # Classic graphics (a replay's), without the Music folder: OpenCiv2's
+    run music-fallback CIV2_TEST_HD=
+    own music-fallback "Classic graphics without the Music folder"
+    volume music-fallback 562 "Classic graphics without the Music folder (OpenCiv2's track: -5 dB)"
+    done="; with Classic graphics track 2 from data/native/music without the Music folder"
+fi
+if [ -n "$classic" ] && [ -n "$folder" ]; then
+    # Classic graphics with it (CIV2_KEEP_MEDIA=1): the game's own
+    run music-fallback-install CIV2_TEST_HD= CIV2_KEEP_MEDIA=1
+    if ! grep -q 'cdaudio: playing track 2 (notify) from Music\\Track02\.' run/music-fallback-install/hook.log; then
+        echo "FAIL: Classic graphics with the Music folder, track 2 not played from it (run/music-fallback-install/hook.log)"; fail=1
+    fi
+    volume music-fallback-install 1000 "Classic graphics with the Music folder (the game's track: as it is)"
+    done="$done, from the game's Music folder with it"
 fi
 # HD graphics (CIV2_TEST_HD=1; the art, data/native/hd, must be there):
 # OpenCiv2's first, with the Music folder and without it
 if [ -f data/native/hd/pictures.txt ]; then
     run music-fallback-hd CIV2_TEST_HD=1
     own music-fallback-hd "HD graphics without the Music folder"
-    run music-fallback-hd-install CIV2_TEST_HD=1 CIV2_KEEP_MEDIA=1
-    own music-fallback-hd-install "HD graphics with the Music folder"
-    hd="; with HD graphics from data/native/music, with the folder or without"
+    volume music-fallback-hd 562 "HD graphics without the Music folder (OpenCiv2's track: -5 dB)"
+    done="$done; with HD graphics from data/native/music without the folder"
+    if [ -n "$folder" ]; then
+        run music-fallback-hd-install CIV2_TEST_HD=1 CIV2_KEEP_MEDIA=1
+        own music-fallback-hd-install "HD graphics with the Music folder"
+        volume music-fallback-hd-install 562 "HD graphics with the Music folder (OpenCiv2's track: -5 dB)"
+        done="$done or with it"
+    fi
 else
     echo "SKIP music with HD graphics: no data/native/hd (make hd-art)"
-    hd=
 fi
-[ $fail = 0 ] && echo "PASS music fallback ($(wc -l < run/music-decode.txt) tracks decoded; with Classic graphics track 2 from data/native/music without the Music folder, from the game's Music folder with it$hd)"
+[ $fail = 0 ] && echo "PASS music fallback ($(wc -l < run/music-decode.txt) tracks decoded$done)"
 exit $fail

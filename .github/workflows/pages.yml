@@ -1,5 +1,8 @@
 # Publishes the browser version (docs/BROWSER.md) to GitHub Pages,
-# https://openciv2.github.io/openciv2/, on every push to main: build/web as
+# https://openciv2.github.io/openciv2/, on every push to main once CI
+# (ci.yml) has passed for it (workflow_run: the commit CI tested, never one
+# whose tests failed or were cancelled; by hand, workflow_dispatch: main as
+# it is): build/web as
 # make web makes it, but never with the original game (no GAME=1: the site
 # starts straight into the game with the HD graphics and OpenCiv2's own
 # texts, rules, music, sound effects, heralds and wonder movie;
@@ -13,7 +16,9 @@
 name: Browser version on GitHub Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -27,12 +32,28 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# (the commit CI passed: workflow_run's head_sha; by hand, the one run on)
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
 jobs:
+  # Only after CI passed for a push to main (or by hand)
+  tested:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "CI passed for $SHA"
+
   # The HD graphics' art: as release.yml's hd-art (its cache shared)
   hd-art:
+    needs: tested
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
       - uses: actions/cache@v4
         with:
           path: ~/.cache/openciv2
@@ -49,15 +70,18 @@ jobs:
   # OpenCiv2's own music, sound effects, heralds and wonder movies: as
   # release.yml's own-assets (its cache shared)
   own-assets:
+    needs: tested
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
       - uses: actions/cache@v4
         with:
           path: ~/.cache/openciv2
           key: own-assets-${{ hashFiles('data/own-assets.json', 'tools/build_own_assets.py') }}
           restore-keys: own-assets-
-      - name: The music, sound effects, heralds and wonder movies
+      - name: The music, sound effects, heralds, wonder movies and portraits
         run: python3 tools/build_own_assets.py
       - uses: actions/upload-artifact@v7
         with:
@@ -67,6 +91,7 @@ jobs:
             data/native/sound
             data/native/heralds
             data/native/wonders
+            data/native/portraits
           retention-days: 1
 
   site:
@@ -74,6 +99,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
       - uses: actions/download-artifact@v8
         with:
           name: hd-art
@@ -103,9 +130,11 @@ jobs:
       # repository, byte for byte), every other .txt a translation
       # (data/native/lang's, byte for byte) or a licence's notice; the
       # site's sounds only OpenCiv2's (data/music, sound, wonders) and its
-      # pictures only those hd/index.json lists from the art pack and
-      # OpenCiv2's heralds (and its wonder movies'); the art and the own
-      # assets there.
+      # pictures only those hd/index.json lists from the art pack (and
+      # hd/title.webp, the start screen's backdrop: its tiles.dll 90),
+      # OpenCiv2's heralds and its historical leaders' portraits
+      # (portraits/leader-ID.webp; and its wonder movies'); the art and the
+      # own assets there.
       - name: No original game files on the site
         run: |
           python3 - <<'PY'
@@ -147,13 +176,22 @@ jobs:
                           bad.append(rel)
                   elif plain.endswith(('.ogg', '.mp3', '.flac', '.opus')) and not rel.startswith(sounds):
                       bad.append(rel)
+                  elif rel == 'hd/title.webp':
+                      if open(os.path.join(d, f), 'rb').read() != \
+                              open(os.path.join(native, 'hd', 'resource_tiles.dll_gifs_90.webp'), 'rb').read():
+                          bad.append(rel + ' (not the art pack\'s tiles.dll 90)')
                   elif plain.endswith(('.webp', '.png', '.jpg', '.jpeg')) and not rel.startswith('data/wonders/'):
                       bad.append(rel + ' (pictures belong in hd/art.bin)')
           art = json.load(open(os.path.join(web, 'hd', 'index.json')))
           for path, _ in art:
               top, name = path.split('/', 1)
-              if top not in ('hd', 'heralds') or not (name in ('pictures.txt', 'heralds.txt') or
-                                                      name.endswith(('.webp', '.png'))):
+              if top == 'portraits':
+                  ok = name.startswith('leader-') and name.endswith('.webp') and name[7:-5].isdigit() and \
+                      220 <= int(name[7:-5]) <= 261
+              else:
+                  ok = top in ('hd', 'heralds') and (name in ('pictures.txt', 'heralds.txt') or
+                                                     name.endswith(('.webp', '.png')))
+              if not ok:
                   bad.append('hd/art.bin: ' + path)
           if not any(p == 'hd/pictures.txt' for p, _ in art):
               bad.append('hd/art.bin: no HD art (data/native/hd)')

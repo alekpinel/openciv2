@@ -62,6 +62,10 @@ export class Wheel {
     }
 }
 
+// a touch held this long without moving: the right button's click; a
+// finger moved this far (CSS px) before: a drag
+const LONG_PRESS = 500, TOUCH_SLOP = 10;
+
 // host.h's host_desktop_scale
 export function desktopScale(w, h, scale) {
     const most = Math.min(Math.floor(w / 640), Math.floor(h / 480));
@@ -81,6 +85,29 @@ export function desktopScale(w, h, scale) {
     if (scale > most)
         scale = most;
     return scale < 1 ? 1 : scale;
+}
+
+// A phone's or small tablet's page (a touch screen, under 800x600 CSS
+// pixels): the desktop sized by the page's CSS pixels rather than the
+// device's, so that the game's interface is drawn as large as it can be
+// (one desktop pixel a CSS pixel, or less where the page is smaller than
+// 640x480: then 640 wide or 480 high, the page's shape kept)
+export const smallScreen = (w = window.innerWidth, h = window.innerHeight,
+                            coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches) =>
+    !!coarse && w > 0 && h > 0 && (w < 800 || h < 600);
+// css: the page's size in CSS pixels, dpr: device pixels each -> [w, h, k]:
+// the desktop, and its density (the HD frame's device pixels each, 1 or 2).
+// A phone held sideways: at most 999 wide (the page's sides then left
+// black): from 1000 the game's city window is half as large again
+// (city_window_init_size, as the original's), too tall for 480 rows, its
+// buttons below the screen
+export function smallDesktop(cssW, cssH, dpr) {
+    const f = Math.max(1, 640 / cssW, 480 / cssH);
+    let w = Math.max(640, Math.round(cssW * f));
+    const h = Math.max(480, Math.round(cssH * f));
+    if (w >= 1000 && h < 720)
+        w = 999;
+    return [w, h, Math.max(1, Math.min(2, Math.round(Math.min(cssW / w, cssH / h) * dpr)))];
 }
 
 // ARGB (the game's 0xAARRGGBB words) -> the canvas's RGBA bytes, opaque
@@ -135,6 +162,11 @@ export async function runGame(opts) {
     //    number of device pixels each where it fits, else shrunk
     //    HD graphics: the canvas density times larger (host_present_hd)
     let screenW = 640, screenH = 480, follows = false, image = null, density = 1, shown = 1;
+    // (a phone's: the desktop by the page's CSS pixels, smallDesktop; its density)
+    let small = 0;
+    // (the canvas holds no HD frame: the next one put there whole, not
+    // only its rows that changed)
+    let stale = true;
     const dpr = () => window.devicePixelRatio || 1;
     const viewport = () => [Math.floor(window.innerWidth * dpr()), Math.floor(window.innerHeight * dpr())];
     // (whole device pixels for each of the canvas's: crisp; else smoothed)
@@ -144,7 +176,8 @@ export async function runGame(opts) {
     const fit = () => {
         const [vw, vh] = viewport();
         let s = Math.min(vw / screenW, vh / screenH);
-        if (s >= 1)
+        // (whole device pixels each where it fits; a phone's desktop fills its page)
+        if (s >= 1 && !small)
             s = Math.floor(s);
         shown = s;
         canvas.style.width = (screenW * s / dpr()) + 'px';
@@ -158,8 +191,13 @@ export async function runGame(opts) {
         canvas.width = screenW * d;
         canvas.height = screenH * d;
         image = ctx.createImageData(canvas.width, canvas.height);
+        stale = true;
         rendering();
     };
+    // (the canvas's pixels lost by the browser and given back blank)
+    canvas.addEventListener('contextrestored', () => {
+        stale = true;
+    });
     const setDesktop = (w, h) => {
         screenW = w;
         screenH = h;
@@ -168,7 +206,11 @@ export async function runGame(opts) {
     };
     window.addEventListener('resize', () => {
         fit();
-        if (follows) {
+        if (follows && small && smallScreen()) {
+            // (the game keeps the density it opened with: the desktop that many times)
+            const [w, h] = smallDesktop(window.innerWidth, window.innerHeight, dpr());
+            push(EV.RESIZE, 0, w * small, h * small);
+        } else if (follows) {
             const [vw, vh] = viewport();
             push(EV.RESIZE, 0, Math.max(vw, 640), Math.max(vh, 480));
         }
@@ -182,22 +224,80 @@ export async function runGame(opts) {
         return [Math.floor((e.clientX - r.left) * screenW / r.width), Math.floor((e.clientY - r.top) * screenH / r.height)];
     };
     const button = (b) => (b === 0 ? 1 : b === 2 ? 2 : 3);
+    // A touch: a tap the left button's click (pressed when the finger
+    // lifts, or moves: a drag), a long press (LONG_PRESS ms without moving)
+    // the right button's; other fingers than the first ignored.
+    // touch: {id, x, y (desktop), cx, cy (CSS px), timer, down: the left
+    // button pressed, right: the right button's click given}
+    let touch = null;
+    const touchDown = () => {
+        clearTimeout(touch.timer);
+        touch.down = true;
+        push(EV.BUTTONDOWN, 0, touch.x, touch.y, 1);
+    };
     canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch' && (!touch || e.pointerId !== touch.id))
+            return;
+        if (touch && !touch.down && !touch.right) {
+            if (Math.hypot(e.clientX - touch.cx, e.clientY - touch.cy) < TOUCH_SLOP)
+                return;
+            touchDown();
+        }
+        if (touch && touch.right)
+            return;
         const [x, y] = desktopXY(e);
         push(EV.MOTION, 0, x, y);
     });
     canvas.addEventListener('pointerdown', (e) => {
         canvas.focus();
-        canvas.setPointerCapture(e.pointerId);
         resumeAudio();
+        e.preventDefault();
+        if (e.pointerType === 'touch') {
+            if (touch || !e.isPrimary)
+                return;
+            canvas.setPointerCapture(e.pointerId);
+            const [x, y] = desktopXY(e);
+            touch = {id: e.pointerId, x, y, cx: e.clientX, cy: e.clientY, down: false, right: false};
+            push(EV.MOTION, 0, x, y);
+            touch.timer = setTimeout(() => {
+                if (!touch || touch.down)
+                    return;
+                touch.right = true;
+                push(EV.BUTTONDOWN, 0, touch.x, touch.y, 2);
+                push(EV.BUTTONUP, 0, touch.x, touch.y, 2);
+                if (navigator.vibrate)
+                    navigator.vibrate(20);
+            }, LONG_PRESS);
+            return;
+        }
+        canvas.setPointerCapture(e.pointerId);
         const [x, y] = desktopXY(e);
         push(EV.BUTTONDOWN, 0, x, y, button(e.button));
-        e.preventDefault();
     });
+    const touchEnd = (e) => {
+        const t = touch;
+        touch = null;
+        clearTimeout(t.timer);
+        if (t.right)
+            return;
+        if (!t.down)
+            push(EV.BUTTONDOWN, 0, t.x, t.y, 1);
+        const [x, y] = t.down ? desktopXY(e) : [t.x, t.y];
+        push(EV.BUTTONUP, 0, x, y, 1);
+    };
     canvas.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        if (e.pointerType === 'touch') {
+            if (touch && e.pointerId === touch.id)
+                touchEnd(e);
+            return;
+        }
         const [x, y] = desktopXY(e);
         push(EV.BUTTONUP, 0, x, y, button(e.button));
-        e.preventDefault();
+    });
+    canvas.addEventListener('pointercancel', (e) => {
+        if (touch && e.pointerId === touch.id)
+            touchEnd(e);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     const wheel = new Wheel();
@@ -242,17 +342,26 @@ export async function runGame(opts) {
         held.clear();
     });
 
-    // ARGB rows (the game's) onto the canvas, w x h
-    function present(pixels, stride, w, h) {
+    // ARGB rows (the game's) onto the canvas, w x h; only rows [top,
+    // bottom) where those are all that changed (HD graphics: a unit's move
+    // is a few rows of a frame of millions of pixels, which would take
+    // longer to convert and put on the canvas than the move's frame lasts)
+    function present(pixels, stride, w, h, top = 0, bottom = h) {
         if (!image)
             return;
+        top = Math.max(0, Math.min(top, h));
+        bottom = Math.max(top, Math.min(bottom, h));
         const dst = new Uint32Array(image.data.buffer);
         if (stride === w * 4)
-            argbToRgba(new Uint32Array(memory.buffer, pixels, w * h), dst, w * h);
+            argbToRgba(new Uint32Array(memory.buffer, pixels + top * stride, w * (bottom - top)),
+                       dst.subarray(top * w), w * (bottom - top));
         else
-            for (let y = 0; y < h; y++)
+            for (let y = top; y < bottom; y++)
                 argbToRgba(new Uint32Array(memory.buffer, pixels + y * stride, w), dst.subarray(y * w), w);
-        ctx.putImageData(image, 0, 0);
+        if (top === 0 && bottom === h)
+            ctx.putImageData(image, 0, 0);
+        else if (bottom > top)
+            ctx.putImageData(image, 0, 0, 0, top, w, bottom - top);
         if (opts.stats)
             opts.stats.memoryBytes = memory.buffer.byteLength;
         if (opts.onFrame) {
@@ -303,8 +412,10 @@ export async function runGame(opts) {
         canvas.style.cursor = !cursorShown ? 'none' : c ? cursorCss(c) : 'default';
     }
 
-    // -- sound: PCM queued on WebAudio sources, one after the other
-    let audio = null;
+    // -- sound: PCM queued on WebAudio sources, one after the other (on the
+    // page's context where it made one, opts.audio: at the start screen's
+    // click, so that the browser lets it play from the opening menu's music)
+    let audio = opts.audio || null;
     const devices = [null];
     // (resumed at the page's first click or key, the browser's autoplay
     // policy allowing it then: the sounds queued while resume() is on its
@@ -320,7 +431,8 @@ export async function runGame(opts) {
         }
     }
     const audioOk = () => audio && (audio.state === 'running' || (resuming && audio.state === 'suspended'));
-    const music = {source: null, playing: false, token: 0};
+    // (volume: host_music_volume's, through a gain node made with the first track)
+    const music = {source: null, playing: false, token: 0, volume: 1, gain: null};
 
     // -- network play: through the relay (opts.relay: 'ws://host:port')
     const net = makeNet(opts.relay, globalThis.WebSocket, opts.onRelayUnreachable);
@@ -339,6 +451,15 @@ export async function runGame(opts) {
             return 1;
         },
         host_open_maximized_window: (pw, ph, scale) => {
+            if (scale < 1 && smallScreen()) {
+                const [w, h, k] = smallDesktop(window.innerWidth, window.innerHeight, dpr());
+                small = k;
+                setDesktop(w, h);
+                follows = true;
+                dv().setInt32(pw, screenW, true);
+                dv().setInt32(ph, screenH, true);
+                return k;
+            }
             let [cw, ch] = viewport();
             if (cw < 640 || ch < 480) {
                 cw = 1024;
@@ -370,12 +491,19 @@ export async function runGame(opts) {
         // desktop's size each way, on a canvas of that size shown where the
         // desktop is (at the device's pixels where the density is the
         // desktop's scale: Auto)
-        host_present_hd: (pixels, stride, d) => {
+        host_present_hd: (pixels, stride, d, top, bottom) => {
             const t = performance.now();
             if (d !== density || canvas.width !== screenW * d || canvas.height !== screenH * d)
                 setDensity(d);
-            present(pixels, stride, canvas.width, canvas.height);
+            if (stale) {
+                top = 0;
+                bottom = canvas.height;
+            }
+            present(pixels, stride, canvas.width, canvas.height, top, bottom);
+            stale = false;
             if (opts.stats) {
+                // (hdRows: the rows put on the canvas, those that changed)
+                opts.stats.hdRows = (opts.stats.hdRows || 0) + Math.max(0, bottom - top);
                 opts.stats.hdFrames = (opts.stats.hdFrames || 0) + 1;
                 opts.stats.hdMs = (opts.stats.hdMs || 0) + performance.now() - t;
             }
@@ -384,6 +512,7 @@ export async function runGame(opts) {
             if (density !== 1)
                 setDensity(1);
             present(pixels, stride, screenW, screenH);
+            stale = true;
         },
         host_resize_desktop: (w, h) => {
             if (w !== screenW || h !== screenH)
@@ -499,7 +628,12 @@ export async function runGame(opts) {
                     return;
                 const src = audio.createBufferSource();
                 src.buffer = buf;
-                src.connect(audio.destination);
+                if (!music.gain) {
+                    music.gain = audio.createGain();
+                    music.gain.gain.value = music.volume;
+                    music.gain.connect(audio.destination);
+                }
+                src.connect(music.gain);
                 src.onended = () => {
                     if (token === music.token)
                         music.playing = false;
@@ -520,6 +654,11 @@ export async function runGame(opts) {
             music.source = null;
         },
         host_music_playing: () => (music.playing ? 1 : 0),
+        host_music_volume: (perMille) => {
+            music.volume = Math.min(Math.max(perMille, 0), 1000) / 1000;
+            if (music.gain)
+                music.gain.gain.value = music.volume;
+        },
         // network play: through a relay (net.js); without one, none
         host_net_local_addr: (buf, size) => {
             if (size <= 0)

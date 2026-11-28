@@ -10,7 +10,7 @@ import {join, relative, extname, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-export const WEB = join(ROOT, 'build', 'web');
+export const WEB = process.env.CIV2_WEB || join(ROOT, 'build', 'web');
 const CHROME = process.env.CHROME || join(ROOT, 'tools', 'toolchain', 'chrome-headless-shell', 'chrome-headless-shell');
 
 // ---- a stored (uncompressed) .zip of the game's folder ----
@@ -63,9 +63,17 @@ export function zipFolder(dir, out) {
 // ---- the site ----
 
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.gz': 'application/gzip'};
-export function serve() {
+// (files: path -> a file's path on disk or null, further files a test
+// serves, e.g. web-parity.mjs's copy of the game at /__game/)
+export function serve(files = null) {
     const server = createServer((req, res) => {
         const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+        const extra = files && files(path);
+        if (extra) {
+            res.writeHead(200, {'Content-Type': 'application/octet-stream'});
+            res.end(readFileSync(extra));
+            return;
+        }
         // (a replay's files: /__test/NAME.txt, CIV2.DAT, CIV.INI from harness/)
         const base = path.startsWith('/__test/') ? join(ROOT, 'harness') : WEB;
         // (NAME.txt: harness/scripts/NAME.txt; DIR/NAME.txt: harness/DIR/NAME.txt)
@@ -175,9 +183,12 @@ export function tmpDir(prefix = 'web-tmp-') {
 // origin (the served site's, e.g. http://127.0.0.1:PORT): its storage made
 // persistent (durableStorage, as navigator.storage.persist() asks), so that
 // Chrome does not evict the game's copy in IndexedDB when the disk is low.
-export async function browser(profile, size = [1280, 800], origin = null) {
+// (gesture: the browser's own autoplay policy, sound only after a click or
+// a key, as start.mjs checks the start screen's click; else sound at once)
+export async function browser(profile, size = [1280, 800], origin = null, gesture = false) {
     const proc = spawn(CHROME, ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0',
-                                '--user-data-dir=' + profile, '--window-size=' + size.join(','), '--autoplay-policy=no-user-gesture-required',
+                                '--user-data-dir=' + profile, '--window-size=' + size.join(','),
+                                ...(gesture ? [] : ['--autoplay-policy=no-user-gesture-required']),
                                 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe']});
     const port = await new Promise((resolve, reject) => {
         let err = '';
@@ -213,4 +224,19 @@ export async function browser(profile, size = [1280, 800], origin = null) {
     if (origin)
         await send('Browser.grantPermissions', {permissions: ['durableStorage'], origin: origin.replace(/\/$/, '')});
     return {proc, send, on: (l) => listeners.push(l), close: async () => { ws.close(); proc.kill(); await exited; }};
+}
+
+// The page's start screen (main.js: showStart) waited for, then its Click to
+// play clicked: the game starts (send: browser()'s; ms: how long to wait)
+export async function clickPlay(send, ms = 60000) {
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+        const r = await send('Runtime.evaluate', {returnByValue: true, expression:
+            '(() => { const b = document.getElementById("play"); if (!window.civ2Start || !b || b.disabled) return false;' +
+            ' b.click(); return true; })()'}).catch(() => null);
+        if (r && r.result && r.result.value)
+            return;
+        await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('no start screen (its Click to play)');
 }
