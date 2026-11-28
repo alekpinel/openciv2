@@ -15,6 +15,7 @@
  *   {"cmd":"wait"}                           nothing; answered as input is
  *   {"cmd":"file","name":"NAME"}             the next file dialog answered with NAME in the game folder
  *   {"cmd":"shot","name":"NAME"}             NAME.bmp in CIV2_SHOT_DIR, as the replay's `shot`
+ *   {"cmd":"windows"}                        the windows and their controls, through the window API only
  *
  * Input requests are answered once the input has been delivered and the
  * game waits for input again (src/include/bridge.h), with "ready": true, or
@@ -272,6 +273,74 @@ static void reply_state(void)
     free(state);
 }
 
+/* ---- the windows, as the window API shows them to any program ---- */
+
+#define MAX_WINDOW_DEPTH 4
+
+static void out_str(const char *s)
+{
+    out_append(s, (int)strlen(s));
+}
+
+static void out_text(const char *text)
+{
+    char buf[8];
+    const unsigned char *p;
+    out_str("\"");
+    for (p = (const unsigned char *)text; *p; p++) {
+        if (*p == '"' || *p == '\\') {
+            buf[0] = '\\';
+            buf[1] = (char)*p;
+            out_append(buf, 2);
+        } else if (*p < 0x20 || *p >= 0x80) {
+            snprintf(buf, sizeof buf, "\\u%04x", *p);
+            out_str(buf);
+        } else {
+            out_append((const char *)p, 1);
+        }
+    }
+    out_str("\"");
+}
+
+/* first and its next siblings, visible ones only, with their children. */
+static void out_windows(HWND first, int depth)
+{
+    char text[256], cls[64], buf[128];
+    RECT r;
+    HWND h;
+    int n = 0;
+    out_str("[");
+    for (h = first; h; h = GetWindow(h, GW_HWNDNEXT)) {
+        if (!IsWindowVisible(h))
+            continue;
+        if (GetWindowTextA(h, text, sizeof text) <= 0)
+            text[0] = '\0';
+        if (GetClassNameA(h, cls, sizeof cls) <= 0)
+            cls[0] = '\0';
+        GetWindowRect(h, &r);
+        out_str(n++ ? ",{\"title\":" : "{\"title\":");
+        out_text(text);
+        out_str(",\"class\":");
+        out_text(cls);
+        snprintf(buf, sizeof buf, ",\"rect\":[%ld,%ld,%ld,%ld],\"enabled\":%s,\"children\":",
+                 (long)r.left, (long)r.top, (long)r.right, (long)r.bottom, IsWindowEnabled(h) ? "true" : "false");
+        out_str(buf);
+        if (depth < MAX_WINDOW_DEPTH)
+            out_windows(GetWindow(h, GW_CHILD), depth + 1);
+        else
+            out_str("[]");
+        out_str("}");
+    }
+    out_str("]");
+}
+
+static void reply_windows(void)
+{
+    out_str("{\"ok\":true,\"windows\":");
+    out_windows(FindWindowA(NULL, NULL), 0);
+    out_str("}\n");
+}
+
 /* may_defer: a request that needs the game at a wait may wait for one. */
 static void handle_request(const char *line, int may_defer)
 {
@@ -289,6 +358,8 @@ static void handle_request(const char *line, int may_defer)
         reply("{\"ok\":true}");
     } else if (!strcmp(cmd, "get_state")) {
         reply_state();
+    } else if (!strcmp(cmd, "windows")) {
+        reply_windows();
     } else if (!strcmp(cmd, "key")) {
         char *save = NULL, *k;
         if (!json_string(line, "keys", arg, sizeof arg)) {
