@@ -1,8 +1,9 @@
 /*
  * (port) The bot bridge's game side (src/platform/bridge.c): the state as
  * JSON, from the player's civilization's side, with what the game waits
- * for; and the choices of the open dialog, made as a double click on an
- * option or a click on a button makes them.
+ * for; the game's memory blocks, raw, in the original's layout
+ * (civ2types.h); and the choices of the open dialog, made as a double click
+ * on an option or a click on a button makes them.
  */
 #include <stdarg.h>
 #include "auto_common.h"
@@ -69,46 +70,6 @@ void put_civ(Json *j, int c)
             "\"researching\":%d,\"research_progress\":%d,\"num_advances\":%d,\"num_cities\":%d}",
          (int)civ->gold, civ->government, civ->tax_rate * 10, civ->science_rate * 10,
          civ->researching, civ->research_progress, civ->num_advances, civ->num_cities);
-}
-
-void put_units(Json *j, int c)
-{
-    int i, first = 1;
-    put(j, "[", 1);
-    for (i = 0; i < game.num_units; i++) {
-        const Unit *u = &units[i];
-        if (u->id == 0 || u->owner != c)
-            continue;
-        putf(j, "%s{\"index\":%d,\"id\":%d,\"type\":%d,\"type_name\":", first ? "" : ",", i, (int)u->id, u->type);
-        put_string(j, label_string(unit_types[u->type].name));
-        putf(j, ",\"x\":%d,\"y\":%d,\"moves_used\":%d,\"damage\":%d,\"orders\":%d,\"home_city\":%d,"
-                "\"goto_x\":%d,\"goto_y\":%d,\"flags\":%u}",
-             u->x, u->y, u->moves_used, u->damage, u->orders, u->home_city, u->goto_x, u->goto_y,
-             (unsigned)u->flags);
-        first = 0;
-    }
-    put(j, "]", 1);
-}
-
-void put_cities(Json *j, int c)
-{
-    int i, first = 1;
-    put(j, "[", 1);
-    for (i = 0; i < game.num_cities; i++) {
-        const City *city = &cities[i];
-        if (city->id == 0 || city->owner != c)
-            continue;
-        putf(j, "%s{\"index\":%d,\"id\":%d,\"name\":", first ? "" : ",", i, (int)city->id);
-        put_string(j, city->name);
-        putf(j, ",\"x\":%d,\"y\":%d,\"size\":%d,\"building\":%d,\"food_box\":%d,\"shield_box\":%d,"
-                "\"total_food\":%d,\"total_shields\":%d,\"trade\":%d,\"science\":%d,\"tax\":%d,"
-                "\"happy\":%d,\"unhappy\":%d,\"flags\":%u}",
-             city->x, city->y, city->size, city->building, city->food_box, city->shield_box,
-             city->total_food, city->total_shields, city->trade, city->science, city->tax,
-             city->happy, city->unhappy, (unsigned)city->flags);
-        first = 0;
-    }
-    put(j, "]", 1);
 }
 
 /* The dialog being run, if the game waits on it. */
@@ -237,16 +198,42 @@ EXTERN_C char *bridge_state_json(void)
              "\"map\":{\"width\":%d,\"height\":%d,\"flat\":%s},\"civ\":",
          game.turn, game.year, c, game.turn_civ, player_turn_active ? "true" : "false", game.active_unit,
          (unsigned)game.civs_alive, map.width, map.height, map.flat ? "true" : "false");
-    if (c >= 0 && c < 8) {
+    if (c >= 0 && c < 8)
         put_civ(&j, c);
-        put_text(&j, ",\"units\":");
-        put_units(&j, c);
-        put_text(&j, ",\"cities\":");
-        put_cities(&j, c);
-    } else
-        put_text(&j, "null,\"units\":[],\"cities\":[]");
+    else
+        put_text(&j, "null");
     put(&j, "}", 1);
     return j.buf;
+}
+
+/* The memory block named block (map, tiles, known, units, cities) in the original's layout: its start, and its size
+   in *size; NULL if there is none.  known: civilization civ's layer. */
+EXTERN_C const void *bridge_memory(const char *block, int civ, int *size)
+{
+    *size = 0;
+    if (!strcmp(block, "units")) {
+        *size = game.num_units * (int)sizeof(Unit);
+        return units;
+    }
+    if (!strcmp(block, "cities")) {
+        *size = game.num_cities * (int)sizeof(City);
+        return cities;
+    }
+    if (!strcmp(block, "map")) {
+        *size = (int)sizeof map;
+        return &map;
+    }
+    if (!map_data.allocated || map.area <= 0)
+        return NULL;
+    if (!strcmp(block, "tiles")) {
+        *size = map.area * (int)sizeof(Tile);
+        return map_data.tiles;
+    }
+    if (!strcmp(block, "known") && civ >= 1 && civ < 8) {
+        *size = map.area;
+        return map_data.known[civ];
+    }
+    return NULL;
 }
 
 /* The open dialog's option at index chosen (a double click on it); NULL or why not. */

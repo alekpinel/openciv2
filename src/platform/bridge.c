@@ -16,6 +16,8 @@
  *   {"cmd":"file","name":"NAME"}             the next file dialog answered with NAME in the game folder
  *   {"cmd":"shot","name":"NAME"}             NAME.bmp in CIV2_SHOT_DIR, as the replay's `shot`
  *   {"cmd":"windows"}                        the windows and their controls, through the window API only
+ *   {"cmd":"memory","block":"B","civ":C}     memory block B (map, tiles, known, units, cities), raw, as base64;
+ *                                            known: civilization C's layer
  *
  * Input requests are answered once the input has been delivered and the
  * game waits for input again (src/include/bridge.h), with "ready": true, or
@@ -41,6 +43,7 @@
 char *bridge_state_json(void);
 const char *bridge_choose(int index);
 const char *bridge_button(int index);
+const void *bridge_memory(const char *block, int civ, int *size);
 void replay_key(const char *combo, int up);
 void replay_type(const char *text);
 void replay_click(int x, int y, int button);
@@ -302,6 +305,27 @@ static void out_text(const char *text)
     out_str("\"");
 }
 
+/* Memory block block (bridge_memory) as base64. */
+static void reply_memory(const char *block, int civ)
+{
+    static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    int size, i;
+    const unsigned char *p = bridge_memory(block, civ, &size);
+    if (!p) {
+        reply_error("no such memory block");
+        return;
+    }
+    out_str("{\"ok\":true,\"data\":\"");
+    for (i = 0; i < size; i += 3) {
+        unsigned v = (unsigned)p[i] << 16 | (i + 1 < size ? (unsigned)p[i + 1] << 8 : 0) |
+                     (i + 2 < size ? p[i + 2] : 0);
+        char quad[4] = {digits[v >> 18], digits[(v >> 12) & 63],
+                        i + 1 < size ? digits[(v >> 6) & 63] : '=', i + 2 < size ? digits[v & 63] : '='};
+        out_append(quad, 4);
+    }
+    out_str("\"}\n");
+}
+
 /* first and its next siblings, visible ones only, with their children. */
 static void out_windows(HWND first, int depth)
 {
@@ -360,6 +384,12 @@ static void handle_request(const char *line, int may_defer)
         reply_state();
     } else if (!strcmp(cmd, "windows")) {
         reply_windows();
+    } else if (!strcmp(cmd, "memory")) {
+        if (!json_string(line, "block", arg, sizeof arg)) {
+            reply_error("no block");
+            return;
+        }
+        reply_memory(arg, json_int(line, "civ", -1));
     } else if (!strcmp(cmd, "key")) {
         char *save = NULL, *k;
         if (!json_string(line, "keys", arg, sizeof arg)) {
