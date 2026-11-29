@@ -846,6 +846,7 @@ static void destroy_storage(Window *w)
     wnd_generation++;
     timers_window_destroyed(h);
     msg_window_destroyed(h);
+    dc_window_destroyed(w);
     obj_free(h);
     rgn_free(&w->update);
     /* The Window struct is not freed: DCs may still point at it. */

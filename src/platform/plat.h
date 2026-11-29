@@ -146,6 +146,7 @@ typedef struct DC {
 Bitmap *dc_target(DC *dc);              /* surface drawn on */
 extern unsigned plat_draw_gen;          /* counts what may have drawn on a window or the desktop */
 void dc_update_window(DC *dc);          /* window moved/clipping changed */
+void dc_window_destroyed(Window *w);    /* its own DC (CS_OWNDC) goes with it */
 COLORREF dc_resolve_color(DC *dc, COLORREF c);
 void dc_fill_rect(DC *dc, const RECT *r, COLORREF c);  /* logical coords */
 void surf_put(Bitmap *b, int x, int y, COLORREF rgb);
