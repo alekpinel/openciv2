@@ -193,4 +193,11 @@ int HOST_API(host_net_tcp_recv)(int s, void *p, int n);
 /* Graceful close (FIN, what is still coming dropped). */
 void HOST_API(host_net_close)(int s);
 
+#ifdef __wasm__
+/* The plugin (src/host/plugin.h), portable build only: the mask of the
+   functions it hooks (0: no plugin), and its hook (args: nargs values). */
+uint32_t HOST_API(host_plugin_hooks)(void);
+int HOST_API(host_plugin_hook)(int id, int phase, const uint32_t *args, int nargs, uint32_t *result);
+#endif
+
 #endif

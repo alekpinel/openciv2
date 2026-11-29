@@ -265,7 +265,7 @@ int main(int argc, char **argv)
 #endif
     int classic = getenv("CIV2_CLASSIC") && *getenv("CIV2_CLASSIC");
     plat_unit_test = unit_test;
-    plat_replay = !unit_test && ((getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT")) || plat_bridge_headless());
+    plat_replay = !unit_test && ((getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT")) || plat_headless());
     /* Replays reproduce the reference desktop (Wine without a window
        manager) unless CIV2_NORMAL_DESKTOP is set. */
     plat_normal_desktop = !plat_replay || (getenv("CIV2_NORMAL_DESKTOP") && *getenv("CIV2_NORMAL_DESKTOP"));

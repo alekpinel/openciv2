@@ -13,6 +13,7 @@
 #include "host.h"
 #include "setup.h"
 #include "host_lang.h"
+#include "port_plugin.h"
 #include <string.h>
 
 wasm_rt_memory_t *port_memory;
@@ -264,6 +265,7 @@ int main(int argc, char **argv)
     wasm_rt_init();
     wasm2c_civ2_instantiate(&module, &host, &wasi);
     port_memory = w2c_civ2_memory(&module);
+    port_plugin_load(&module);
     trap = wasm_rt_impl_try();
     if (trap == WASM_RT_TRAP_NONE)
         w2c_civ2_0x5Fstart(&module);

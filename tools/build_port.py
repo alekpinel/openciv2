@@ -202,8 +202,8 @@ def exe(cross_windows=False):
     # disc image's music: their sources, from tools/fetch-toolchain.sh;
     # stb_vorbis to play the music)
     host = [os.path.join(ROOT, 'src', 'host', f) for f in
-            ('port_main.c', 'wasi.c', 'host_sdl.c', 'host_net.c', 'host_options.c', 'host_lang.c', 'setup.c',
-             'setup_disc.c') +
+            ('port_main.c', 'port_plugin.c', 'wasi.c', 'host_sdl.c', 'host_net.c', 'host_options.c', 'host_lang.c',
+             'setup.c', 'setup_disc.c') +
             (('host_menu_win.c', 'setup_win.c') if windows else ('setup_unix.c',)) +
             (('host_menu_mac.m', 'setup_mac.m') if mac else ())]
     third = [os.path.join(ROOT, 'src', 'third_party', 'stb_vorbis', 'stb_vorbis.c')] + \
@@ -249,7 +249,7 @@ def exe(cross_windows=False):
         objs = list(ex.map(compile_one, jobs))
     out = os.path.join(ROOT, 'build', 'OpenCiv2' + ('.exe' if windows else ''))
     # (Windows: the C runtime's threads library linked in, so only SDL2.dll is needed beside the program)
-    libs = ['-lm', '-static-libgcc', '-Wl,-Bstatic', '-lpthread', '-Wl,-Bdynamic'] if windows else ['-lm', '-lpthread']
+    libs = ['-lm', '-static-libgcc', '-Wl,-Bstatic', '-lpthread', '-Wl,-Bdynamic'] if windows else ['-lm', '-lpthread', '-ldl']
     if windows:
         objs.append(windows_resources(cc, obj))
         libs = ['-lole32', '-lshell32', '-luuid', '-lws2_32'] + libs
@@ -258,6 +258,9 @@ def exe(cross_windows=False):
     run([cc, '-o', out] + cflags + os.environ.get('LDFLAGS', '').split() + objs + sdl_libs + libs)
     if sdl_dll and os.path.exists(sdl_dll):
         shutil.copy(sdl_dll, os.path.join(ROOT, 'build'))      # the game runs with SDL2.dll beside it
+    link_map = os.path.join(WASM, 'civ2.map')
+    if os.path.exists(link_map):
+        shutil.copy(link_map, os.path.join(ROOT, 'build'))     # the globals' addresses, for plugins (src/host/plugin.h)
     print('built %s' % os.path.relpath(out, ROOT))
 
 

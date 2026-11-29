@@ -314,6 +314,12 @@ void plat_screenshot(const char *path)
     fclose(f);
 }
 
+int plat_headless(void)
+{
+    const char *h = getenv("CIV2_HEADLESS");
+    return (h && *h && strcmp(h, "0")) || plat_bridge_headless();
+}
+
 void replay_set_file(const char *name)
 {
     plat_getcwd(next_file, sizeof next_file);
@@ -455,7 +461,7 @@ void replay_run_script(void)
             plat_log("replay: unknown command %s\n", cmd);
         }
     }
-    if (script_pos >= script_len && vclock_us >= next_action_us && !plat_bridge_headless())
+    if (script_pos >= script_len && vclock_us >= next_action_us && !plat_headless())
         finish();
     running = 0;
 }

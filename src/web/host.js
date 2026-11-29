@@ -672,6 +672,9 @@ export async function runGame(opts) {
         host_net_udp_open: (port) => net.udpOpen(port),
         host_net_udp_send: (h, ip, port, p, n) => net.udpSend(h, n),
         host_net_udp_recv: () => -1,
+        // no plugins on the web (src/host/plugin.h)
+        host_plugin_hooks: () => 0,
+        host_plugin_hook: () => 0,
         host_net_tcp_open: (port) => net.tcpOpen(port),
         host_net_tcp_listen: (h) => net.tcpListen(h),
         host_net_tcp_accept: (h, ipOut) => {

@@ -18,6 +18,15 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+#ifdef __wasm__
+/* The game reaches these through the import table (imports.c), which a
+   plugin may hook; the platform's own calls use these internal names. */
+#define PeekMessageA plat_PeekMessageA
+#define GetKeyState plat_GetKeyState
+#define GetAsyncKeyState plat_GetAsyncKeyState
+#define GetOpenFileNameA plat_GetOpenFileNameA
+#define GetSaveFileNameA plat_GetSaveFileNameA
+#endif
 #include "win32_api.h"
 #include "plat_files.h"
 
@@ -339,6 +348,8 @@ int replay_file_dialog(OPENFILENAMEA *ofn, const char *kind);
 /* The next file dialog's answer: NAME in the current directory (the script's `file`, bridge.c). */
 void replay_set_file(const char *name);
 int replay_file_pending(void);
+/* CIV2_HEADLESS set: no window, on the virtual clock, without a replay script until the game quits. */
+int plat_headless(void);
 /* The bot bridge (bridge.c): CIV2_BRIDGE_PORT set; headless unless CIV2_BRIDGE_WINDOW. */
 int plat_bridge_requested(void);
 int plat_bridge_headless(void);

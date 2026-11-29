@@ -215,6 +215,8 @@ void api_trace(const char *name, void *caller)
         if (s)
             sscanf(s, "%d-%d", &api_from, &api_to);
     }
+    if (!strncmp(name, "plat_", 5))
+        name += 5;              /* behind the import table (imports.c): its Windows name */
     if (api_from >= 0 && msg_count >= api_from && msg_count <= api_to)
         plat_log("api %s @%llu\n", name, vclock_us);
 }
