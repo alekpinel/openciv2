@@ -11,7 +11,11 @@
  *   globals found by name in the module's link map (civ2.map beside the
  *   program, or CIV2_PLUGIN_MAP).
  * - Calls: the functions of CIV2_PLUGIN_EXPORTS, as the plugin would call
- *   user32 in the original; only from a hook.
+ *   user32 in the original; only from a hook.  Among them the system's input
+ *   (input_key, input_char, input_mouse_move, input_mouse_button: SendInput
+ *   in the original; ensure_focus: the focus a window manager gives), the
+ *   game's clock (GetTickCount, virtual when headless) and a screenshot of
+ *   the desktop (screenshot: a BMP at a module path).
  *
  * Arguments and results are the module's 32-bit values: pointers and handles
  * are module addresses.  Plain C, no game or platform headers.
@@ -26,11 +30,14 @@
 
 /* X(name, argument count) */
 #define CIV2_PLUGIN_HOOKS(X) \
-    X(PeekMessageA, 5) X(GetKeyState, 1) X(GetAsyncKeyState, 1) X(GetOpenFileNameA, 1) X(GetSaveFileNameA, 1)
+    X(PeekMessageA, 5) X(DispatchMessageA, 1) X(GetKeyState, 1) X(GetAsyncKeyState, 1) X(GetOpenFileNameA, 1) \
+    X(GetSaveFileNameA, 1)
 
 #define CIV2_PLUGIN_EXPORTS(X) \
-    X(FindWindowA, 2) X(GetWindow, 2) X(IsWindowVisible, 1) X(IsWindowEnabled, 1) X(GetWindowTextA, 3) \
-    X(GetClassNameA, 3) X(GetWindowRect, 2) X(malloc, 1)
+    X(PeekMessageA, 5) X(FindWindowA, 2) X(GetWindow, 2) X(IsWindowVisible, 1) X(IsWindowEnabled, 1) \
+    X(GetWindowTextA, 3) X(GetClassNameA, 3) X(GetWindowRect, 2) X(GetClientRect, 2) X(ClientToScreen, 2) X(GetTickCount, 0) \
+    X(malloc, 1) X(ensure_focus, 0) X(input_key, 2) X(input_char, 1) X(input_mouse_move, 2) \
+    X(input_mouse_button, 2) X(screenshot, 1)
 
 #define CIV2_PLUGIN_ENUM_(name, n) CIV2_HOOK_##name,
 enum { CIV2_PLUGIN_HOOKS(CIV2_PLUGIN_ENUM_) CIV2_HOOK_COUNT };

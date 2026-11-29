@@ -2,7 +2,6 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "../platform/hd.h"
-#include "bridge.h"
 
 /* 0041325d auto */
 void __cdecl eot_blink_timer_tick(void)
@@ -1987,9 +1986,7 @@ i32 __cdecl game_run_active_unit(void)
       result = unit_execute_orders(unit2);
       if (result == 0) {
         waited = 1;
-        bridge_wait_enter(BRIDGE_WAIT_MAP);  /* (port) bridge.h */
         win_pump_one_message();
-        bridge_wait_leave();
       }
     }
     else {
@@ -2016,7 +2013,6 @@ void __cdecl game_wait_for_player_input(void)
   
   start_unit_count = game.num_units;
   blink.unit_active = 1;
-  bridge_wait_enter(BRIDGE_WAIT_MAP);  /* (port) bridge.h */
   while ((((blink.unit_active != '\0' && (player_turn_active != '\0')) && (turn_loop.active != '\0')) &&
          ((moving_units_mode == 0 && (game.num_units == start_unit_count))))) {
     snd_sync_music_option();
@@ -2025,7 +2021,6 @@ void __cdecl game_wait_for_player_input(void)
       net.process_messages(1,0);
     }
   }
-  bridge_wait_leave();
   blink.unit_active = 0;
   return;
 }

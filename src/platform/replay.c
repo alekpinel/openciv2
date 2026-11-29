@@ -204,7 +204,7 @@ static void press_combo(char *combo, int up)
 
 /* Input goes to the focus; with none, to the topmost usable window (what
  * the reference X server's focus handling amounts to). */
-static void ensure_focus(void)
+void plat_ensure_focus(void)
 {
     Window *w;
     if (GetFocus())
@@ -220,66 +220,6 @@ static void ensure_focus(void)
             SetFocus(w->hwnd);
             return;
         }
-}
-
-/* Screenshots NAME.bmp (and NAME-hd.bmp with HD graphics) in CIV2_SHOT_DIR. */
-void replay_shot(const char *name)
-{
-    char path[1300];
-    snprintf(path, sizeof path, "%s/%s.bmp", shot_dir, name);
-    plat_screenshot(path);
-    if (hd_on) {        /* HD graphics (CIV2_TEST_HD): the frame too */
-        snprintf(path, sizeof path, "%s/%s-hd.bmp", shot_dir, name);
-        hd_screenshot(path);
-    }
-    plat_log("shot %s at t=%lu ms\n", name, (unsigned long)(vclock_us / 1000));
-}
-
-/* A key combination ("shift+F1") pressed (up 0) or released (up 1), to the focus (bridge.c). */
-void replay_key(const char *combo, int up)
-{
-    char buf[64];
-    ensure_focus();
-    snprintf(buf, sizeof buf, "%s", combo);
-    press_combo(buf, up);
-}
-
-/* UTF-8 text typed to the focus, as the script's `type` (bridge.c). */
-void replay_type(const char *text)
-{
-    const char *p;
-    ensure_focus();
-    for (p = text; p && *p; p++) {
-        int r;
-        if ((unsigned char)*p >= 0xc0) {
-            /* a character beyond ASCII (UTF-8): typed as the host's
-               text input gives it (input_char) */
-            unsigned c = (unsigned char)*p, n = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : 1;
-            c &= 0x3f >> n;
-            while (n-- && (p[1] & 0xc0) == 0x80)
-                c = c << 6 | (*++p & 0x3f);
-            input_char(c);
-            continue;
-        }
-        r = vk_scan((unsigned char)*p);
-        if (r < 0)
-            continue;
-        if (r & 0x100)
-            input_key(VK_SHIFT, 1);
-        input_key(r & 0xff, 1);
-        input_key(r & 0xff, 0);
-        if (r & 0x100)
-            input_key(VK_SHIFT, 0);
-    }
-}
-
-/* A click at desktop (x, y), button as the script's `click` (bridge.c). */
-void replay_click(int x, int y, int button)
-{
-    int b = button == 3 ? 2 : button == 2 ? 3 : 1;
-    input_mouse_move(x, y);
-    input_mouse_button(b, 1);
-    input_mouse_button(b, 0);
 }
 
 /* Screenshot of the desktop as a 24-bit BMP. */
@@ -317,18 +257,7 @@ void plat_screenshot(const char *path)
 int plat_headless(void)
 {
     const char *h = getenv("CIV2_HEADLESS");
-    return (h && *h && strcmp(h, "0")) || plat_bridge_headless();
-}
-
-void replay_set_file(const char *name)
-{
-    plat_getcwd(next_file, sizeof next_file);
-    snprintf(next_file + strlen(next_file), sizeof next_file - strlen(next_file), "\\%s", name);
-}
-
-int replay_file_pending(void)
-{
-    return next_file[0] != 0;
+    return h && *h && strcmp(h, "0");
 }
 
 int replay_file_dialog(OPENFILENAMEA *ofn, const char *kind)
@@ -378,13 +307,36 @@ void replay_run_script(void)
             next_action_us = vclock_us + (unsigned long long)atoi(arg) * 1000;
         } else if (!strcmp(cmd, "keydown") || !strcmp(cmd, "keyup")) {
             char combo[64];
-            ensure_focus();
+            plat_ensure_focus();
             snprintf(combo, sizeof combo, "%s", arg);
             press_combo(combo, cmd[3] == 'u');
             next_action_us = vclock_us + 50 * 1000;
             break;
         } else if (!strcmp(cmd, "type")) {
-            replay_type(arg);
+            const char *p;
+            plat_ensure_focus();
+            for (p = arg; p && *p; p++) {
+                int r;
+                if ((unsigned char)*p >= 0xc0) {
+                    /* a character beyond ASCII (UTF-8): typed as the host's
+                       text input gives it (input_char) */
+                    unsigned c = (unsigned char)*p, n = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : 1;
+                    c &= 0x3f >> n;
+                    while (n-- && (p[1] & 0xc0) == 0x80)
+                        c = c << 6 | (*++p & 0x3f);
+                    input_char(c);
+                    continue;
+                }
+                r = vk_scan((unsigned char)*p);
+                if (r < 0)
+                    continue;
+                if (r & 0x100)
+                    input_key(VK_SHIFT, 1);
+                input_key(r & 0xff, 1);
+                input_key(r & 0xff, 0);
+                if (r & 0x100)
+                    input_key(VK_SHIFT, 0);
+            }
             next_action_us = vclock_us + 100 * 1000;
             break;
         } else if (!strcmp(cmd, "click")) {
@@ -452,9 +404,17 @@ void replay_run_script(void)
             next_action_us = vclock_us + 100 * 1000;
             break;
         } else if (!strcmp(cmd, "shot")) {
-            replay_shot(arg);
+            char path[1300];
+            snprintf(path, sizeof path, "%s/%s.bmp", shot_dir, arg);
+            plat_screenshot(path);
+            if (hd_on) {        /* HD graphics (CIV2_TEST_HD): the frame too */
+                snprintf(path, sizeof path, "%s/%s-hd.bmp", shot_dir, arg);
+                hd_screenshot(path);
+            }
+            plat_log("shot %s at t=%lu ms\n", arg, (unsigned long)(vclock_us / 1000));
         } else if (!strcmp(cmd, "file")) {
-            replay_set_file(arg);
+            plat_getcwd(next_file, sizeof next_file);
+            snprintf(next_file + strlen(next_file), sizeof next_file - strlen(next_file), "\\%s", arg);
         } else if (!strcmp(cmd, "quit")) {
             finish();
         } else {
@@ -484,10 +444,10 @@ void replay_init(void)
         if (call_log)
             setvbuf(call_log, NULL, _IOLBF, 0);
     }
-    if (d && *d)
-        snprintf(shot_dir, sizeof shot_dir, "%s", d);
     if (!plat_replay)
         return;
+    if (d && *d)
+        snprintf(shot_dir, sizeof shot_dir, "%s", d);
     if (getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT"))
         load_script(getenv("CIV2_SCRIPT"));
     plat_log("replay: %d script lines\n", script_len);

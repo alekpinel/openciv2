@@ -74,7 +74,7 @@ static WINBOOL file_dialog(OPENFILENAMEA *ofn, const char *kind)
     static int real = -1;
     if (real < 0)
         real = getenv("CIV2_REAL_FILEDLG") != NULL;     /* test the dialog itself in a replay */
-    if ((plat_replay && !real) || replay_file_pending())
+    if (plat_replay && !real)
         return replay_file_dialog(ofn, kind);
     return plat_file_dialog(ofn, !strcmp(kind, "Save"));
 }

@@ -2,7 +2,6 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "hd_game.h"
-#include "bridge.h"
 
 /* 0059d190 auto */
 void __cdecl dialog_text_font_global_init(void)
@@ -4029,7 +4028,6 @@ u32 Dialog::run_modal(char *out_text,int timeout_secs)
     }
     render();
     if (((style_flags & 0x20) != 0) && ((style_flags & 8) == 0)) {
-      bridge_wait_enter(BRIDGE_WAIT_MODAL);  /* (port) bridge.h */
       if (on_modal_poll == 0) {
         surf_wnd->window.run_modal_loop();
         while ((style_flags & 0x400) == 0) {
@@ -4044,7 +4042,6 @@ u32 Dialog::run_modal(char *out_text,int timeout_secs)
           }
         }
       }
-      bridge_wait_leave();
       if ((out_text != 0) && (edit_controls != 0)) {
         ((Control *)edit_controls)->Control::get_text(out_text);
       }

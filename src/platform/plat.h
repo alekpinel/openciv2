@@ -22,6 +22,7 @@
 /* The game reaches these through the import table (imports.c), which a
    plugin may hook; the platform's own calls use these internal names. */
 #define PeekMessageA plat_PeekMessageA
+#define DispatchMessageA plat_DispatchMessageA
 #define GetKeyState plat_GetKeyState
 #define GetAsyncKeyState plat_GetAsyncKeyState
 #define GetOpenFileNameA plat_GetOpenFileNameA
@@ -343,19 +344,12 @@ extern unsigned wnd_generation;
 extern unsigned long long vclock_us;
 extern char plat_game_dir[], plat_win_dir[], plat_data_dir[];
 void replay_run_script(void);
+/* Input goes to the focus; with none, to the active window or the topmost usable one (replay.c). */
+void plat_ensure_focus(void);
 extern int replay_hold;         /* > 0: the replay's script waits */
 int replay_file_dialog(OPENFILENAMEA *ofn, const char *kind);
-/* The next file dialog's answer: NAME in the current directory (the script's `file`, bridge.c). */
-void replay_set_file(const char *name);
-int replay_file_pending(void);
 /* CIV2_HEADLESS set: no window, on the virtual clock, without a replay script until the game quits. */
 int plat_headless(void);
-/* The bot bridge (bridge.c): CIV2_BRIDGE_PORT set; headless unless CIV2_BRIDGE_WINDOW. */
-int plat_bridge_requested(void);
-int plat_bridge_headless(void);
-void bridge_init(void);
-void bridge_poll(void);
-int plat_send_depth(void);
 void sound_init(void);
 /* A sound effect the game folder lacks (NAME.WAV): OpenCiv2's own made
    (data/native/sound), 1 and its host path; 0 if none or no sound. */

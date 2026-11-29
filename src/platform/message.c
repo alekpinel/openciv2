@@ -447,12 +447,6 @@ LRESULT WINAPI DispatchMessageA(const MSG *m)
 
 static int send_depth;
 
-/* How many window procedures are running, one inside another (bridge.c). */
-int plat_send_depth(void)
-{
-    return send_depth;
-}
-
 static int is_builtin_proc(WNDPROC p)
 {
     return p == ctl_edit_proc || p == ctl_listbox_proc || p == ctl_combobox_proc || p == ctl_scrollbar_proc ||
@@ -1017,7 +1011,6 @@ void plat_idle(void)
         CLK("clk advance %llu @%llu\n", (unsigned long long)IDLE_STEP_MS * 1000, (unsigned long long)vclock_us);
         timers_fire();
         replay_run_script();
-        bridge_poll();
     } else {
         /* PeekMessage does not wait, as on Windows: the game runs work such
          * as building the world as its idle task, a small step per empty
@@ -1037,7 +1030,6 @@ void plat_idle(void)
         timers_fire();
         if (plat_replay)
             replay_run_script();
-        bridge_poll();
     }
 }
 

@@ -385,8 +385,6 @@ int main(int argc, char **argv)
             plat_scale = atoi(scale);
     }
     replay_init();
-    if (!unit_test)
-        bridge_init();
     extras_load();
     fixes_load();
     pointer_init(screen_w / 2, screen_h / 2);      /* where the X server puts it */

@@ -65,11 +65,15 @@ static int plugin_symbol(const char *name, uint32_t *address, uint32_t *size)
 
 /* ---- the module's exported functions (CIV2_PLUGIN_EXPORTS: plugin_NAME) ---- */
 
+#define ARGS_0
 #define ARGS_1 , a[0]
 #define ARGS_2 , a[0], a[1]
 #define ARGS_3 , a[0], a[1], a[2]
+#define ARGS_4 , a[0], a[1], a[2], a[3]
+#define ARGS_5 , a[0], a[1], a[2], a[3], a[4]
 #define THUNK(name, n) \
-    static uint32_t call_##name(const uint32_t *a) { return w2c_civ2_plugin_##name(port_plugin.module ARGS_##n); }
+    static uint32_t call_##name(const uint32_t *a) \
+    { (void)a; return w2c_civ2_plugin_##name(port_plugin.module ARGS_##n); }
 CIV2_PLUGIN_EXPORTS(THUNK)
 
 #define ENTRY(name, n) {#name, call_##name},
