@@ -38,6 +38,7 @@ RELAY_PORT = 8765
 class WebGame(Game):
     """The browser version: the same interface as a Game, its keys, screen
     and logs through src/web/test/player.mjs."""
+    browser = True      # (its Multiplayer Game list: no Network Game, nettest.to_network_menu)
 
     def __init__(self, role, run, relay):
         Game.__init__(self, 'ours', role, None, 0, run, 'web')

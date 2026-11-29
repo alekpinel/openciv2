@@ -112,6 +112,8 @@ typedef struct Bitmap {
     int hd_alpha;               /* the plane has transparent pixels (a picture's) */
     int hd_own;                 /* the plane is a picture composed whole (hd_picture_done):
                                    a change of the colour table leaves it */
+    int ctl_id;                 /* OpenCiv2's drawing of civ2.exe's bitmap of a radio button or a check
+                                   box (301 to 306; resources.c: ctl_bitmap), else 0 */
 } Bitmap;
 
 unsigned char *bmp_row(const Bitmap *b, int y);     /* row y, top = 0 */
@@ -347,6 +349,8 @@ void replay_run_script(void);
 /* Input goes to the focus; with none, to the active window or the topmost usable one (replay.c). */
 void plat_ensure_focus(void);
 extern int replay_hold;         /* > 0: the replay's script waits */
+void test_main_menu_shown(void);  /* CIV2_TEST_QUIT_AT_MENU: the main menu about to wait (replay.c) */
+void test_quit_at_menu(void);     /* and quit once it is shown, when idle (message.c) */
 int replay_file_dialog(OPENFILENAMEA *ofn, const char *kind);
 /* CIV2_HEADLESS set: no window, on the virtual clock, without a replay script until the game quits. */
 int plat_headless(void);

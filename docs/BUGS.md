@@ -70,6 +70,7 @@ match anyway, or a crash. A **state** fix stays off in network games whatever it
 | `Fix.B37` | state | [An AI breaks its treaty with the player on its own side only, and says nothing](#b37-an-ai-breaks-its-treaty-with-the-player-on-its-own-side-only-and-says-nothing) |
 | `Fix.B38` | UI only | [A Civilopedia description does not take the keyboard](#b38-a-civilopedia-description-does-not-take-the-keyboard) |
 | `Fix.B40` | state | [A popup closes by itself after 20 seconds, also in a single-player game](#b40-a-popup-closes-by-itself-after-20-seconds-also-in-a-single-player-game) |
+| `Fix.B41` | UI only | [Music and Sound Effects off, the menus' theme and the videos still play](#b41-music-and-sound-effects-off-the-menus-theme-and-the-videos-still-play) |
 
 An earlier version's `Mode=Classic` (Settings' Mode page, now gone) becomes `FixBugs=0`
 at the next start, with Classic graphics and the additions off ([EXTRAS.md](EXTRAS.md#what-classic-mode-was)).
@@ -83,8 +84,8 @@ Each entry gives an ID, where the code is (file, function, line at the time of w
 goes wrong, the source, and the proposed fix. **Saves** says whether the fix could change what
 is saved or break loading the original's saves.
 
-Status of the list: 40 bugs. Fixed unless switched off ([above](#switching-the-fixes)): B2, B3, B4, B6, B7, B9 to B20, B22 (in part),
-B23 to B25, B28, B32 to B38 and B40. Fixed in every mode: B1 (our build reads the original's usual
+Status of the list: 41 bugs. Fixed unless switched off ([above](#switching-the-fixes)): B2, B3, B4, B6, B7, B9 to B20, B22 (in part),
+B23 to B25, B28, B32 to B38, B40 and B41. Fixed in every mode: B1 (our build reads the original's usual
 value), B8 (a memory error), and B21, B22 (in part), B26, B27 and B29 to B31, where the original
 reads its stack and our build would read another value, so the original's behaviour could not
 be matched anyway, and B39 (the same result wherever the original's worked). Not fixed: B5 (dead code, no effect). Memory errors already fixed in every mode, and
@@ -853,6 +854,29 @@ games: the state fixes are on there (MGE has no play by e-mail: docs/STATUS.md).
   `game.cpp` line 561). **State** (a choice that closes by itself takes its default answer).
 - **Saves:** none.
 - **Status: fixed** (`bugfix_state(40)`). `tests/popup_timeout_test.cpp` checks both modes.
+
+### B41. Music and Sound Effects off, the menus' theme and the videos still play
+- **Where:** `src/auto/sound.cpp`, `snd_play_effect` (0046e020) and `avi_open_file`
+  (005e1c8e). The Game menu's Game Options, *Sound Effects* and
+  *Music* (`game.game_options` `OPT_SOUND`, `OPT_MUSIC`), are kept in `CIV2.DAT` as soon as they
+  are changed (`menu_game_options`: `prefs_save_civ2dat`) and read at the program's start before
+  the opening video (`app_startup_init`: `prefs_load_civ2dat`) and again at the main menu.
+- **What goes wrong:** the menus' theme (MENULOOP, and its end MENUEND) is a sound effect to the
+  game: with *Music* off it still plays at every start, in the main menu and the set-up's
+  menus, and a player who turned the music off hears it each time. The videos' sound (the
+  opening video, the wonder movies, the animated heralds) plays whatever either says, so with
+  both off the program still opens with the opening video's soundtrack. *Sound Effects* off does
+  silence the menus' theme and their clicks (`snd_play_effect` tests `OPT_SOUND`).
+- **Source:** our code (a user's request: no sound from the start).
+- **Fix:** with *Music* off the menus' theme and its end are not played; a video is opened
+  without its sound with *Sound Effects* off, the opening video with *Music* off too (its
+  soundtrack is the program's opening music, leading into the menus' theme). With both on
+  nothing changes. **UI only.**
+- **Saves:** none (`CIV2.DAT` as the original writes it).
+- **Status: fixed** (`bugfix_ui(41)`). `tests/sound_loops_test.sh` and `src/web/test/sound.mjs`
+  (`harness/sound/nomusic.txt`, `nosound.txt`, `music-on.txt`: a `CIV2.DAT` with *Music* or
+  both off, `CIV2_TEST_FIXES=1`) check that the theme and the opening video's sound are not
+  mixed, and that with both on they are, as before.
 
 ## Memory errors of the original (fixed in every mode)
 

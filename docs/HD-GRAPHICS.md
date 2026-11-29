@@ -466,6 +466,16 @@ The rest is in the platform layer (`src/platform/hd.c`):
   diamond, so that none reaches a neighbour, where it was blended again over what a partial
   redraw of the neighbour left), and the game's pixels it covered are taken as shown.  A flag recoloured
   to a civilization (`Sprite::replace_color`) takes the pack's picture in that colour.
+* **Units over the squares below**: the game draws the map a square at a time, row by row,
+  each square's terrain then its units, and a unit's frame reaches down into the two squares
+  of the next row, whose terrain, drawn after, covers it there.  The game's units keep their
+  feet inside their own diamond; the pack's stand lower and wider, and lost the bottom of
+  their legs while standing (whole while moving: the slide draws over the finished map).  The
+  pictures drawn for a square's units (`MapView::draw_tile`, `hd_map_tile`; not its city's) are
+  kept with that square and drawn again on the plane over each square of a lower row drawn
+  after it, inside its diamond, after its terrain and before its own city and units, which
+  still cover them; never over a square above (drawn before the unit's own, which may be drawn
+  next without it: a blinking unit).  The game's pixels are left as it drew them.
 * **Everything else** the game draws (text, fills, lines, sprites without a picture) is found
   by comparing the surface's pixels with the plane's copy, and shown enlarged.  Fills, and
   copies from surfaces without a plane, are shown even where the pixels did not change.
@@ -477,6 +487,16 @@ The rest is in the platform layer (`src/platform/hd.c`):
   background surface, whose colour table had black for that index, took the map's colour.
 * **Text** on a surface with a plane is drawn again there from the glyphs of the same font
   density times as tall (OpenCiv2's own fonts, to 48 pixels), each glyph where the game's is.
+  A glyph is drawn at its own size in the middle of the game's glyph's advance (density
+  times), so that the text keeps the game's layout: never stretched where the finer glyph
+  is narrower (stretching doubled the antialiased edge of a stem, an "r" with two lines),
+  and squeezed only where it is wider by more than two game pixels (a character drawn from
+  another font), its coverage then box-filtered, each pixel the average of the
+  glyph's pixels it covers; a difference of a pixel or two, as a small font's hinting makes
+  (an "l" 3 pixels wide), overlaps the neighbours by up to a pixel, sharp rather than blurred.
+  The fine font is capped at 48 pixels: within an eighth of the size wanted it is drawn at its
+  own size, beyond that scaled up, box-filtered too.  The characters beyond Windows-1252
+  (Greek, Chinese) are squeezed alike both ways, on the baseline.
 * **The platform's shapes** that are not straight lines (the check boxes' marks and the
   radio buttons, the scroll bars' arrows, the combo box's arrow, the caption's close box) are drawn
   again on the plane, antialiased, after the same in the surface's pixels (`hd_dc_disc`,
@@ -530,7 +550,10 @@ The rest is in the platform layer (`src/platform/hd.c`):
   is at most 4.9 even on black).  Single crops not drawn either (`NOT_CROPPED_KEYS` in hd.c):
   in `tiles.dll` 86, the information seal of the popups (the quit confirmation's), the tutorial's
   owl and the podium in a civilization's colour, which the pack has as a thin pale "i", a "?"
-  and a flat shield on nothing.  The diplomacy room (`mk.dll` 200 to 206, by the leader's
+  and a flat shield on nothing (the original's are drawn, enlarged; without the install, where
+  there is no original's, the seal is OpenCiv2's own drawing of the original's design, a sepia
+  coin with a seated figure in relief, a staff and an oval shield, made in `src/platform/hd.c`,
+  `add_seal`, and drawn sharp).  The diplomacy room (`mk.dll` 200 to 206, by the leader's
   government: anarchy to democracy) is the pack's, an empty hall with the panels where the game
   draws the military icons, the portrait and the advances.  The leader's portrait drawn in it
   (`mk.dll` 220 + the tribe's slot, + 21 for a woman: the 225x275 sprite at 1,1) is the tribe's
@@ -835,7 +858,7 @@ and on the browser version's site as `hd/README-portraits.md`); `THIRD-PARTY.txt
   loaded again, then a saved game's map at a device pixel ratio of 2, checked to be drawn in HD; then
   without the original's pictures, Classic graphics ticked: the page's panel over the game, the
   original's files added, the restart, Classic graphics; screenshots in `run/web-hd`).
-* HD off (replays and unit tests): `make test` (11,119 cases), `make native-suite EXE=OpenCiv2` (44 PASS),
+* HD off (replays and unit tests): `make test` (11,103 cases), `make native-suite EXE=OpenCiv2` (44 PASS),
   `make test-extras` (Settings in the main menu: `x-options`).
 * Sharp text and interface: `make test-extras` runs `harness/extras/x-sharp.txt` (the main menu,
   the real file dialog, the map, the Trade Advisor's scroll bar, the city window, the Game menu)
@@ -920,9 +943,8 @@ pictures; the whole pack holds 2,166, 309 MB):
   shows it grey at every moment looked at.  A possible cause, since removed: a copy between
   surfaces whose colour tables differ (the slide's and the blink's background surfaces) could
   give art the destination's colour for its pixel's index (`hd_big`, above).
-* The Zulus' leaders have no portrait in the pack that fits (above): the original's, enlarged,
-  or without the install the dark frame.  The heralds' videos are the original's, enlarged smoothly (the pack has none), but where OpenCiv2
-  has one of its own (*Your own heralds*: the Russians').
+* The heralds' videos are the original's, enlarged smoothly (the pack has none), but where
+  OpenCiv2 has one of its own (*Your own heralds*: the Russians').
 * The city view's empty lots (woods) are the original's, enlarged, awaiting art.
 * The pack's pictures not drawn (made for PR #11's own renderers, laid out otherwise): the
   throne room's other pictures (`palace-resource/`, `pv.dll` 105 to 184, `palace/decor-`);
@@ -964,7 +986,11 @@ pictures; the whole pack holds 2,166, 309 MB):
   some 33 MB per frame); a texture per window (PR #11's GPU compositor) would be faster.
 * The game's own dialogs' frames and buttons are its own pixels enlarged (straight lines, so
   as crisp as a Windows desktop at that scale draws them; their text is sharp); its radio
-  buttons and check boxes are its own pictures, enlarged.
+  buttons and check boxes (civ2.exe's bitmaps 301 to 306) are drawn again on the plane, sharp,
+  in the original's design (a grey button lit from the top left, a black dot when selected, a
+  tick), as shapes of OpenCiv2's own (`src/platform/resources.c`: `ctl_bitmap`, `ctl_art_hd`,
+  called by `gdi_blit_transparent`); with the planes the pictures in the surface's pixels are
+  those shapes too, no larger, so that nothing of the original's shows round their smooth edges.
 * The art has only the pictures hd.c draws and synth.c reads
   (`data/hd-pack.json`: `keep`, `drop`, `synth`, the keys' first parts); a picture of another
   kind drawn or read is to be added there and the art made again (`make hd-art`).

@@ -117,6 +117,15 @@ int hd_sprite_as(const void *sprite, unsigned handle, const char *key, int conta
    hd_bits_shown or to show enlarged). */
 enum { HD_SPRITES_GREY = 1, HD_SPRITES_OFF = 2 };
 void hd_sprite_mode(int mode);
+/* The map (MapView::draw_tile): a square (x, y, w x h: its diamond's box)
+   whose terrain has been drawn, clipped (l, t, r, b): the pictures of the
+   units of the squares drawn before it that reach into it are drawn again
+   over it, inside its diamond; those drawn between hd_map_units(1) and
+   hd_map_units(0) are this square's units'.  hd_map_forget: the surface's
+   map drawn anew (none kept). */
+void hd_map_tile(void *bits, int x, int y, int w, int h, const int *clip);
+void hd_map_units(int on);
+void hd_map_forget(void *bits);
 /* The sprite (its data handle) is drawn from a picture of the pack. */
 int hd_sprite_pictured(const void *sprite, unsigned handle);
 /* The game's pixels in the rectangle: into the plane, enlarged where they
@@ -217,6 +226,11 @@ void hd_dc_chevron(struct DC *dc, double cx, double cy, int dir, unsigned int c,
    DC by its handle (src/platform/gdi.c). */
 int hd_dc_cover(struct DC *dc, void *bits, int l, int t, int r, int b);
 int plat_hd_cover(void *hdc, void *bits, int l, int t, int r, int b);
+/* A radio button's or check box's picture (civ2.exe's bitmap 301 to 306,
+   as LoadBitmapA gives it with the planes) the game has just drawn on the
+   DC with its top left at x, y: drawn again there, sharp, on the plane
+   (src/platform/resources.c); nothing for another bitmap. */
+void ctl_art_hd(unsigned int hdc, unsigned int bitmap, int x, int y);
 /* blit: before (pixels of src about to be read) and after (copied to dst). */
 void hd_blit_begin(struct Bitmap *src, int sx, int sy, int sw, int sh);
 void hd_blit_end(struct Bitmap *dst, struct Bitmap *src, int x, int y, int w, int h, int sx, int sy, int sw,

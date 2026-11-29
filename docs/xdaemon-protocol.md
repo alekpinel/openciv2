@@ -7,6 +7,16 @@ describes that wire protocol (TCP/IP only; IPX/SPX, modem and serial are
 out of scope), how the game drives the library, and what the game sends
 through it. It also proposes how we implement it.
 
+Our library has only TCP/IP: `XD_InitializeSocketsIPXSPX` returns -5,
+`XD_InitializeModem` and `XD_InitializeSerial` -1 (src/platform/xdaemon.c).
+So the game does not offer the others (docs/EXTRAS.md, Network games), in
+any mode a player uses, `CIV2_CLASSIC=1` included: Network Game goes
+straight to TCP/IP, without the original's *Choose the Network Protocol*,
+and Dial-Up Networking is not in the Multiplayer Game list (nor, in the
+browser, Network Game: its UDP broadcasts cannot reach a page).  Only
+replays and unit tests show the original's dialogs, to compare with the
+original (IPX/SPX chosen there fails to connect).
+
 Evidence tags:
 
 - **[static ADDR]**: from the decompilation of XDaemon.dll. `ADDR` is the
@@ -603,7 +613,9 @@ tools/xdnet/nettest.py ours-orig --turns 50 --save-end    # a long game; both sa
 tools/xdnet/nettest.py ours-ours --exe civ2-linux32cov --migrate   # coverage (netcov.py), host migration
 ```
 
-- Steps: start menu, host a LAN (or Internet) game with 3 civilizations,
+- Steps: start menu, host a LAN (or Internet) game with 3 civilizations
+  (on a LAN the original gets Return for TCP/IP in *Choose the Network
+  Protocol*; ours has no such dialog, with `--classic` too),
   join it, start, the default civilizations, N turns (1: move the settler;
   2: found a city, close the city window; then: sentry, end the turn), quit
   (client first, then host). `--chat`: Chat with Kings both ways

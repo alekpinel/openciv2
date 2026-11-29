@@ -3,7 +3,8 @@
 // dependency), given the player's game files as a .zip through the page's
 // own file input (after a set-up from a made-up disc image: disc.mjs), then
 // the game from the start screen's Click to play: the main menu (its
-// Settings), a new game with the default choices, its first turn, a save;
+// Settings, its Multiplayer Game list: no Network Game), a new game with
+// the default choices, its first turn, a save;
 // the saves exported from the start screen (a download) and imported there
 // again, which goes straight into the game, the saved game loaded; first the
 // start screen in Esperanto (?lang=eo) and Chinese (?lang=zh-TW), and in
@@ -110,6 +111,14 @@ async function main() {
         }
     });
     const {send} = b;
+    // (the platform's log in the page's file system, outside the game's
+    // folder: what the game says of its Multiplayer Game list, below)
+    if (!REPLAY)
+        await send('Page.addScriptToEvaluateOnNewDocument', {source: `
+            window.civ2Test = async (fs, env) => {
+                fs.mkdirs('/log');
+                env.CIV2_HOOK_LOG = '/log/platform.log';
+            };`});
     const evaluate = async (expr) => (await send('Runtime.evaluate', {expression: expr, awaitPromise: true,
                                                                        returnByValue: true})).result.value;
     const shot = async (name) => {
@@ -333,8 +342,23 @@ async function main() {
         await shot('01-options');
         await key('Escape', 27);
         await settle(1500, 20000);
+        // Multiplayer Game: Hot Seat and Internet Game, no Network Game (its
+        // games found by UDP broadcast, which a page cannot receive) and no
+        // Dial-Up Networking (docs/EXTRAS.md, Network games); the game says so
         for (let i = 0; i < 8; i++)
-            await key('ArrowUp', 38);       // (back to Start a New Game)
+            await key('ArrowUp', 38);
+        for (let i = 0; i < 5; i++)
+            await key('ArrowDown', 40);
+        await key('Enter', 13);
+        await settle(1500, 20000);
+        await shot('01-multiplayer');
+        if (!/multiplayer: no Network Game in the browser/.test(await evaluate(
+                `new TextDecoder().decode(window.civ2Fs.get('/log/platform.log') || new Uint8Array(0))`)))
+            throw new Error('Multiplayer Game offers a Network Game in the browser');
+        await key('Escape', 27);
+        await settle(1500, 20000);
+        for (let i = 0; i < 5; i++)
+            await key('ArrowUp', 38);       // (back to Start a New Game: the list wraps round)
         // a new game, the default choices (as harness/scripts/newgame.txt)
         for (let i = 2; i <= 10; i++) {
             await key('Enter', 13);
@@ -393,7 +417,8 @@ async function main() {
             exported = readdirSync(downloads).find((f) => /^OpenCiv2-saves-.*\.zip$/.test(f));
         }
         if (!exported)
-            throw new Error('no saves exported: ' + await evaluate('window.civ2Status'));
+            throw new Error('no saves exported: ' + await evaluate('window.civ2Status') + ' (downloads: ' +
+                readdirSync(downloads).join(' ') + '; preload: ' + JSON.stringify(await evaluate('window.civ2Preload')) + ')');
         const zipped = join(downloads, exported);
         const zb = readFileSync(zipped);
         const inZip = (await unzip(zb.buffer.slice(zb.byteOffset, zb.byteOffset + zb.length))).map((f) => f.name);

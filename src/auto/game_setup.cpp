@@ -1018,18 +1018,26 @@ i32 __cdecl setup_network_game(int conn_type)
   }
   net.connection_type = conn_type;
   if ((conn_type == 1) || (conn_type == 4)) {
-    dlg.load_game_section((const char *)&str_networktype,1);
-    dlg.set_default_choice((int)(short)menu_prefs.net_protocol);
-    if (conn_type == 4) {
-      dlg.set_option_disabled(1,1);
+    if (net_tcp_only()) {
+      /* (OpenCiv2) TCP/IP, the only protocol there is (src/platform/xdaemon.c):
+         no "Choose the Network Protocol" with IPX/SPX, which could only fail;
+         the choice in CIV2.DAT kept for the replays (docs/EXTRAS.md, Network games) */
+      rc = 0;
     }
-    rc = dlg.show_modal(0);
-    if (rc == -1) {
-      result = 1;
-      return result;
+    else {
+      dlg.load_game_section((const char *)&str_networktype,1);
+      dlg.set_default_choice((int)(short)menu_prefs.net_protocol);
+      if (conn_type == 4) {
+        dlg.set_option_disabled(1,1);
+      }
+      rc = dlg.show_modal(0);
+      if (rc == -1) {
+        result = 1;
+        return result;
+      }
+      menu_prefs.net_protocol = (ushort)(rc != 0);
     }
     (*(uint *)&net.net_protocol) = (uint)(rc != 0);
-    menu_prefs.net_protocol = (ushort)(rc != 0);
     if (conn_type == 4) {
       game.multiplayer = 4;
       conn_type = 0;
@@ -1328,6 +1336,33 @@ i32 __cdecl setup_mp_load_scenario(i32 mp_mode)
   }
 }
 
+/* (OpenCiv2) The dialog's option option_id taken out: 1 if it had it. */
+static int dialog_drop_option(Dialog *dlg,int option_id)
+{
+  DialogOption *option = dlg->find_option(option_id);
+
+  if (option == 0) {
+    return 0;
+  }
+  if (option->prev == 0) {
+    dlg->option_list = option->next;
+  }
+  else {
+    option->prev->next = option->next;
+  }
+  if (option->next == 0) {
+    dlg->option_tail = option->prev;
+  }
+  else {
+    option->next->prev = option->prev;
+  }
+  if (dlg->selected_option == option) {
+    dlg->selected_option = dlg->option_list;
+  }
+  dlg->option_count--;
+  return 1;
+}
+
 /* 0051d9a0 auto */
 i32 __cdecl setup_choose_multiplayer_type(void)
 
@@ -1384,7 +1419,21 @@ i32 __cdecl setup_choose_multiplayer_type(void)
     if (net.lobby_launch_mode == -1) {
       setup_show_side_picture(7,1);
       dialog2.load_game_section((const char *)&str_multitype2,1);
-      dialog2.set_default_choice((int)menu_prefs.multiplayer_type);
+      choice = (int)menu_prefs.multiplayer_type;
+      if (net_tcp_only()) {
+        /* (OpenCiv2) no Dial-Up Networking: Windows 95's modem connection,
+           which there is no more; in the browser no Network Game either, whose
+           games are found by UDP broadcast, which a page cannot receive (docs/
+           EXTRAS.md, Network games).  The choices keep their numbers. */
+        dialog_drop_option(&dialog2,3);
+        if (net_in_browser() && dialog_drop_option(&dialog2,1)) {
+          plat_log("multiplayer: no Network Game in the browser (Internet Game: by address)\n");
+        }
+        if ((choice == 3) || ((choice == 1) && (dialog2.find_option(1) == 0))) {
+          choice = 2;
+        }
+      }
+      dialog2.set_default_choice(choice);
       status = -(((int)(caption_font_block.screen_height - 0x1e0 + (caption_font_block.screen_height - 0x1e0 >> 0x1f & 7U)) >> 3) + 1);
       result = setup_next_dialog_x(1);
       dialog2.set_position(result,status);

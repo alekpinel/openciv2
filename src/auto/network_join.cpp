@@ -1277,6 +1277,10 @@ i32 __cdecl net_prompt_ip_address(void)
     if (proto_addr == (char *)0x0) {
       do {
         dlg.load_text_section((const char *)&str_game_7,(const char *)&str_ipaddress,0x1f,(const char*)&menu_prefs.net_ip_address,0,0,0,1);
+        if (net_tcp_only()) {
+          /* (OpenCiv2) not "IP or IPX": TCP/IP only (docs/EXTRAS.md, Network games) */
+          dlg.set_title(extras_text("net.ip_address"));
+        }
         choice = dlg.run_modal(input,0);
         if (choice == -1) {
           result = 0;

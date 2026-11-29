@@ -1,0 +1,11 @@
+# The Game Options' Music and Sound Effects on, as the harness's CIV2.DAT
+# has them, with the fixes on (docs/BUGS.md B41; tests/sound_loops_test.sh:
+# CIV2_TEST_FIXES; with audio, CIV2_TEST_AUDIO, and the CD's Video folder,
+# CIV2_KEEP_MEDIA=1): as the original, the opening video with its sound
+# (`sounds video`), then the main menu with its theme (`sounds theme`).
+wait 3000
+sounds video
+click 20 400
+wait 5000
+sounds theme
+quit

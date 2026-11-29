@@ -30,6 +30,8 @@ utf-8
 «Ακούστε: οι %s δεν θεωρούν πλέον ότι δεσμεύονται από την ανακωχή μαζί σας.»
 @@openciv2.diplo.you_reply
 Απαντάτε:
+@@openciv2.net.ip_address
+Εισαγάγετε τη Διεύθυνση IP σας
 @@openciv2.options.title
 Ρυθμίσεις
 @@openciv2.options.kept
@@ -353,8 +355,6 @@ OpenCiv2: εγκατάσταση του παιχνιδιού
 Φόρτωση ...
 @@openciv2.web.click_play
 Κάντε κλικ για να παίξετε
-@@openciv2.web.remove
-Αφαίρεση από αυτόν τον περιηγητή
 @@openciv2.web.add_original
 Τα κλασικά γραφικά χρειάζονται τα αρχικά αρχεία του Civilization II, τα οποία δεν έχει το παιχνίδι σε αυτόν τον περιηγητή. Επιλέξτε το αντίτυπό σας του Civilization II Multiplayer Gold Edition: τα αρχεία που έχει ήδη το παιχνίδι διατηρούνται.
 @@openciv2.web.add_back
@@ -469,8 +469,6 @@ OpenCiv2: εγκατάσταση του παιχνιδιού
 Το παιχνίδι τελείωσε (%s).
 @@openciv2.web.stopped
 Το παιχνίδι σταμάτησε: %s
-@@openciv2.web.forget_confirm
-Αφαίρεση των αρχείων του παιχνιδιού, μαζί με τα αποθηκευμένα παιχνίδια, από αυτόν τον περιηγητή (και των σχεδίων των γραφικών HD);
 @@openciv2.web.copy_failed
 Δεν ήταν δυνατή η αντιγραφή των αρχείων: %s
 @@openciv2.web.read_failed

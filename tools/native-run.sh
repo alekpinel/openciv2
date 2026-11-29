@@ -14,8 +14,9 @@ script=$1; out=$2
 rm -rf /tmp/g && cp -r "${CIV2_GAME:-/civ2}" /tmp/g && chmod -R u+w /tmp/g
 # CIV2_NO_DAT=1: the game's .DAT files left out (CIV2.DAT, HALLFAME.DAT: the
 # game starts as on a fresh install), else the harness's CIV2.DAT (it skips
-# the question of the heralds' memory)
-if [ -n "$CIV2_NO_DAT" ]; then find /tmp/g -maxdepth 1 -iname '*.dat' -exec rm -f {} +; else cp /work/harness/CIV2.DAT /tmp/g/; fi
+# the question of the heralds' memory; CIV2_TEST_DAT=FILE: that one instead,
+# tests/sound_loops_test.sh's with the Game Options' Music or Sound Effects off)
+if [ -n "$CIV2_NO_DAT" ]; then find /tmp/g -maxdepth 1 -iname '*.dat' -exec rm -f {} +; else cp "${CIV2_TEST_DAT:-/work/harness/CIV2.DAT}" /tmp/g/CIV2.DAT; fi
 # CIV2_NO_GRAPHICS=1: the original's pictures left out (the sheets, *.GIF; the
 # picture libraries, *.dll; civ2.exe, whose resources are cursors, icons and
 # bitmaps): made from the HD art instead (src/platform/synth.c,

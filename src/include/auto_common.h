@@ -84,6 +84,17 @@ static inline void editor_copy_pool_name(char *dest, const char *src, size_t wid
 }
 /* The interface additions (docs/EXTRAS.md): extra_ui(X_...), marked X<n>. */
 #include "extras.h"
+/* (OpenCiv2) Network play over TCP/IP only (docs/EXTRAS.md, Network games):
+ * the original's IPX/SPX and Dial-Up Networking, which our XDaemon
+ * (src/platform/xdaemon.c) does not have, are not offered in any mode a
+ * player uses, CIV2_CLASSIC=1 included; the original's dialogs in replays and
+ * unit tests, which are compared with the original (but with
+ * CIV2_TEST_EXTRAS).  net_in_browser: the browser version (as Settings
+ * knows it: the page loaded again to restart), which has no Network Game
+ * either (its game list comes by UDP broadcast, which a page cannot get). */
+EXTERN_C int plat_replay;
+static inline int net_tcp_only(void) { return plat_extras || (!plat_replay && !plat_unit_test); }
+static inline int net_in_browser(void) { return plat_restart(0) == 2; }
 /* The sounds played and videos looked for, logged in a replay for the
  * comparison with the original (CIV2_CALL_LOG, src/platform/replay.c). */
 EXTERN_C void replay_log_sound(int effect, int mode, int loop);
@@ -92,6 +103,7 @@ EXTERN_C void replay_log_video(const char *path);
  * output, and queued again (src/platform/sound.c; snd_wave_mix_queued). */
 EXTERN_C int plat_wave_unplayed(HWAVEOUT h, LPWAVEHDR *hdrs, DWORD *offsets, int max);
 EXTERN_C void plat_wave_requeue(HWAVEOUT h);
+EXTERN_C unsigned plat_wave_queued_ms(HWAVEOUT h, int *pending);
 /* rand() calls name their caller for the rand trace (src/native/crt.cpp). */
 int crt_rand_at(const char *caller);
 #define _rand() crt_rand_at(__func__)

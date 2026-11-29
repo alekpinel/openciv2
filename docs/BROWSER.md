@@ -8,7 +8,7 @@ Civilization II, added when you like, gives the original's look (Classic graphic
 
 ## Building and serving it
 
-`make web` builds a static site into `build/web`: a page, its scripts, the game as a 3.0 MB
+`make web` builds a static site into `build/web`: a page, its scripts, the game as a 3.4 MB
 WebAssembly module, the set-up as a second 0.8 MB module, the fonts and the HD graphics' art
 (below; `make web GAME=1`: the game itself, for a private site only, below). There is no server-side
 code: any web server can serve the folder.
@@ -20,9 +20,10 @@ make serve        # builds build/web (first time: downloads Binaryen into tools/
 
 It is tested in Chrome, and should run in any browser from 2023 on (Edge 103, Firefox 113,
 Safari 16.4). `make web-test` tests the page and a game in it; `make web-parity` replays a set of
-the desktop's test scripts in it and compares every screenshot and the game's random numbers with
-the desktop's, so that what goes wrong only in the browser shows ([DEVELOPMENT.md](DEVELOPMENT.md),
-the browser section).
+the desktop's test scripts in it (with the CD's videos and music too) and compares every
+screenshot, the game's random numbers and the sounds, videos and music it asked for with the
+desktop's, so that what goes wrong only in the browser shows ([DEVELOPMENT.md](DEVELOPMENT.md), the
+browser section).
 
 Every push to main publishes it at <https://openciv2.github.io/openciv2/> once CI has passed for
 it (`.github/workflows/pages.yml`, after `ci.yml`): built as `make web` builds it, with the pinned HD art and
@@ -35,9 +36,7 @@ relay there: network games need `?relay=` pointing at one of your own (Network g
 
 A visit opens on the start screen: the game's main window backdrop (`hd/title.webp`, the HD art's
 picture the main menu shows) with a small dialog over it: *Click to play* (Enter or Space too),
-*Export saves* and *Import saves* (below: [Saved games](#saved-games)), and, once the browser keeps
-anything, *Remove from this browser* (the game files, a copy of the original among them, the saved
-games and settings: the next visit starts again without a copy). Browsers let a page make no
+*Export saves* and *Import saves* (below: [Saved games](#saved-games)). Browsers let a page make no
 sound until it is clicked or typed at; the start screen's click starts the page's audio
 (`main.js`: `startAudio`, its context handed to `host.js`), so the opening menu's music is heard
 from the start. *Import saves* goes straight into the game too (its click starts the sound). The
@@ -48,10 +47,10 @@ After the click, the first time (nothing in the
 browser's storage) the game starts from an empty game folder, which OpenCiv2's own files fill in
 exactly as they do natively for a folder that lacks them: HD graphics (always, without the
 original's pictures), OpenCiv2's English of the game's texts, the built-in rules, its own sound
-effects, music, heralds and wonder movie. The page shows *Starting the game ...* with the
-install's progress bar while it fetches the HD art (`hd/art.bin`, 40 MB: by its bytes) and
-OpenCiv2's texts, sound effects and fonts (by their files), then the game's regular main menu
-(some 5 s here from a local server). The game's folder is noted as one without the original's
+effects, music, heralds and wonder movie. Where the click comes before the start screen has
+fetched them (below), the page shows *Starting the game ...* with the install's progress bar
+while the HD art (`hd/art.bin`, about 50 MB: by its bytes) and OpenCiv2's texts, sound effects and
+fonts (by their files) come, then the game's regular main menu. The game's folder is noted as one without the original's
 files (the store's `meta` `game` with no names: `src/web/main.js`, `play`); what the game writes
 (`CIV.INI`, `CIV2.DAT`, saved games) is kept in the browser's storage, the pictures and sounds it
 makes from the art again at each start (`OpenCiv2Pictures/`, `OpenCiv2Sounds/`) are not. Later
@@ -60,13 +59,16 @@ visits start at once from what was kept, the art from the browser's cache, witho
 While the start screen is shown, the page already fetches and reads what a start waits for
 (`main.js`: `preload`): the game's module and fonts, the files kept in the browser, the HD art
 (where the game will draw it), OpenCiv2's texts, sound effects, font files and translations, then
-its music and wonder movies. A thin bar under *Click to play* says how far (*Loading ... 45%*), and
-goes once all has come; the click then starts the game at once, its first frame some 1.6-2.7 s
-later here (the game's own start), where before it waited for the downloads too (some 20 s for a
-first visit at 50 Mbit/s). A click before then shows the progress bar or line, carrying on from
-what has come. Nothing is played or written before the click; saves imported meanwhile are read
-again at the start (`src/web/test/start.mjs` checks the line, and a later visit's first frame
-within 6 s of the key, the art fetched before it).
+its music and wonder movies, showing nothing of it there; the click then starts the game at once,
+its first frame some 1.6-2.7 s later here (the game's own start), where before it waited for the
+downloads too (some 20 s for a first visit at 50 Mbit/s). A click before then shows how far: the
+progress bar at a first visit, else the line on the backdrop (*Loading the game files ... 45%*),
+carrying on from what has come. From the click the start screen's backdrop stays, its dialog gone,
+until the game's first picture (its first frames are black), which with HD graphics is the same
+picture: no blank page between them. Nothing is played or written before the click; saves imported
+meanwhile are read again at the start (`src/web/test/start.mjs` checks that nothing of it is shown
+before the click, the bar or line after an early one, every frame of the page from the click to the
+game's picture, and a later visit's first frame within 6 s of the key, the art fetched before it).
 
 Your copy of the original is chosen in the game: Settings, Classic graphics ticked, *Find the
 original files...* (below).
@@ -89,6 +91,9 @@ browser can (not Safari on an iPhone), and then turns a phone sideways where the
 A tap is the left button's click (pressed as the finger lifts, or once it moves: a drag); a press
 held half a second without moving is the right button's click (with a short buzz where the phone
 can). The page around the game neither zooms, scrolls nor pulls to reload under a finger.
+Turned while a dialog is shown, the dialog is moved onto the new desktop where it no longer fits
+(`src/platform/window.c`: `wnd_resize_desktop`). `src/web/test/mobile.mjs` (`make web-test`)
+checks all this on an emulated phone.
 Limits: the game's interface is still that of a 640x480 game on a 6-inch screen: its text and
 buttons are small (some 0.6-0.8 of a CSS pixel each); there is no on-screen keyboard for the
 game's keyboard shortcuts or for naming cities (the names offered are kept with OK), and no pinch
@@ -121,10 +126,10 @@ once from the start screen's click: the stored files, the fonts and the game's m
 side, with a line over the screen saying what it is doing until the game's first frame (about 2.5 s
 here with the HD art, 2 s without; `src/web/test/hd.mjs` fails a later visit's start over 15 s, and
 the page's `window.civ2Timing` has each step's time). The page asks the browser to keep that storage for good, so that it is not cleared when
-disk space runs low. The start screen's *Remove from this browser* removes the game files; the
-next visit starts again without a copy.
+disk space runs low. Clearing the site's data in the browser's settings removes it all (the saved
+games among it); the next visit then starts again without a copy.
 
-Music: with HD graphics OpenCiv2's own (`data/music/trackNN.ogg` on the site, 26 MB, fetched
+Music: with HD graphics OpenCiv2's own (`data/music/trackNN.ogg` on the site, 29 MB, fetched
 by `make own-assets`: [NO-INSTALL.md](NO-INSTALL.md#music)), the game folder's
 (`Music/TrackNN.ogg`) only for a track OpenCiv2 lacks; with Classic graphics the game folder's,
 else OpenCiv2's.  The page fetches OpenCiv2's tracks (with HD graphics all of them, with Classic
@@ -173,22 +178,7 @@ and never publish it.**
   `KINGS/` on, without their first-start question.
 - Without `GAME=1` nothing of the game is on the site (`build/web/game` is removed).
 
-`make deploy-review` (`tools/deploy_review.sh`) builds such a site (`GAME=1`), with the HD art (made
-by `make hd-art`, from its cache once made), and serves it
-on this machine with Caddy in Docker (container `civ2-review`, restarted with the machine; down:
-`docker rm -f civ2-review`) at `/civ2/`, behind a user name and password (HTTP Basic Auth; the
-root and anything else is a plain 404, with `X-Robots-Tag: noindex` and a `robots.txt` that
-disallows all). By default over HTTPS at the machine's `sslip.io` name with a Let's Encrypt
-certificate (ports 80 and 443 reachable from outside); `REVIEW_HTTP=1`: plain HTTP on port 80
-(the password in clear text). Its files are outside the repository, in `~/civ2-review`: the site's
-copy, the `Caddyfile` and `config` (the user name and password; `REVIEW_USER=` and
-`REVIEW_PASSWORD=` set them). The site also has the local staging folder `data/native/hd-extra`
-(OpenCiv2's own pictures and heralds being tried, not in the repository:
-[HD-GRAPHICS.md](HD-GRAPHICS.md#openciv2s-own-pictures-and-heralds-datanativehd-extra)) where the
-checkout built has it: the deploy after each commit on `main` (a local hook, not in the repository,
-running `~/civ2-review/autodeploy.sh`, which builds in the worktree `~/civ2-review/src`) copies
-the main checkout's folder into the worktree first. Other projects' routes on the same server go in
-`~/web-routes/*.caddy`. The page works over plain HTTP too: where the browser has no
+The page works over plain HTTP too: where the browser has no
 `crypto.subtle` (an `http://` page but localhost), the HD art's check computes SHA-256 itself.
 
 ## Language
@@ -261,7 +251,7 @@ device pixel ratio of 2 or more the canvas is the device's pixels, its text, men
 drawn at that resolution, the pictures enlarged.  `?sharp=0` (or `?sharp=1`) in the address
 switches it for that visit, as `--sharp=0` natively.
 
-What it takes: 25 MB from the site (the pictures the game uses, WebP); the module's memory was 175 MB on a saved game's map at density 2 (87 MB
+What it takes: about 50 MB from the site (`hd/art.bin`: the pictures, heralds and leaders' portraits, WebP); the module's memory was 175 MB on a saved game's map at density 2 (87 MB
 without, 179 MB with sharp text alone); showing a whole 2560x1600 frame takes about 10 ms (Chrome, this
 machine), so only the frame's rows that changed since the last one are put on the canvas (`hd_frame_changed`,
 `host_present_hd`'s `top` and `bottom`): a unit's slide, 17 frames 15 ms apart in the original, changes a band of
@@ -277,7 +267,8 @@ Both are on the start screen (reload the page to reach it from a game: what the 
 kept first).
 
 - **Export saves** downloads your files as a `.zip`: the saved games, the scenarios and maps you made,
-  `CIV.INI`, `CIV2.DAT` and `HALLFAME.DAT`. The game's own files are left out.
+  `CIV.INI`, `CIV2.DAT` and `HALLFAME.DAT`. The game's own files are left out, and not read: the
+  download comes in a second or so, while the start screen's preload reads the game's files too.
 - **Import saves** puts `.SAV` files, or such a `.zip`, back, and starts the game, whose *Load a
   Game* finds them.
 
@@ -304,7 +295,9 @@ tools/webrelay.py --host 0.0.0.0 --listen-host 0.0.0.0   # LAN party: other mach
 - **Hosting:** a game hosted in a browser is joined at the relay's address (the game shows it),
   port 4993.
 - **Only Internet games, by address:** the local network's game lists are found by UDP broadcast,
-  which does not reach a browser.
+  which does not reach a browser, so the browser's *Multiplayer Game* has no *Network Game*: Hot
+  Seat and Internet Game only. Over TCP/IP, as on the desktop, it offers no IPX/SPX or Dial-Up
+  Networking either ([EXTRAS.md](EXTRAS.md#network-games)).
 
 ### The relay's security
 

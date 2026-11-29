@@ -65,6 +65,33 @@ The Open and Save dialogs can list files newest first (the Sort button), and the
 
 As in the original game, where Windows' own dialog does it, the proposed file name is selected when the dialog opens, so that typing replaces it. `FilePreselect=0` in the same section leaves the name unselected, with the cursor at its start, for those who prefer that. It is read in every mode, Classic included, as `FileSort=` and `FileFolder=` are; when it isn't set, the name is selected.
 
+## Network games
+
+OpenCiv2 plays network games over TCP/IP only: its networking (src/platform/xdaemon.c, in
+place of the original's XDaemon.dll) has no IPX/SPX, modem or serial connection, which today's
+systems no longer offer. So Multiplayer Game does not offer them:
+
+- *Network Game* goes straight to the network menu over TCP/IP ("Local Area Network
+  (TCP/IP)"), without the original's *Choose the Network Protocol* (TCP/IP or IPX/SPX), where
+  IPX/SPX could only fail to connect.
+- *Dial-Up Networking (2 player only)* is not in the list: it was Windows 95's modem
+  connection, over which the game played TCP/IP; an Internet game is the same, for up to
+  seven players.
+- In the browser *Network Game* is not in the list either: it finds the local network's games
+  by UDP broadcast, which a web page cannot receive, so its list of games would stay empty.
+  The browser joins and hosts Internet games, by address ([BROWSER.md](BROWSER.md#network-games)).
+- The prompt for this computer's address, where the system does not give it, asks for an IP
+  address (`openciv2.net.ip_address`), not "IP or IPX".
+
+Players of the original choose TCP/IP on their side; the games are the same over the wire.
+
+Unlike the additions above, this is so in every mode a player uses, Classic included
+(`CIV2_CLASSIC=1`, the bug fixes or the additions switched off): what it removes could never
+work. It has no key. Only replays and unit tests, which are compared with the original game,
+show the original's list and dialogs (`CIV2_TEST_EXTRAS` as for the additions:
+`harness/extras/x-network.txt`); the protocol chosen there is kept in `CIV2.DAT` as the
+original keeps it. It is not one of the original's bugs, so it is not in [BUGS.md](BUGS.md).
+
 ## Screen scale
 
 The game opens in a window, maximized to fill the screen. To play full screen instead, tick Full
@@ -81,7 +108,7 @@ MacBook Air's window 3 (the game at 980×594), a 4K screen 3 (1280×720), 2560×
 effect the next time the game starts. The game is never made smaller than 640×480.
 
 Text is drawn with fonts that have the widths of Windows' Times New Roman, Arial and Courier
-New (the Liberation fonts, `data/fonts_win.bin`), so it is laid out as the original's on
+New (the Liberation fonts, `data/native/fonts_win.bin`), so it is laid out as the original's on
 Windows.
 
 ## Settings

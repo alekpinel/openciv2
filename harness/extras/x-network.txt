@@ -1,0 +1,19 @@
+# Network games over TCP/IP only (docs/EXTRAS.md, Network games): Multiplayer
+# Game without Dial-Up Networking (the desktop keeps Network Game; the
+# browser's list has no Network Game either: src/web/test/smoke.mjs), and
+# Network Game straight to its menu, "Local Area Network (TCP/IP)", without
+# the original's Choose the Network Protocol (TCP/IP or IPX/SPX).
+# test: CIV2_TEST_EXTRAS=1 CIV2_TEST_FULL=640x480
+wait 8000
+key Down Down Down Down Down    # Multiplayer Game
+key Return
+wait 3000
+shot xn-a-multiplayer
+key Down                        # Network Game
+key Return
+wait 3000
+shot xn-b-network
+key Escape
+wait 2000
+key Escape
+wait 2000

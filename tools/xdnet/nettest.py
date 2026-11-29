@@ -273,7 +273,7 @@ def start(g, inet, save=None):
         g.ex('%s EXE=%s %s %s sh /work/tools/xdnet/start_ours.sh %s %s' % (env, g.exe, asan, gdb, g.run, g.role))
     end = time.time() + 120
     while time.time() < end:
-        if g.ex('xdotool search --name "Civilization II" >/dev/null 2>&1', check=False) == 0:
+        if g.ex('xdotool search --name "Civilization II|OpenCiv2" >/dev/null 2>&1', check=False) == 0:   # (ours: OpenCiv2)
             break
         time.sleep(1)
     else:
@@ -300,11 +300,12 @@ def fit_window(g):
 
 def to_network_menu(g, inet):
     g.step('multi', 'Down', 'Down', 'Down', 'Down', 'Down', 'Return')   # Multiplayer Game
-    if inet:
-        g.step('internet', 'Down', 'Down', 'Return')                      # Internet Game
+    if inet:      # (the browser's list has no Network Game: docs/EXTRAS.md, Network games)
+        g.step('internet', *(['Down'] if getattr(g, 'browser', False) else ['Down', 'Down']), 'Return')  # Internet Game
     else:
         g.step('network', 'Down', 'Return')                               # Network Game
-        g.step('lan', 'Return')                                           # TCP/IP
+        if g.kind == 'orig':                # (ours: TCP/IP, no protocol to choose, docs/EXTRAS.md)
+            g.step('lan', 'Return')                                       # TCP/IP
 
 
 FEATURES = {'open': 508, 'kill': 540, 'positions': 572, 'chat': 604, 'production': 636, 'movement': 668,
@@ -312,6 +313,7 @@ FEATURES = {'open': 508, 'kill': 540, 'positions': 572, 'chat': 604, 'production
 SIMULTANEOUS = []
 AFTER_LATE = None                   # --after-late
 CLASSIC = []                        # --classic: our games with CIV2_CLASSIC=1
+START_MENU = {'Civilization II Multiplayer Gold', 'OpenCiv2'}      # (the start menu's title: ours names itself OpenCiv2)
 LOBBY_NOTES = []                    # --lobby: what the original did when it tried again
 
 
@@ -380,7 +382,7 @@ def choose_civ(g):
         g.step('after-' + what, 'Return')
 
 
-MAIN_WINDOWS = re.compile(r'^(Civilization II.*|World|Status|.* Map \(.*\)|Default IME|.*Wine.*|Hot Join|New Player Receiving Game State|Local Area Network \(TCP/IP\)|Internet \(TCP/IP\)|Negotiating with .*|Chat with Kings.*|)$')     # (waits: Hot Join, the host's while it sends a joining player the game, which closes by itself; Return = Cancel)
+MAIN_WINDOWS = re.compile(r'^(Civilization II.*|OpenCiv2.*|World|Status|.* Map \(.*\)|Default IME|.*Wine.*|Hot Join|New Player Receiving Game State|Local Area Network \(TCP/IP\)|Internet \(TCP/IP\)|Negotiating with .*|Chat with Kings.*|)$')     # (waits: Hot Join, the host's while it sends a joining player the game, which closes by itself; Return = Cancel)
 
 
 EXTRA = []      # a third player (--third): Games besides the host and the client
@@ -1108,7 +1110,7 @@ def quit_one(g):
             log(g.role, 'quitting:', ', '.join(pops))
             g.keys('Escape')
             time.sleep(1)
-        elif 'Civilization II Multiplayer Gold' in popups(g, raw=True):
+        elif START_MENU & set(popups(g, raw=True)):
             g.wait_stable()
             g.shot('menu-again')
             g.keys('Escape')
@@ -1265,7 +1267,7 @@ def kick(host, g):
     while time.time() < end and g.alive():
         g.keys('Escape')
         time.sleep(2)
-        if 'Civilization II Multiplayer Gold' in popups(g, raw=True):
+        if START_MENU & set(popups(g, raw=True)):
             g.keys('Escape')
     if g.alive():
         raise Fail('%s: still running after it was rejected' % g.role)

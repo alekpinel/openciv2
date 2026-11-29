@@ -40,7 +40,7 @@ HD_ART_MAKE = $(if $(filter-out 0,$(HD_ART)),python3 tools/build_hd_pack.py,@ech
 OWN_ASSETS ?= 1
 OWN_ASSETS_MAKE = $(if $(filter-out 0,$(OWN_ASSETS)),python3 tools/build_own_assets.py,@echo "(no assets of OpenCiv2's own: OWN_ASSETS=$(OWN_ASSETS))")
 
-.PHONY: all build run windows web serve deploy-review web-test web-parity web-replay hd-art own-assets images hook ref native port native-suite test test-sound test-music test-wonder test-extras extras-bless test-media media-bless unit-record clean clean-run
+.PHONY: all build run windows web serve web-test web-parity web-replay hd-art own-assets images hook ref native port native-suite test test-sound test-music test-wonder test-extras extras-bless test-media media-bless unit-record clean clean-run
 
 # Build and play on this machine (no Docker): needs a C compiler, SDL2 and
 # Python 3 (README "Build and run").  On Windows: in an MSYS2 UCRT64 shell,
@@ -84,10 +84,7 @@ serve: web                    ## build/web served at http://localhost:$(PORT) (P
 	@echo "OpenCiv2: http://localhost:$(PORT)"
 	python3 -m http.server -d build/web $(PORT)
 
-deploy-review:                ## the browser version with the game (GAME=1: for private use only) and the HD art, served on this machine by Caddy in Docker at /civ2/, behind a password (tools/deploy_review.sh; ~/civ2-review/config)
-	tools/deploy_review.sh
-
-web-test: web                 ## the browser version's tests: its host's logic, the set-up from a made-up disc image, then the start without the original game (fresh storage: the start screen, then HD graphics and OpenCiv2's own files to the main menu; run/web-start), a unit's moves timed in a new game (run/web-perf), then the smoke test (menu, new game, save, saves exported and imported from the start screen, load; run/web-smoke), then HD graphics (run/web-hd)
+web-test: web                 ## the browser version's tests: its host's logic, the set-up from a made-up disc image, then the start without the original game (fresh storage: the start screen, then HD graphics and OpenCiv2's own files to the main menu; run/web-start), a unit's moves timed in a new game (run/web-perf), then the smoke test (menu, new game, save, saves exported and imported from the start screen, load; run/web-smoke), then HD graphics (run/web-hd), then no looping sound left after the menus or the diplomacy room (run/web-sound), then a phone's touch screen (layout sideways and upright, taps, long presses, drags, the page's gestures blocked, full screen; run/web-mobile)
 	sh tools/fetch-toolchain.sh browser
 	tools/toolchain/node/bin/node src/web/test/unit.mjs
 	tools/toolchain/node/bin/node src/web/test/setup.mjs
@@ -96,8 +93,10 @@ web-test: web                 ## the browser version's tests: its host's logic, 
 	tools/toolchain/node/bin/node src/web/test/perf.mjs
 	tools/toolchain/node/bin/node src/web/test/smoke.mjs
 	tools/toolchain/node/bin/node src/web/test/hd.mjs
+	tools/toolchain/node/bin/node src/web/test/sound.mjs
+	tools/toolchain/node/bin/node src/web/test/mobile.mjs
 
-web-parity: web               ## the desktop's replays in the browser version: a representative set of harness/extras (with and without the original's files, Classic and HD graphics) and three native-suite games, each screenshot and the rand() trace compared with the desktop's expected results (the cases without the original's pictures: with build/OpenCiv2's replay, in Docker; NAMES=...: those cases; --list: all of them); mismatches in run/web-parity/CASE (src/web/test/web-parity.mjs)
+web-parity: web               ## the desktop's replays in the browser version: a representative set of harness/extras (with and without the original's files, Classic and HD graphics), of harness/media (the CD's herald and wonder movies, Classic and HD, OpenCiv2's own Pyramids movie; calls.log too) and three native-suite games, each screenshot and the rand() trace compared with the desktop's expected results (NAMES=...: those cases; --list: all of them); mismatches in run/web-parity/CASE (src/web/test/web-parity.mjs)
 	sh tools/fetch-toolchain.sh browser
 	tools/toolchain/node/bin/node src/web/test/web-parity.mjs $(NAMES)
 
@@ -113,12 +112,12 @@ hd-art:                       ## the HD graphics' art in data/native/hd from the
 	python3 tools/build_hd_pack.py $(if $(FORCE),--force)
 
 # OpenCiv2's own music, sound effects, heralds and wonder movies:
-# data/native/music, data/native/sound, data/native/heralds and
-# data/native/wonders from the commit of
+# data/native/music, data/native/sound, data/native/heralds,
+# data/native/portraits and data/native/wonders from the commit of
 # openciv2/openciv2-assets pinned in data/own-assets.json (OWN_ASSETS above;
-# fetched once, about 35 MB, and copied; FORCE=1: made again, whatever is
+# fetched once, about 55 MB, and copied; FORCE=1: made again, whatever is
 # there or in the cache).
-own-assets:                   ## OpenCiv2's own music, sound effects, heralds and wonder movies in data/native/music, sound, heralds, wonders, fetched from the pinned commit of openciv2/openciv2-assets and copied (tools/build_own_assets.py; at once when up to date)
+own-assets:                   ## OpenCiv2's own music, sound effects, heralds, leaders' portraits and wonder movies in data/native/music, sound, heralds, portraits, wonders, fetched from the pinned commit of openciv2/openciv2-assets and copied (tools/build_own_assets.py; at once when up to date)
 	python3 tools/build_own_assets.py $(if $(FORCE),--force)
 
 images:                       ## build the Docker images (wine/mingw/python/SDL2/wasi-sdk; Ghidra)
@@ -159,8 +158,8 @@ test:                         ## the unit tests: the recorded cases in tests/uni
 # The additions' regression tests (harness/extras_suite.py): our own output,
 # checked by eye and recorded (extras-bless), replayed and compared.  Needs
 # the game files; NAMES limits them to some scripts.
-test-sound: native           ## OpenCiv2's own sound effects: with Classic graphics the start menu's made from data/native/sound and played without the game's Sound folder, none made with it; with HD graphics OpenCiv2's first, with the folder or without (tests/sound_fallback_test.sh; skipped without data/native/sound: make own-assets)
-	$(DK) sh tests/sound_fallback_test.sh
+test-sound: native           ## OpenCiv2's own sound effects: with Classic graphics the start menu's made from data/native/sound and played without the game's Sound folder, none made with it; with HD graphics OpenCiv2's first, with the folder or without (tests/sound_fallback_test.sh; skipped without data/native/sound: make own-assets); then no looping sound left (the menus' theme, the diplomacy room's drums) after the menus, a game loaded, the diplomacy room closed every way, the opening video, and never one loop twice at once; with the Game Options' Music off in CIV2.DAT no menus' theme or opening video's sound, with Sound Effects off too nothing (B41) (tests/sound_loops_test.sh, harness/sound)
+	$(DK) sh -c "sh tests/sound_fallback_test.sh; r=\$$?; sh tests/sound_loops_test.sh || r=1; exit \$$r"
 
 test-music: native            ## OpenCiv2's own music: without the game's Music folder and with audio the game plays track NN from data/native/music, decoded; with the folder the game's own (tests/music_fallback_test.sh; skipped without data/native/music)
 	$(DK) sh tests/music_fallback_test.sh
@@ -209,3 +208,11 @@ clean-run:                    ## remove run/ outputs unchanged for DAYS days (de
 
 clean:
 	rm -rf build run
+
+# The whole local test suite with the original game installed, before every
+# push (docs/DEVELOPMENT.md, Before pushing): what CI cannot run without the
+# install too.  Serial, keeps going after a failure; logs and a summary in
+# run/check-all (tools/check_all.sh; ONLY="step ...": only those steps).
+.PHONY: check-all
+check-all:                    ## before every push: everything, with the install (make test, the builds, test-sound/music/wonder/extras/media, hd-portraits.sh, the browser's tests, web-parity, native-suite EXE=OpenCiv2, diff_suite.sh), serially, a summary at the end (about 75 minutes; needs the install and Docker: sg docker -c "make check-all")
+	tools/check_all.sh

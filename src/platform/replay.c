@@ -18,9 +18,11 @@
 #endif
 #include "plat.h"
 #include "hd.h"
+#include "../host/host.h"
 
 static char **script;
 static int script_len, script_pos;
+static uint64_t sound_wait_until_us;    /* waitsound: until then at most */
 static unsigned long long next_action_us;
 static char shot_dir[1024] = ".";
 static char next_file[1024];
@@ -297,6 +299,16 @@ void replay_run_script(void)
     if (!plat_replay || running || replay_hold)
         return;
     running = 1;
+    if (sound_wait_until_us) {
+        /* (waitsound: until the sounds that end have ended, in real time) */
+        extern int snd_playing_once(void);
+        if (snd_playing_once() && host_time_us() < sound_wait_until_us) {
+            running = 0;
+            return;
+        }
+        plat_log("replay: waitsound done%s\n", snd_playing_once() ? " (timed out)" : "");
+        sound_wait_until_us = 0;
+    }
     while (script_pos < script_len && vclock_us >= next_action_us) {
         char buf[512], *cmd, *arg, *save = NULL;
         snprintf(buf, sizeof buf, "%s", script[script_pos++]);
@@ -415,6 +427,21 @@ void replay_run_script(void)
         } else if (!strcmp(cmd, "file")) {
             plat_getcwd(next_file, sizeof next_file);
             snprintf(next_file + strlen(next_file), sizeof next_file - strlen(next_file), "\\%s", arg);
+        } else if (!strcmp(cmd, "sounds")) {
+            /* sounds: the sounds playing, those that loop, what the
+               output has queued, in the log (src/auto/sound.cpp:
+               snd_log_state; tests/sound_loops_test.sh) */
+            extern void snd_log_state(void);
+            snd_log_state();
+        } else if (!strcmp(cmd, "waitsound")) {
+            /* waitsound [S]: the script waits until the sounds that end
+               (not those that loop) have ended, in real time (they play on
+               the host's clock, not the replay's), at most S seconds
+               (default 30): with audio (CIV2_TEST_AUDIO), a diplomat's
+               greeting played to its end, its drums started
+               (tests/sound_loops_test.sh) */
+            sound_wait_until_us = host_time_us() + (uint64_t)(arg ? atoi(arg) : 30) * 1000000 + 1;
+            break;
         } else if (!strcmp(cmd, "quit")) {
             finish();
         } else {
@@ -424,6 +451,46 @@ void replay_run_script(void)
     if (script_pos >= script_len && vclock_us >= next_action_us && !plat_headless())
         finish();
     running = 0;
+}
+
+/* ---- CIV2_TEST_QUIT_AT_MENU: the release's smoke test ----
+ * In play (not a replay), the program started as a user starts it
+ * (.github/workflows/release.yml, tools/smoke-test.sh): once the main menu
+ * has waited for a choice for a second (shown, the game idle), the screen
+ * is saved in CIV2_SHOT_DIR (main-menu.bmp; main-menu-hd.bmp with HD
+ * graphics), "smoke: main menu shown" logged (CIV2_HOOK_LOG) and printed,
+ * and the program ends with 0.  Unset, nothing here runs. */
+static uint64_t main_menu_us;
+
+void test_main_menu_shown(void)
+{
+    const char *e = getenv("CIV2_TEST_QUIT_AT_MENU");
+    if (!main_menu_us && !plat_replay && e && *e && *e != '0')
+        main_menu_us = host_time_us() + 1;
+}
+
+void test_quit_at_menu(void)
+{
+    const char *d = getenv("CIV2_SHOT_DIR");
+    char path[1300];
+    if (!main_menu_us || host_time_us() < main_menu_us + 1000000)
+        return;
+    main_menu_us = 0;
+    plat_present_now();
+    if (d && *d) {
+        snprintf(path, sizeof path, "%s/main-menu.bmp", d);
+        plat_screenshot(path);
+        if (hd_on) {
+            snprintf(path, sizeof path, "%s/main-menu-hd.bmp", d);
+            hd_screenshot(path);
+        }
+    }
+    plat_log("smoke: main menu shown (%dx%d, HD graphics %s, density %d)\n", screen_w, screen_h,
+             hd_art ? "on" : "off", hd_density);
+    printf("smoke: main menu shown (%dx%d, HD graphics %s, density %d)\n", screen_w, screen_h,
+           hd_art ? "on" : "off", hd_density);
+    fflush(stdout);
+    crt_exit_process(0);
 }
 
 void replay_init(void)

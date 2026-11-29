@@ -1,0 +1,22 @@
+# The Game Options' Music off (docs/BUGS.md B41; tests/sound_loops_test.sh:
+# a CIV2.DAT with it off, CIV2_TEST_DAT, and the fixes on, CIV2_TEST_FIXES;
+# with audio, CIV2_TEST_AUDIO; with the CD's Video folder, CIV2_KEEP_MEDIA=1,
+# where there is one): the opening video without its sound (`sounds
+# novideo`), then the main menu without its theme (`sounds notheme`:
+# MENULOOP neither playing nor ever mixed), its clicks heard; then the
+# autosave loaded: no looping sound.
+wait 3000
+sounds novideo
+click 20 400
+wait 5000
+sounds notheme
+key Down Down Down Down     # "Load a Game"
+wait 500
+file Ca_Auto.SAV
+key Return
+wait 20000
+key Return
+wait 5000
+waitsound
+sounds notheme
+quit

@@ -1,0 +1,21 @@
+# The Game Options' Music and Sound Effects off (docs/BUGS.md B41;
+# tests/sound_loops_test.sh: a CIV2.DAT with both off, CIV2_TEST_DAT, and
+# the fixes on, CIV2_TEST_FIXES; with audio, CIV2_TEST_AUDIO; with the CD's
+# Video folder, CIV2_KEEP_MEDIA=1, where there is one): nothing heard from
+# the start (`sounds silent`: nothing in the mixer, nothing ever mixed, no
+# music track played): the opening video, the main menu, the autosave
+# loaded and its map shown.
+wait 3000
+sounds silent
+click 20 400
+wait 5000
+sounds silent
+key Down Down Down Down     # "Load a Game"
+wait 500
+file Ca_Auto.SAV
+key Return
+wait 20000
+key Return
+wait 5000
+sounds silent
+quit

@@ -28,6 +28,8 @@ Settings
 "Hear now the words of the %s: we no longer consider ourselves bound by our cease fire with you."
 @@openciv2.diplo.you_reply
 You reply:
+@@openciv2.net.ip_address
+Type In Your IP Address
 @@openciv2.options.title
 Settings
 @@openciv2.options.kept
@@ -351,8 +353,6 @@ Choose
 Loading ...
 @@openciv2.web.click_play
 Click to play
-@@openciv2.web.remove
-Remove from this browser
 @@openciv2.web.add_original
 Classic graphics need the original Civilization II files, which the game in this browser does not have. Choose your copy of Civilization II Multiplayer Gold Edition: the files the game has already are kept.
 @@openciv2.web.add_back
@@ -467,8 +467,6 @@ The game has ended.
 The game has ended (%s).
 @@openciv2.web.stopped
 The game stopped: %s
-@@openciv2.web.forget_confirm
-Remove the game files, saved games included, from this browser (and the HD graphics' art)?
 @@openciv2.web.copy_failed
 Could not copy the files: %s
 @@openciv2.web.read_failed

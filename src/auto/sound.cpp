@@ -41,6 +41,12 @@ void __cdecl snd_play_effect(int effect,int play_mode,int loop,SoundDoneFn done_
   replay_log_sound(effect,play_mode,loop);
   prefs_main_menu_choice_block.snd_last_effect_id = effect;
   prefs_main_menu_choice_block.snd_last_effect_arg = play_mode;
+  /* B41: the Game Options' Music off silences the menus' theme too (and its
+     end), as it does the music; the original plays them as sound effects */
+  if (((effect == SND_MENULOOP) || (effect == SND_MENUEND)) && bugfix_ui(41) &&
+      (((byte)game.game_options & OPT_MUSIC) == 0)) {
+    return;
+  }
   if (effect < 0) {
     snd_wave_free_by_id(~effect + 1);
   }
@@ -1171,6 +1177,51 @@ static void snd_log_mixing(void)
   }
 }
 
+/* (port) A replay's `sounds` (src/platform/replay.c; tests/sound_loops_test.sh,
+   src/web/test/sound.mjs): in hook.log, the sounds the mixer has, each as
+   ID(NAME) with ",loop" where it loops (streamed: snd_wave_open_stream,
+   read again from its start when it ends: the only sounds played for ever)
+   and ",ended" where it has ended and waits to be freed, an AVI's sound as
+   "video"; how many loop; and what the output has queued (the host's: in
+   the browser host.js's WebAudio sources) and how many of the game's
+   buffers it holds.  Only reads. */
+EXTERN_C void snd_log_state(void)
+{
+  char ids[600];
+  int n = 0, loops = 0, pending = 0;
+  unsigned queued_ms = 0;
+  WaveSource *source;
+  const char *name;
+
+  ids[0] = 0;
+  for (source = snd_wave.sources; (source != 0) && (n < (int)sizeof ids - 48); source = source->next) {
+    if (source->kind == 4) {
+      n += snprintf(ids + n, sizeof ids - n, " video");
+      continue;
+    }
+    name = ((source->sound_id >= 0) && (source->sound_id < 0x85)) ?
+           ((char *)&str_aircombt) + source->sound_id * 9 : "?";
+    if ((source->flags & 4) != 0) loops++;
+    n += snprintf(ids + n, sizeof ids - n, " %d(%s%s%s)", (int)source->sound_id, name,
+                  ((source->flags & 4) != 0) ? ",loop" : "", ((source->flags & 1) != 0) ? ",ended" : "");
+  }
+  if (snd_wave.out_handle != 0)
+    queued_ms = plat_wave_queued_ms((*(HWAVEOUT *)&snd_wave.out_handle), &pending);
+  plat_log("sound: state:%s; loops %d; queued %u ms in %d buffers\n", n ? ids : " none", loops, queued_ms, pending);
+}
+
+/* (port) A replay's `waitsound`: is a sound that ends (not one that loops)
+   still in the mixer (playing, or ended and not yet freed: its done
+   callback, a diplomat's drums after the greeting, not yet called)? */
+EXTERN_C int snd_playing_once(void)
+{
+  WaveSource *source;
+  for (source = snd_wave.sources; source != 0; source = source->next) {
+    if ((source->kind != 4) && ((source->flags & 4) == 0)) return 1;
+  }
+  return 0;
+}
+
 /* (port) A sound started while the output's buffers are all queued was mixed
    only into each buffer as the device gave it back, so heard after all that
    was queued before it: in the start menu, behind its looping theme, four
@@ -1214,6 +1265,18 @@ static void snd_wave_mix_queued(WaveSource *source)
   plat_wave_requeue((*(HWAVEOUT *)&snd_wave.out_handle));
 }
 
+/* (port) Is the sound looping in the mixer (streamed: snd_wave_open_stream;
+   not ended)?  snd_wave_play starts no second copy of it. */
+static int snd_wave_looping(i32 sound_id)
+{
+  WaveSource *source;
+  for (source = snd_wave.sources; source != 0; source = source->next) {
+    if ((source->kind != 4) && (source->sound_id == (short)sound_id) &&
+        ((source->flags & 4) != 0) && ((source->flags & 1) == 0)) return 1;
+  }
+  return 0;
+}
+
 /* 005d6038 auto */
 short __cdecl snd_wave_play(const char *filename,uint flags,i32 sound_id,SoundDoneFn done_callback)
 
@@ -1228,6 +1291,17 @@ short __cdecl snd_wave_play(const char *filename,uint flags,i32 sound_id,SoundDo
   }
   else if ((snd_wave.device_open == 0) &&
           (status = snd_wave_open(snd_wave.notify_hwnd,snd_wave.open_buffer_bytes,(*(i32 *)&snd_wave.max_buffers)), status != 0)) {
+    result = 0;
+  }
+  else if (((flags & 8) != 0) && snd_wave_looping(sound_id)) {
+    /* (port) A looping sound already looping not started again: the
+       original's mixer added a second copy of it, mixed over the first,
+       twice as loud and out of step, both played until the sound is
+       stopped.  The diplomacy room's drums: a greeting still playing when
+       its room is closed and the next room opened ends in that room and
+       starts its drums (diplo_greeting_sound_done_cb), then that room's
+       own greeting starts them again.  Only one copy is ever heard.
+       (tests/sound_loops_test.sh, harness/sound/talk-early.txt) */
     result = 0;
   }
   else if ((*(ushort *)&snd_wave.source_count) < 5) {
@@ -2656,6 +2730,13 @@ int __cdecl avi_open_file(AviPlayer *player,const char *filename)
     result = AVIFileGetStream(avi_play.file[0],((PAVISTREAM *)&avi_play.video_stream),0x73646976,0);
     if (result == 0) {
       value = 0;
+      /* B41: a video without its sound with the Game Options' Sound Effects
+         off, the opening video with Music off too (its soundtrack leads
+         into the menus' theme); the original plays it whatever they say */
+      if (bugfix_ui(41) && ((((byte)game.game_options & OPT_SOUND) == 0) ||
+          ((player == intro.video_player) && (((byte)game.game_options & OPT_MUSIC) == 0)))) {
+        player->has_audio = 0;
+      }
       if (player->has_audio != 0) {
         result = AVIFileGetStream(avi_play.file[0],((PAVISTREAM *)&avi_play.audio_stream),0x73647561,0);
         if (result == 0) {

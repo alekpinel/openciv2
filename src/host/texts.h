@@ -36,6 +36,10 @@ T("diplo.cancel_peace", "\"Hear now the words of the %s: we no longer consider o
 T("diplo.cancel_ceasefire", "\"Hear now the words of the %s: we no longer consider ourselves bound by our cease fire with you.\"")
 T("diplo.you_reply", "You reply:")
 
+/* Network games: TCP/IP only (docs/EXTRAS.md, Network games): GAME.TXT's
+   @IPADDRESS's title without "or IPX" (src/auto/network_join.cpp) */
+T("net.ip_address", "Type In Your IP Address")
+
 /* The Settings dialog (src/game/options.cpp) */
 T("options.title", "Settings")
 T("options.kept", "Kept in CIV.INI, under [OpenCiv2].")
@@ -193,7 +197,6 @@ T("setup.choose", "Choose")
 /* The browser's start screen (src/web) */
 T("web.loading", "Loading ...")
 T("web.click_play", "Click to play")
-T("web.remove", "Remove from this browser")
 T("web.add_original", "Classic graphics need the original Civilization II files, which the game in this browser does not have. Choose your copy of Civilization II Multiplayer Gold Edition: the files the game has already are kept.")
 T("web.add_back", "Back to the game")
 T("web.added", "%s files of the original game added.")
@@ -251,7 +254,6 @@ T("web.starting", "Starting (files loaded in %s ms) ...")
 T("web.ended", "The game has ended.")
 T("web.ended_code", "The game has ended (%s).")
 T("web.stopped", "The game stopped: %s")
-T("web.forget_confirm", "Remove the game files, saved games included, from this browser (and the HD graphics' art)?")
 T("web.copy_failed", "Could not copy the files: %s")
 T("web.read_failed", "Could not read %s: %s")
 T("web.the_files", "the files")

@@ -1122,6 +1122,30 @@ static int drawn_advance(const FontFace *f, const Bitmap *b, const Glyph *g, con
     return measured_advances ? g->adv : g->dadv;
 }
 
+/* The coverage (0..16) of the part [x0, x1) x [y0, y1) of a glyph's
+   coverage (w by h), in its pixels: its pixels' average, each weighted by
+   the part of it in that area (a box filter: the sharp text's glyphs
+   squeezed or scaled, hd_text). */
+static int cov_area(const unsigned char *cov, int w, int h, double x0, double x1, double y0, double y1)
+{
+    double sum = 0, area = (x1 - x0) * (y1 - y0);
+    int i, j, i0 = (int)floor(x0), j0 = (int)floor(y0);
+    if (area <= 0)
+        return 0;
+    for (j = j0 < 0 ? 0 : j0; j < h && j < y1; j++) {
+        double wy = (j + 1 < y1 ? j + 1 : y1) - (j > y0 ? j : y0), row = 0;
+        if (wy <= 0)
+            continue;
+        for (i = i0 < 0 ? 0 : i0; i < w && i < x1; i++) {
+            double wx = (i + 1 < x1 ? i + 1 : x1) - (i > x0 ? i : x0);
+            if (wx > 0)
+                row += wx * cov[j * w + i];
+        }
+        sum += wy * row;
+    }
+    return (int)(sum / area + .5);
+}
+
 /* HD graphics (hd.c): the text again on the surface's plane, from the
    glyphs of the same font density times as tall (to 48 pixels), each where
    the game's own glyph is, so that the text keeps its layout. */
@@ -1130,7 +1154,7 @@ static void hd_text(DC *dc, Bitmap *b, const Region *rg, FontFace *f, int x, int
     unsigned int *plane = hd_bitmap_plane(b);
     int d = hd_density, fh = f->height * d, i, k;
     FontFace *fine;
-    double scale;
+    double scale, size, base;
     if (fh > MAXH)
         fh = MAXH;
     fine = faces[f->face][fh][f->bold][f->italic];
@@ -1139,6 +1163,10 @@ static void hd_text(DC *dc, Bitmap *b, const Region *rg, FontFace *f, int x, int
     if (!fine || !fine->aa)
         return;
     scale = (double)f->height * d / fine->height;
+    /* (the fine font capped at 48 pixels: drawn at its own size where that
+       is within an eighth of the size wanted, sharp; scaled up beyond) */
+    size = scale > 1.125 ? scale : 1;
+    base = floor(y * d + fine->tm[1] * scale + .5);
     if (dc->bk_mode == OPAQUE) {
         COLORREF bk = dc_resolve_color(dc, dc->bk_color);
         unsigned v = 0xff000000u | GetRValue(bk) << 16 | GetGValue(bk) << 8 | GetBValue(bk);
@@ -1160,25 +1188,38 @@ static void hd_text(DC *dc, Bitmap *b, const Region *rg, FontFace *f, int x, int
         const Glyph *fg, *gg;
         AaGlyph *g, *ga;
         const unsigned char *cov;
-        double xs;
-        int at = i;
+        double xs, ys, ox, oy, cell;
+        int at = i, gx, gy, gw, gh;
         if (!glyph_at(fine, s, n, &i, &fg, &g))
             continue;
         glyph_at(f, s, n, &at, &gg, f->aa ? &ga : NULL);
         cov = aa_coverage(g);
-        /* not wider than the game's glyph: its advance, density times */
-        xs = fg->adv ? (double)gg->dadv * d / fg->adv : scale;
-        int gx = x * d + (int)(g->x * xs), gy = y * d + (int)(g->y * scale);
-        int gw = (int)(g->w * xs + .5), gh = (int)(g->h * scale + .5);
-        if (fg < fine->g || fg >= fine->g + 256) {
-            /* (a glyph made for a character beyond Windows-1252
-               (extra_glyph), at the fine font's size: scaled to the game
-               glyph's advance alike both ways, on the baseline) */
-            double base = y * d + fine->tm[1] * scale;
-            gy = (int)(base + (g->y - fine->tm[1]) * xs);
-            gh = (int)(g->h * xs + .5);
-        }
-        for (k = 0; cov && gw > 0 && gh > 0 && k < rg->n; k++) {
+        /* in the game's glyph's advance (density times): at its own size,
+           in the middle of it, never stretched where the fine glyph is
+           narrower (an edge's column doubled: an "r" with two stems);
+           squeezed only where it is wider by more than two game pixels
+           (the difference a small font's hinting makes, an "l" of 3
+           pixels, overlaps its neighbours by up to a pixel, sharp rather
+           than blurred: a stem squeezed is two grey columns); on
+           the baseline, a character beyond Windows-1252 (extra_glyph, made
+           at the fine font's size) squeezed alike both ways */
+        cell = gg->dadv * d;
+        xs = size;
+        if (fg->adv && fg->adv * size > cell + 2 * d)
+            xs = cell / fg->adv;
+        ys = fg < fine->g || fg >= fine->g + 256 ? xs : size;
+        ox = x * d + g->x * xs;
+        oy = base + (g->y - fine->tm[1]) * ys;
+        if (fg->adv)
+            ox += (cell - fg->adv * xs) / 2;
+        /* (its corner on a pixel: a stem near it not split between two) */
+        ox = floor(ox + .5);
+        oy = floor(oy + .5);
+        gx = (int)ox;
+        gy = (int)oy;
+        gw = (int)ceil(ox + g->w * xs - 1e-9) - gx;
+        gh = (int)ceil(oy + g->h * ys - 1e-9) - gy;
+        for (k = 0; cov && xs > 0 && gw > 0 && gh > 0 && k < rg->n; k++) {
             int l = rg->r[k].left * d, t = rg->r[k].top * d, r = rg->r[k].right * d, bot = rg->r[k].bottom * d, px, py;
             if (l < gx) l = gx;
             if (t < gy) t = gy;
@@ -1190,7 +1231,7 @@ static void hd_text(DC *dc, Bitmap *b, const Region *rg, FontFace *f, int x, int
             if (bot > b->h * d) bot = b->h * d;
             for (py = t; py < bot; py++)
                 for (px = l; px < r; px++) {
-                    int v = cov[((py - gy) * g->h / gh) * g->w + (px - gx) * g->w / gw];
+                    int v = cov_area(cov, g->w, g->h, (px - ox) / xs, (px + 1 - ox) / xs, (py - oy) / ys, (py + 1 - oy) / ys);
                     unsigned *p = plane + (size_t)py * b->w * d + px, z = *p;
                     if (v > 1)
                         *p = 0xff000000u | aa_blend((z >> 16) & 255, GetRValue(c), v) << 16 |

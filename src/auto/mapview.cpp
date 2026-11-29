@@ -2197,8 +2197,15 @@ void MapView::draw_tile(int x,int y,int civ)
   result = map_in_bounds(x,y);
   if (result != 0) {
     if (map_show_hidden_terrain == 0) {
+      /* (port) HD graphics: the units above reach over this square whole */
+      if (hd_on)
+        hd_map_tile((void *)bits,screen_x,screen_y,tile_width,tile_height,(const int *)&clip_left);
       draw_tile_city(screen_x,screen_y,x,y);
+      if (hd_on)
+        hd_map_units(1);
       draw_tile_units(screen_x,screen_y,x,y);
+      if (hd_on)
+        hd_map_units(0);
     }
     if (((byte)game.game_options & OPT_MAP_GRID) != 0) {
       near_city = 0;
@@ -2397,6 +2404,8 @@ void MapView::draw_all_tiles(i32 civ)
   if ((margin_x_u != 0) || (margin_y_u != 0)) {
     gfx_fill_surface(this,10);
   }
+  if (hd_on)
+    hd_map_forget((void *)bits);  /* (port) HD graphics: hd_map_tile */
   for (row = 0; (int)row < (int)(field_2fc + field_304 + 1);
       row = row + 1) {
     origin_y = origin_y_uptr;
