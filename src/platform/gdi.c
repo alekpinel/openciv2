@@ -279,8 +279,8 @@ Bitmap *dc_target(DC *dc)
     if (((WindowDC *)dc)->overlay)
         return screen;
     dc_update_window(dc);
-    if (dc->wnd == desktop)
-        return root;
+    if (dc->wnd == desktop || wnd_top(dc->wnd)->destroyed)
+        return root;            /* a destroyed window's DC: its clip is empty */
     return wnd_surface(wnd_top(dc->wnd));
 }
 
