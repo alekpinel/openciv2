@@ -849,6 +849,8 @@ static void destroy_storage(Window *w)
     dc_window_destroyed(w);
     obj_free(h);
     rgn_free(&w->update);
+    bmp_destroy(w->surf);
+    w->surf = NULL;
     /* The Window struct is not freed: DCs may still point at it. */
 }
 
