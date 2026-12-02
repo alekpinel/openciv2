@@ -31,7 +31,7 @@
 import {writeFileSync, readFileSync, mkdirSync, rmSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {inflateSync} from 'node:zlib';
-import {ROOT, WEB, serve, browser, tmpDir} from './cdp.mjs';
+import {ROOT, WEB, serve, browser, tmpDir, settler} from './cdp.mjs';
 
 const OUT = join(ROOT, 'run', 'web-start');
 // a later visit's start, the start screen having fetched what it waits for:
@@ -158,23 +158,7 @@ async function main() {
         }
         throw new Error('timed out: ' + what);
     };
-    const frame = () => evaluate('(() => { const c = document.getElementById("screen"); if (!c || !c.width) return 0;' +
-        ' const d = new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer);' +
-        ' let h = 0; for (let i = 0; i < d.length; i += 7) h = (h * 31 + d[i]) | 0; return h; })()');
-    const settle = async (quiet, most) => {
-        const start = performance.now();
-        let last = await frame(), since = start;
-        while (performance.now() - start < most) {
-            await sleep(250);
-            const f = await frame();
-            if (f !== last) {
-                last = f;
-                since = performance.now();
-            } else if (performance.now() - since >= quiet)
-                return Math.round(since - start);
-        }
-        return -1;
-    };
+    const settle = settler(evaluate, 250);
     // the main menu: its backdrop fills the screen (its right edge not black)
     const key = async (code, vk, k = code) => {
         for (const type of ['rawKeyDown', 'keyUp'])

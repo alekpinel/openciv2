@@ -2465,39 +2465,6 @@ void __cdecl tile_reveal_to_civ(int x,int y,int civ)
   return;
 }
 
-/* 0042a6f8 auto */
-void __cdecl tiles_dll_global_init(void)
-
-{
-  tiles_dll_static_init();
-  tiles_dll_reg_atexit();
-  return;
-}
-
-/* 0042a712 auto */
-void __cdecl tiles_dll_static_init(void)
-
-{
-  ((DllHandle *)((i8 *)&tiles_dll_block.tiles_dll))->resource_dll_load((const char*)&str_tiles_dll);
-  return;
-}
-
-/* 0042a731 auto */
-void __cdecl tiles_dll_reg_atexit(void)
-
-{
-  _atexit(tiles_dll_static_dtor);
-  return;
-}
-
-/* 0042a74e auto */
-void __cdecl tiles_dll_static_dtor(void)
-
-{
-  ((DllHandle *)((i8 *)&tiles_dll_block.tiles_dll))->free();
-  return;
-}
-
 /* 0043c3f0 auto */
 DllHandle *DllHandle::resource_dll_load(const char *dll_name)
 
@@ -2509,204 +2476,6 @@ DllHandle *DllHandle::resource_dll_load(const char *dll_name)
   return this;
 }
 
-/* 00447320 auto */
-void __cdecl terrain_base_sprites_global_init(void)
-
-{
-  terrain_base_sprites_static_init();
-  terrain_base_sprites_reg_atexit();
-  return;
-}
-
-/* 0044733a auto */
-void __cdecl terrain_base_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&terrain_base_sprites_block.terrain_base_sprites[0],0x3c,0xb,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447362 auto */
-void __cdecl terrain_base_sprites_reg_atexit(void)
-
-{
-  _atexit(terrain_base_sprites_atexit_dtor);
-  return;
-}
-
-/* 0044737f auto */
-void __cdecl terrain_base_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&terrain_base_sprites_block.terrain_base_sprites[0],0x3c,0xb,sprite_destroy);
-  return;
-}
-
-/* 004473a2 auto */
-void __cdecl terrain_dither_sprites_global_init(void)
-
-{
-  terrain_dither_sprites_static_init();
-  terrain_dither_sprites_reg_atexit();
-  return;
-}
-
-/* 004473bc auto */
-void __cdecl terrain_dither_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&map_cursor_sprite_block.terrain_dither_sprites[0][0],0x3c,0x34,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004473e4 auto */
-void __cdecl terrain_dither_sprites_reg_atexit(void)
-
-{
-  _atexit(terrain_dither_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447401 auto */
-void __cdecl terrain_dither_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&map_cursor_sprite_block.terrain_dither_sprites[0][0],0x3c,0x34,sprite_destroy);
-  return;
-}
-
-/* 00447424 auto */
-void __cdecl river_sprites_global_init(void)
-
-{
-  river_sprites_static_init();
-  river_sprites_reg_atexit();
-  return;
-}
-
-/* 0044743e auto */
-void __cdecl river_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&icon_misc_sprites_block.river_sprites[0],0x3c,0x10,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447466 auto */
-void __cdecl river_sprites_reg_atexit(void)
-
-{
-  _atexit(river_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447483 auto */
-void __cdecl river_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&icon_misc_sprites_block.river_sprites[0],0x3c,0x10,sprite_destroy);
-  return;
-}
-
-/* 004474a6 auto */
-void __cdecl forest_sprites_global_init(void)
-
-{
-  forest_sprites_static_init();
-  forest_sprites_reg_atexit();
-  return;
-}
-
-/* 004474c0 auto */
-void __cdecl forest_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&forest_sprites[0],0x3c,0x10,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004474e8 auto */
-void __cdecl forest_sprites_reg_atexit(void)
-
-{
-  _atexit(forest_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447505 auto */
-void __cdecl forest_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&forest_sprites[0],0x3c,0x10,sprite_destroy);
-  return;
-}
-
-/* 00447528 auto */
-void __cdecl mountain_sprites_global_init(void)
-
-{
-  mountain_sprites_static_init();
-  mountain_sprites_reg_atexit();
-  return;
-}
-
-/* 00447542 auto */
-void __cdecl mountain_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&mountain_sprites[0],0x3c,0x10,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044756a auto */
-void __cdecl mountain_sprites_reg_atexit(void)
-
-{
-  _atexit(mountain_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447587 auto */
-void __cdecl mountain_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&mountain_sprites[0],0x3c,0x10,sprite_destroy);
-  return;
-}
-
-/* 004475aa auto */
-void __cdecl hill_sprites_global_init(void)
-
-{
-  hill_sprites_static_init();
-  hill_sprites_reg_atexit();
-  return;
-}
-
-/* 004475c4 auto */
-void __cdecl hill_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&hill_sprites_block.hill_sprites[0],0x3c,0x10,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004475ec auto */
-void __cdecl hill_sprites_reg_atexit(void)
-
-{
-  _atexit(hill_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447609 auto */
-void __cdecl hill_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&hill_sprites_block.hill_sprites[0],0x3c,0x10,sprite_destroy);
-  return;
-}
-
 /* 0044762c auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -2715,71 +2484,6 @@ void __cdecl hill_sprites_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl hut_sprite_global_init(void)
-
-{
-  hut_sprite_static_init();
-  hut_sprite_reg_atexit();
-  return;
-}
-
-/* 00447646 auto */
-void __cdecl hut_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&hut_sprite));
-  return;
-}
-
-/* 00447660 auto */
-void __cdecl hut_sprite_reg_atexit(void)
-
-{
-  _atexit(hut_sprite_atexit_dtor);
-  return;
-}
-
-/* 0044767d auto */
-void __cdecl hut_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&hut_sprite));
-  return;
-}
-
-/* 00447697 auto */
-void __cdecl unused_sprite_pair_global_init(void)
-
-{
-  unused_sprite_pair_static_init();
-  unused_sprite_pair_reg_atexit();
-  return;
-}
-
-/* 004476b1 auto */
-void __cdecl unused_sprite_pair_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&war_icon_sprite_block.unused_sprite_pair[0],0x3c,2,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004476d9 auto */
-void __cdecl unused_sprite_pair_reg_atexit(void)
-
-{
-  _atexit(unused_sprite_pair_atexit_dtor);
-  return;
-}
-
-/* 004476f6 auto */
-void __cdecl unused_sprite_pair_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&war_icon_sprite_block.unused_sprite_pair[0],0x3c,2,sprite_destroy);
-  return;
-}
 
 /* 00447719 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -2790,38 +2494,6 @@ void __cdecl unused_sprite_pair_atexit_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl tile_pick_mask_sprite_global_init(void)
-
-{
-  tile_pick_mask_sprite_static_init();
-  tile_pick_mask_sprite_reg_atexit();
-  return;
-}
-
-/* 00447733 auto */
-void __cdecl tile_pick_mask_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&tile_pick_mask_sprite_block.tile_pick_mask_sprite));
-  return;
-}
-
-/* 0044774d auto */
-void __cdecl tile_pick_mask_sprite_reg_atexit(void)
-
-{
-  _atexit(tile_pick_mask_sprite_atexit_dtor);
-  return;
-}
-
-/* 0044776a auto */
-void __cdecl tile_pick_mask_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&tile_pick_mask_sprite_block.tile_pick_mask_sprite));
-  return;
-}
-
 /* 00447784 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -2830,38 +2502,6 @@ void __cdecl tile_pick_mask_sprite_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl tile_direction_mask_sprite_global_init(void)
-
-{
-  tile_direction_mask_sprite_static_init();
-  tile_direction_mask_sprite_reg_atexit();
-  return;
-}
-
-/* 0044779e auto */
-void __cdecl tile_direction_mask_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&tile_direction_mask_sprite));
-  return;
-}
-
-/* 004477b8 auto */
-void __cdecl tile_direction_mask_sprite_reg_atexit(void)
-
-{
-  _atexit(tile_direction_mask_sprite_atexit_dtor);
-  return;
-}
-
-/* 004477d5 auto */
-void __cdecl tile_direction_mask_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&tile_direction_mask_sprite));
-  return;
-}
 
 /* 004477ef auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -2872,170 +2512,6 @@ void __cdecl tile_direction_mask_sprite_atexit_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl unexplored_tile_sprite_global_init(void)
-
-{
-  unexplored_tile_sprite_static_init();
-  unexplored_tile_sprite_reg_atexit();
-  return;
-}
-
-/* 00447809 auto */
-void __cdecl unexplored_tile_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&unexplored_tile_sprite));
-  return;
-}
-
-/* 00447823 auto */
-void __cdecl unexplored_tile_sprite_reg_atexit(void)
-
-{
-  _atexit(unexplored_tile_sprite_atexit_dtor);
-  return;
-}
-
-/* 00447840 auto */
-void __cdecl unexplored_tile_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&unexplored_tile_sprite));
-  return;
-}
-
-/* 0044785a auto */
-void __cdecl coast_quarter_sprites_global_init(void)
-
-{
-  coast_quarter_sprites_static_init();
-  coast_quarter_sprites_reg_atexit();
-  return;
-}
-
-/* 00447874 auto */
-void __cdecl coast_quarter_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&tutorial_icon_sprite_block.coast_quarter_sprites[0][0],0x3c,0x20,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044789c auto */
-void __cdecl coast_quarter_sprites_reg_atexit(void)
-
-{
-  _atexit(coast_quarter_sprites_atexit_dtor);
-  return;
-}
-
-/* 004478b9 auto */
-void __cdecl coast_quarter_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&tutorial_icon_sprite_block.coast_quarter_sprites[0][0],0x3c,0x20,sprite_destroy);
-  return;
-}
-
-/* 004478dc auto */
-void __cdecl river_mouth_sprites_global_init(void)
-
-{
-  river_mouth_sprites_static_init();
-  river_mouth_sprites_reg_atexit();
-  return;
-}
-
-/* 004478f6 auto */
-void __cdecl river_mouth_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&tile_pick_mask_sprite_block.river_mouth_sprites[0],0x3c,4,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044791e auto */
-void __cdecl river_mouth_sprites_reg_atexit(void)
-
-{
-  _atexit(river_mouth_sprites_atexit_dtor);
-  return;
-}
-
-/* 0044793b auto */
-void __cdecl river_mouth_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&tile_pick_mask_sprite_block.river_mouth_sprites[0],0x3c,4,sprite_destroy);
-  return;
-}
-
-/* 0044795e auto */
-void __cdecl road_sprites_global_init(void)
-
-{
-  road_sprites_static_init();
-  road_sprites_reg_atexit();
-  return;
-}
-
-/* 00447978 auto */
-void __cdecl road_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&road_sprites_block.road_sprites[0],0x3c,0x12,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004479a0 auto */
-void __cdecl road_sprites_reg_atexit(void)
-
-{
-  _atexit(road_sprites_atexit_dtor);
-  return;
-}
-
-/* 004479bd auto */
-void __cdecl road_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&road_sprites_block.road_sprites[0],0x3c,0x12,sprite_destroy);
-  return;
-}
-
-/* 004479e0 auto */
-void __cdecl land_improvement_sprites_global_init(void)
-
-{
-  land_improvement_sprites_static_init();
-  land_improvement_sprites_reg_atexit();
-  return;
-}
-
-/* 004479fa auto */
-void __cdecl land_improvement_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&land_improvement_sprites_block.land_improvement_sprites[0],0x3c,3,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447a22 auto */
-void __cdecl land_improvement_sprites_reg_atexit(void)
-
-{
-  _atexit(land_improvement_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447a3f auto */
-void __cdecl land_improvement_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&land_improvement_sprites_block.land_improvement_sprites[0],0x3c,3,sprite_destroy);
-  return;
-}
-
 /* 00447a62 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -3044,38 +2520,6 @@ void __cdecl land_improvement_sprites_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl pollution_sprite_global_init(void)
-
-{
-  pollution_sprite_static_init();
-  pollution_sprite_reg_atexit();
-  return;
-}
-
-/* 00447a7c auto */
-void __cdecl pollution_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&pollution_sprite_block.pollution_sprite));
-  return;
-}
-
-/* 00447a96 auto */
-void __cdecl pollution_sprite_reg_atexit(void)
-
-{
-  _atexit(pollution_sprite_atexit_dtor);
-  return;
-}
-
-/* 00447ab3 auto */
-void __cdecl pollution_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&pollution_sprite_block.pollution_sprite));
-  return;
-}
 
 /* 00447acd auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -3086,104 +2530,6 @@ void __cdecl pollution_sprite_atexit_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl grassland_shield_sprite_global_init(void)
-
-{
-  grassland_shield_sprite_static_init();
-  grassland_shield_sprite_reg_atexit();
-  return;
-}
-
-/* 00447ae7 auto */
-void __cdecl grassland_shield_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&grassland_shield_sprite));
-  return;
-}
-
-/* 00447b01 auto */
-void __cdecl grassland_shield_sprite_reg_atexit(void)
-
-{
-  _atexit(grassland_shield_sprite_atexit_dtor);
-  return;
-}
-
-/* 00447b1e auto */
-void __cdecl grassland_shield_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&grassland_shield_sprite));
-  return;
-}
-
-/* 00447b38 auto */
-void __cdecl terrain_resource_sprites_global_init(void)
-
-{
-  terrain_resource_sprites_static_init();
-  terrain_resource_sprites_reg_atexit();
-  return;
-}
-
-/* 00447b52 auto */
-void __cdecl terrain_resource_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&city_down_arrow_sprite_block.terrain_resource_sprites[0][0],0x3c,0x16,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447b7a auto */
-void __cdecl terrain_resource_sprites_reg_atexit(void)
-
-{
-  _atexit(terrain_resource_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447b97 auto */
-void __cdecl terrain_resource_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&city_down_arrow_sprite_block.terrain_resource_sprites[0][0],0x3c,0x16,sprite_destroy);
-  return;
-}
-
-/* 00447bba auto */
-void __cdecl airbase_sprites_global_init(void)
-
-{
-  airbase_sprites_static_init();
-  airbase_sprites_reg_atexit();
-  return;
-}
-
-/* 00447bd4 auto */
-void __cdecl airbase_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&airbase_sprites_block.airbase_sprites[0],0x3c,2,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447bfc auto */
-void __cdecl airbase_sprites_reg_atexit(void)
-
-{
-  _atexit(airbase_sprites_atexit_dtor);
-  return;
-}
-
-/* 00447c19 auto */
-void __cdecl airbase_sprites_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&airbase_sprites_block.airbase_sprites[0],0x3c,2,sprite_destroy);
-  return;
-}
-
 /* 00448098 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -3193,71 +2539,6 @@ void __cdecl airbase_sprites_atexit_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl map_cursor_sprite_global_init(void)
-
-{
-  map_cursor_sprite_static_init();
-  map_cursor_sprite_reg_atexit();
-  return;
-}
-
-/* 004480b2 auto */
-void __cdecl map_cursor_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&map_cursor_sprite_block.map_cursor_sprite));
-  return;
-}
-
-/* 004480cc auto */
-void __cdecl map_cursor_sprite_reg_atexit(void)
-
-{
-  _atexit(map_cursor_sprite_static_dtor);
-  return;
-}
-
-/* 004480e9 auto */
-void __cdecl map_cursor_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&map_cursor_sprite_block.map_cursor_sprite));
-  return;
-}
-
-/* 0044847a auto */
-void __cdecl resource_shortage_icon_sprites_global_init(void)
-
-{
-  resource_shortage_icon_sprites_static_init();
-  resource_shortage_icon_sprites_reg_atexit();
-  return;
-}
-
-/* 00448494 auto */
-void __cdecl resource_shortage_icon_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&war_icon_sprite_block.resource_icon_sprites[0][0],0x3c,6,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004484bc auto */
-void __cdecl resource_shortage_icon_sprites_reg_atexit(void)
-
-{
-  _atexit(resource_shortage_icon_sprites_static_dtor);
-  return;
-}
-
-/* 004484d9 auto */
-void __cdecl resource_shortage_icon_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&war_icon_sprite_block.resource_icon_sprites[0][0],0x3c,6,sprite_destroy);
-  return;
-}
-
 /* 00448acf auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -3266,71 +2547,6 @@ void __cdecl resource_shortage_icon_sprites_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl map_grid_sprite_global_init(void)
-
-{
-  map_grid_sprite_static_init();
-  map_grid_sprite_reg_atexit();
-  return;
-}
-
-/* 00448ae9 auto */
-void __cdecl map_grid_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&map_grid_sprite));
-  return;
-}
-
-/* 00448b03 auto */
-void __cdecl map_grid_sprite_reg_atexit(void)
-
-{
-  _atexit(map_grid_sprite_static_dtor);
-  return;
-}
-
-/* 00448b20 auto */
-void __cdecl map_grid_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&map_grid_sprite));
-  return;
-}
-
-/* 00479d20 auto */
-void __cdecl map_views_global_init(void)
-
-{
-  map_views_static_init();
-  map_views_reg_atexit();
-  return;
-}
-
-/* 00479d3a auto */
-void __cdecl map_views_static_init(void)
-
-{
-  crt_vector_ctor_iterator(((i8 *)&map_views_block.map_views),0x3f0,8,mapview_ctor,mapview_dtor);
-  return;
-}
-
-/* 00479d65 auto */
-void __cdecl map_views_reg_atexit(void)
-
-{
-  _atexit(map_views_atexit_dtor);
-  return;
-}
-
-/* 00479d82 auto */
-void __cdecl map_views_atexit_dtor(void)
-
-{
-  crt_vector_dtor_iterator(((i8 *)&map_views_block.map_views),0x3f0,8,mapview_dtor);
-  return;
-}
 
 /* 0047a747 auto */
 int __cdecl tile_calc_coast_masks(int base_x,int base_y)
@@ -4754,10 +3970,10 @@ void __cdecl terrain_editor_append_rule_ref(int terrain,int with_comma)
 
 {
   if (terrain == -1) {
-    crt_strcat(textbuf.buf,((i8 *)&terrain_editor_ctrl_kinds_block.terrain_txt_ref_no_strs) + ((with_comma != 0) - 1 & 8));
+    crt_strcat(textbuf.buf,comma_word(terrain_editor_ctrl_kinds_block.terrain_txt_ref_no_strs,with_comma));
   }
   else if (terrain == -2) {
-    crt_strcat(textbuf.buf,((i8 *)&terrain_editor_ctrl_kinds_block.terrain_txt_ref_yes_strs) + ((with_comma != 0) - 1 & 8));
+    crt_strcat(textbuf.buf,comma_word(terrain_editor_ctrl_kinds_block.terrain_txt_ref_yes_strs,with_comma));
   }
   else if (terrain < TERRAIN_COUNT) {
     crt_strcat(textbuf.buf,(const char *)(terrain_types + terrain));
@@ -4766,7 +3982,7 @@ void __cdecl terrain_editor_append_rule_ref(int terrain,int with_comma)
     }
   }
   else {
-    crt_strcat(textbuf.buf,((i8 *)&terrain_editor_ctrl_kinds_block.terrain_txt_ref_err_strs) + ((with_comma != 0) - 1 & 8));
+    crt_strcat(textbuf.buf,comma_word(terrain_editor_ctrl_kinds_block.terrain_txt_ref_err_strs,with_comma));
   }
   return;
 }
@@ -4953,22 +4169,12 @@ void __cdecl terrain_editor_on_rename(void)
 void __cdecl terrain_editor_on_help(void)
 
 {
-  i32 parent_wnd2;
-  
-  if (editor_active.wnd == 0) {
-    parent_wnd2 = 0;
-  }
-  else {
-    parent_wnd2 = (iptr)&editor_active.wnd->window;
-  }
-  dlg_set_parent_window(parent_wnd2);
-  popup_text((const char *)&str_help_5,(const char *)&str_terrain_3);
-  dlg_set_parent_window(0);
+  editor_popup_help((const char *)&str_help_5,(const char *)&str_terrain_3);
   return;
 }
 
 /* 0051a244 auto */
-void __cdecl terrain_editor_on_cancel(void)
+void __cdecl editor_on_cancel(void)
 
 {
   editor_lists.running = 0;
@@ -5729,7 +4935,7 @@ void EditorWindow::terrain_editor_run()
   }
   btn_label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_button.create((Wnd *)cancel_parent,0x66,(RECT *)btn_rect,(const char *)btn_label);
-  cancel_button.set_callback((CtrlNotifyFn)terrain_editor_on_cancel);
+  cancel_button.set_callback((CtrlNotifyFn)editor_on_cancel);
   cancel_button.set_cancel_button();
   btn_x = terrain_base_sprites_block.terrain_base_sprites[item_uptr].width();
   button_width_u = btn_x + 0xd;
@@ -5794,7 +5000,7 @@ void EditorWindow::terrain_editor_run()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if (editor_ui.bg_surface != (DibSurface *)0x0) {
     editor_ui.bg_surface->surface_delete(1);
@@ -5921,38 +5127,6 @@ i32 __cdecl map_coarse_cell_landmass(int base_x,int base_y,int *out_x,int *out_y
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl map_label_font_global_init(void)
-
-{
-  map_label_font_static_init();
-  map_label_font_reg_atexit();
-  return;
-}
-
-/* 0056b8ba auto */
-void __cdecl map_label_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&status_window_block.map_label_font))->init_empty();
-  return;
-}
-
-/* 0056b8d4 auto */
-void __cdecl map_label_font_reg_atexit(void)
-
-{
-  _atexit(map_label_font_static_dtor);
-  return;
-}
-
-/* 0056b8f1 auto */
-void __cdecl map_label_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&status_window_block.map_label_font))->destroy();
-  return;
-}
-
 /* 0056c705 auto */
 void __cdecl
 map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int sound_arg)
@@ -6046,7 +5220,7 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
       rect_bottom2[view] = map_views_block.map_view_recs[view].unit_sprite_height + tmp - 1;
       cur_sx[view] = from_sx;
       cur_sy[view] = from_sy;
-      rect_set((RECT *)rect,rect_left2[view],rect_top2[view],
+      SetRect((RECT *)rect,rect_left2[view],rect_top2[view],
                          rect_right2[view] + 1,rect_bottom2[view] + 1);
       dim = rect_width((RECT *)rect);
       save_w[view] = dim;
@@ -6146,7 +5320,7 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
       }
       if ((((*((char *)&game.game_options + 1)) & (OPT_FAST_PIECE_SLIDE >> 8)) == 0) && (frame2 < num_frames - 1)) {
         do {
-          win_flush_pending_msgs();
+          win_dispatch_custom_msgs();
           now = timeGetTime();
           if (2 < game.multiplayer) {
             net.process_messages(1,0);
@@ -6277,7 +5451,7 @@ i32 __cdecl map_animate_explosion(i32 x,i32 y,int sound_id)
         }
       }
       do {
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         now = timeGetTime();
         if ((2 < game.multiplayer) &&
            (net.process_messages(1,0), net.nm_abort_kaboom_count != 0))
@@ -6334,10 +5508,10 @@ void __cdecl map_animate_nuke(int x,int y)
     ui_flush_input();
     snd_play_effect(SND_NUKEXPLO,0,0,0);
     if (((byte)game.game_options & OPT_SOUND) != 0) {
-      win_flush_pending_msgs();
+      win_dispatch_custom_msgs();
       last_time = timeGetTime();
       do {
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         if (2 < game.multiplayer) {
           net.process_messages(1,0);
         }
@@ -6368,7 +5542,7 @@ void __cdecl map_animate_nuke(int x,int y)
                    anim_x,anim_y);
         ((DibSurface *)((i8 *)&map_views_block.map_views))->wnd_blit_surface_rect(&dirty_rect);
         do {
-          win_flush_pending_msgs();
+          win_dispatch_custom_msgs();
           if (2 < game.multiplayer) {
             net.process_messages(1,0);
           }

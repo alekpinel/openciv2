@@ -1,0 +1,65 @@
+{
+ "comment": "Freeciv's hand-made maps (GPL-2.0-or-later) converted into the game's premade worlds (.MP) by tools/freeciv_maps.py into data/native/maps: the files at this commit (sha) of Freeciv's repository (repo), each checked against its SHA-256 and size; narrow_water_rivers: the map draws its rivers as sea a square wide (France).",
+ "repo": "https://github.com/freeciv/freeciv",
+ "sha": "3773e397f77f625e79024133cd277557c737a07d",
+ "maps": {
+  "EARTHSM.MP": {
+   "path": "data/scenarios/earth-small.sav",
+   "sha256": "3c73a7e7301fa5fd5d1b5f7194f0a7e2b13834359a5a6b51a9223de453dcb41a",
+   "size": 55775
+  },
+  "EARTHMD.MP": {
+   "path": "data/scenarios/hagworld.sav",
+   "sha256": "146e201ee63c9eee74ff959a60d3722a5d215f7ac402a8ede25edfef52dc7950",
+   "size": 87024
+  },
+  "EARTHLG.MP": {
+   "path": "data/scenarios/earth-large.sav",
+   "sha256": "776eb4501341c48d17d2dba9ff6ddd3061dfd35c5d4c929cf3e63574001a6d0e",
+   "size": 165694
+  },
+  "EUROPE.MP": {
+   "path": "data/scenarios/europe.sav",
+   "sha256": "ced1389edf51ed819e5bc23ca403e1985aac7f7e5617d2036a7354e6a46f7ff0",
+   "size": 197609
+  },
+  "BRITISH.MP": {
+   "path": "data/scenarios/british-isles.sav",
+   "sha256": "11c66cf31f3d1ce196eb11941cb71c950b9af6e2e4b3a40dc7c3cc16459a99c7",
+   "size": 76849
+  },
+  "FRANCE.MP": {
+   "path": "data/scenarios/france.sav",
+   "sha256": "c4659c4812e89153ccead0e58920cee635ab7f89b1736f4ca0f043c2167933cb",
+   "size": 145215,
+   "narrow_water_rivers": true
+  },
+  "IBERIA.MP": {
+   "path": "data/scenarios/iberian-peninsula.sav",
+   "sha256": "b7cb521abb3ce0d09bbafdafabd08f51cc517559463d9ec36314684cc6d4a5ea",
+   "size": 156173
+  },
+  "ITALY.MP": {
+   "path": "data/scenarios/italy.sav",
+   "sha256": "7f86075fa762156a1a4ee89ff4092e9de0fab57648e5215242a5e98bcdea60d6",
+   "size": 133757
+  },
+  "JAPAN.MP": {
+   "path": "data/scenarios/japan.sav",
+   "sha256": "951018f9ff6cff6e6bf8392bcd81b43143db311c09474c18e1acff8c6f4e43c4",
+   "size": 107996
+  },
+  "NAMERICA.MP": {
+   "path": "data/scenarios/north_america.sav",
+   "sha256": "45d79f12575f63da3eb84a8cd35d0db83b2b78ea8fe8d9b268015685563b69f0",
+   "size": 136106
+  }
+ },
+ "notices": {
+  "COPYING": {
+   "path": "COPYING",
+   "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+   "size": 18092
+  }
+ }
+}

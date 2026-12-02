@@ -276,7 +276,7 @@ void WndBase::handle_show_raise()
 void __cdecl ui_pump_messages_net(void)
 
 {
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if (2 < game.multiplayer) {
     net.process_messages(1,0);
   }
@@ -561,10 +561,7 @@ NativeWindow *WndBase::get_window()
 void WndBase::release_capture()
 
 {
-  NativeWindow *hwnd;
-  
-  hwnd = get_window();
-  wnd_obj_release_capture(hwnd);
+  ReleaseCapture();
   return;
 }
 
@@ -619,14 +616,6 @@ i32 __cdecl popup_text_ex(const char *filename,const char *section,i32 dlg_flags
   
   result = popup_text_run(filename,section,dlg_flags,0,0,0,flags);
   return result;
-}
-
-/* 00419b80 auto */
-void __cdecl wnd_flush_paint(void)
-
-{
-  win_dispatch_all_paints();
-  return;
 }
 
 /* 00419ba0 auto */
@@ -784,7 +773,7 @@ void PictureWindow::open(uint resource_id,u32 report,u32 style,u32 img_width,u32
   }
   image_width = img_width;
   image_height = img_height;
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if (resource_id == 10000) {
     surface.load_gif_file((const char *)&str_scredits_gif,10,0xc0,&palette)
     ;
@@ -792,7 +781,7 @@ void PictureWindow::open(uint resource_id,u32 report,u32 style,u32 img_width,u32
   else {
     surface.load_gif_resource(resource_id,10,0xc0,&palette);
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if ((int)img_width < 1) {
     wnd_w = surface.surface_width();
     image_width = wnd_w;
@@ -978,38 +967,6 @@ i32 __cdecl dlg_game_txt_with_unit(const char *section,int unit)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl caption_close_button_sprite_global_init(void)
-
-{
-  caption_close_button_sprite_static_init();
-  caption_close_button_sprite_reg_atexit();
-  return;
-}
-
-/* 00447c56 auto */
-void __cdecl caption_close_button_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&caption_close_button_sprite_block.caption_close_button_sprite));
-  return;
-}
-
-/* 00447c70 auto */
-void __cdecl caption_close_button_sprite_reg_atexit(void)
-
-{
-  _atexit(caption_close_button_sprite_atexit_dtor);
-  return;
-}
-
-/* 00447c8d auto */
-void __cdecl caption_close_button_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&caption_close_button_sprite_block.caption_close_button_sprite));
-  return;
-}
-
 /* 00447ca7 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -1018,38 +975,6 @@ void __cdecl caption_close_button_sprite_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl caption_zoom_out_sprite_global_init(void)
-
-{
-  caption_zoom_out_sprite_static_init();
-  caption_zoom_out_sprite_reg_atexit();
-  return;
-}
-
-/* 00447cc1 auto */
-void __cdecl caption_zoom_out_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&caption_zoom_out_sprite));
-  return;
-}
-
-/* 00447cdb auto */
-void __cdecl caption_zoom_out_sprite_reg_atexit(void)
-
-{
-  _atexit(caption_zoom_out_sprite_atexit_dtor);
-  return;
-}
-
-/* 00447cf8 auto */
-void __cdecl caption_zoom_out_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&caption_zoom_out_sprite));
-  return;
-}
 
 /* 00447d12 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -1060,38 +985,6 @@ void __cdecl caption_zoom_out_sprite_atexit_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl caption_zoom_out_btn_sprite_global_init(void)
-
-{
-  caption_zoom_out_btn_sprite_static_init();
-  caption_zoom_out_btn_sprite_reg_atexit();
-  return;
-}
-
-/* 00447d2c auto */
-void __cdecl caption_zoom_out_btn_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&caption_zoom_out_button_sprite_block.caption_zoom_out_button_sprite));
-  return;
-}
-
-/* 00447d46 auto */
-void __cdecl caption_zoom_out_btn_sprite_reg_atexit(void)
-
-{
-  _atexit(caption_zoom_out_btn_sprite_atexit_dtor);
-  return;
-}
-
-/* 00447d63 auto */
-void __cdecl caption_zoom_out_btn_sprite_atexit_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&caption_zoom_out_button_sprite_block.caption_zoom_out_button_sprite));
-  return;
-}
-
 /* 00447d7d auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -1100,38 +993,6 @@ void __cdecl caption_zoom_out_btn_sprite_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl caption_view_mode_btn_sprite_global_init(void)
-
-{
-  caption_view_mode_btn_sprite_static_init();
-  caption_view_mode_btn_sprite_reg_atexit();
-  return;
-}
-
-/* 00447d97 auto */
-void __cdecl caption_view_mode_btn_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&caption_view_mode_button_sprite));
-  return;
-}
-
-/* 00447db1 auto */
-void __cdecl caption_view_mode_btn_sprite_reg_atexit(void)
-
-{
-  _atexit(caption_view_mode_button_sprite_static_dtor);
-  return;
-}
-
-/* 00447dce auto */
-void __cdecl caption_view_mode_button_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&caption_view_mode_button_sprite));
-  return;
-}
 
 /* 00447de8 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -1142,38 +1003,6 @@ void __cdecl caption_view_mode_button_sprite_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl scroll_up_button_sprite_global_init(void)
-
-{
-  scroll_up_button_sprite_static_init();
-  scroll_up_button_sprite_reg_atexit();
-  return;
-}
-
-/* 00447e02 auto */
-void __cdecl scroll_up_button_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&scroll_up_button_sprite));
-  return;
-}
-
-/* 00447e1c auto */
-void __cdecl scroll_up_button_sprite_reg_atexit(void)
-
-{
-  _atexit(scroll_up_button_sprite_static_dtor);
-  return;
-}
-
-/* 00447e39 auto */
-void __cdecl scroll_up_button_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&scroll_up_button_sprite));
-  return;
-}
-
 /* 00448d7b auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -1182,38 +1011,6 @@ void __cdecl scroll_up_button_sprite_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl popup_info_icon_sprite_global_init(void)
-
-{
-  popup_info_icon_sprite_static_init();
-  popup_info_icon_sprite_reg_atexit();
-  return;
-}
-
-/* 00448d95 auto */
-void __cdecl popup_info_icon_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&popup_info_icon_sprite));
-  return;
-}
-
-/* 00448daf auto */
-void __cdecl popup_info_icon_sprite_reg_atexit(void)
-
-{
-  _atexit(popup_info_icon_sprite_static_dtor);
-  return;
-}
-
-/* 00448dcc auto */
-void __cdecl popup_info_icon_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&popup_info_icon_sprite));
-  return;
-}
 
 /* 00448e51 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -1224,38 +1021,6 @@ void __cdecl popup_info_icon_sprite_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl window_border_tile_surface_global_init(void)
-
-{
-  window_border_tile_surface_static_init();
-  window_border_tile_surface_reg_atexit();
-  return;
-}
-
-/* 00448e6b auto */
-void __cdecl window_border_tile_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&window_border_tile_surface));
-  return;
-}
-
-/* 00448e85 auto */
-void __cdecl window_border_tile_surface_reg_atexit(void)
-
-{
-  _atexit(window_border_tile_surface_static_dtor);
-  return;
-}
-
-/* 00448ea2 auto */
-void __cdecl window_border_tile_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&window_border_tile_surface));
-  return;
-}
-
 /* 00448ebc auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -1264,38 +1029,6 @@ void __cdecl window_border_tile_surface_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl panel_texture_surface_global_init(void)
-
-{
-  panel_texture_surface_static_init();
-  panel_texture_surface_reg_atexit();
-  return;
-}
-
-/* 00448ed6 auto */
-void __cdecl panel_texture_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&panel_texture_surface));
-  return;
-}
-
-/* 00448ef0 auto */
-void __cdecl panel_texture_surface_reg_atexit(void)
-
-{
-  _atexit(panel_texture_surface_static_dtor);
-  return;
-}
-
-/* 00448f0d auto */
-void __cdecl panel_texture_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&panel_texture_surface));
-  return;
-}
 
 /* 0044c5a0 auto */
 SurfaceWindow *SurfaceWindow::construct()
@@ -1547,14 +1280,6 @@ Hotspot *Hotspot::scalar_destruct(uint flags)
   return this;
 }
 
-/* 00453af0 auto */
-void __cdecl ui_pump_messages(void)
-
-{
-  win_dispatch_all_messages();
-  return;
-}
-
 /* 00453ba0 auto */
 void __thiscall hotspot_dtor(Hotspot *self)
 
@@ -1596,38 +1321,6 @@ WndKeyFn WndHandlers::set_keydown_pre_handler(WndKeyFn handler)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl menu_handle_654fd4_global_init(void)
-
-{
-  menu_handle_654fd4_static_init();
-  menu_handle_654fd4_reg_atexit();
-  return;
-}
-
-/* 004676a5 auto */
-void __cdecl menu_handle_654fd4_static_init(void)
-
-{
-  ((GameMenu *)((i8 *)&civ_saved_cursor_x_block.secondary_menu_handle))->handle_construct();
-  return;
-}
-
-/* 004676bf auto */
-void __cdecl menu_handle_654fd4_reg_atexit(void)
-
-{
-  _atexit(menu_handle_654fd4_atexit_dtor);
-  return;
-}
-
-/* 004676dc auto */
-void __cdecl menu_handle_654fd4_atexit_dtor(void)
-
-{
-  ((GameMenu *)((i8 *)&civ_saved_cursor_x_block.secondary_menu_handle))->handle_destruct();
-  return;
-}
-
 /* 0046e287 auto */
 void __cdecl ui_delay_ticks(int ticks)
 
@@ -1637,7 +1330,7 @@ void __cdecl ui_delay_ticks(int ticks)
   
   start_tick = timeGetTime();
   do {
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     now_tick = timeGetTime();
     if (2 < game.multiplayer) {
       net.process_messages(1,0);
@@ -1660,7 +1353,7 @@ void __cdecl ui_blit_all_windows(void)
   ((DibSurface *)((i8 *)&minimap_state.window))->wnd_blit_surface();
   ((DibSurface *)((i8 *)&status_wnd.window))->wnd_blit_surface();
   ((DibSurface *)((i8 *)&city_wnd.window))->wnd_blit_surface();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -1713,11 +1406,11 @@ void __cdecl ui_flush_input(void)
 
 {
   if (net.mp_simultaneous_moves == '\0') {
-    input_flush_events();
+    win_drain_input_msgs();
   }
-  win_flush_pending_msgs();
-  wnd_flush_paint();
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
+  win_dispatch_all_paints();
+  win_dispatch_custom_msgs();
   return;
 }
 
@@ -1883,8 +1576,9 @@ popup_city_sprite_draw_cb(i32 dlg,DibSurface *surface,int city,i32 left,int x,
   return;
 }
 
-/* 004a6cc5 auto */
-i32 __cdecl popup_text_with_city(const char *filename,const char *section,i32 dlg_flags,int city)
+/* (port) What popup_text_with_city and popup_text_with_unit did alike: the
+   text with one sprite (ID) that DRAW draws. */
+i32 __cdecl popup_text_one_sprite(const char *filename,const char *section,i32 dlg_flags,int id,DialogSpriteDrawFn draw)
 
 {
   i32 result;
@@ -1897,12 +1591,19 @@ i32 __cdecl popup_text_with_city(const char *filename,const char *section,i32 dl
   sprite.create_solid((2 - (uint)(ui_metrics.large_screen == 0)) * 0x40,(2 - (uint)(ui_metrics.large_screen == 0)) * 0x30
              ,0);
   dialog2.load_text(filename,section,dlg_flags);
-  dialog2.set_sprite_draw_fn((DialogSpriteDrawFn)popup_city_sprite_draw_cb);
+  dialog2.set_sprite_draw_fn(draw);
   dialog2.set_image_zoom(0);
-  dialog2.add_sprite(&sprite,city,0);
+  dialog2.add_sprite(&sprite,id,0);
   result = dialog2.show_modal(0);
   (*(u32 *)&dlg_input.help_pressed) = dialog2.result_extra;
   return result;
+}
+
+/* 004a6cc5 auto */
+i32 __cdecl popup_text_with_city(const char *filename,const char *section,i32 dlg_flags,int city)
+
+{
+  return popup_text_one_sprite(filename,section,dlg_flags,city,(DialogSpriteDrawFn)popup_city_sprite_draw_cb);
 }
 
 /* 004a6df7 auto */
@@ -1919,22 +1620,7 @@ popup_unit_sprite_draw_cb(i32 dlg,DibSurface *surface,int unit,i32 left,int x,
 i32 __cdecl popup_text_with_unit(const char *filename,const char *section,i32 dlg_flags,int unit)
 
 {
-  i32 result;
-  Sprite sprite;
-  i8 *seh_scope;
-  
-  Dialog dialog2(0x4000);
-  sprite_init(&sprite);
-  ON_SCOPE_EXIT(sprite_destroy(&sprite));
-  sprite.create_solid((2 - (uint)(ui_metrics.large_screen == 0)) * 0x40,(2 - (uint)(ui_metrics.large_screen == 0)) * 0x30
-             ,0);
-  dialog2.load_text(filename,section,dlg_flags);
-  dialog2.set_sprite_draw_fn((DialogSpriteDrawFn)popup_unit_sprite_draw_cb);
-  dialog2.set_image_zoom(0);
-  dialog2.add_sprite(&sprite,unit,0);
-  result = dialog2.show_modal(0);
-  (*(u32 *)&dlg_input.help_pressed) = dialog2.result_extra;
-  return result;
+  return popup_text_one_sprite(filename,section,dlg_flags,unit,(DialogSpriteDrawFn)popup_unit_sprite_draw_cb);
 }
 
 /* 004a93b3 auto */
@@ -2451,38 +2137,6 @@ i32 __cdecl popup_debug_ex(const char *section,i32 arg2,i32 arg3)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl caption_font_global_init(void)
-
-{
-  caption_font_static_init();
-  caption_font_reg_atexit();
-  return;
-}
-
-/* 00551eba auto */
-void __cdecl caption_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&caption_font_block.caption_font))->init(0,0x10);
-  return;
-}
-
-/* 00551ed8 auto */
-void __cdecl caption_font_reg_atexit(void)
-
-{
-  _atexit(caption_font_static_dtor);
-  return;
-}
-
-/* 00551ef5 auto */
-void __cdecl caption_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&caption_font_block.caption_font))->destroy();
-  return;
-}
-
 /* 00551f0f auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E41
@@ -2493,38 +2147,6 @@ void __cdecl caption_font_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl caption_small_font_global_init(void)
-
-{
-  caption_small_font_static_init();
-  caption_small_font_reg_atexit();
-  return;
-}
-
-/* 00551f29 auto */
-void __cdecl caption_small_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&caption_small_font_block.caption_small_font))->init(0,10);
-  return;
-}
-
-/* 00551f47 auto */
-void __cdecl caption_small_font_reg_atexit(void)
-
-{
-  _atexit(caption_small_font_static_dtor);
-  return;
-}
-
-/* 00551f64 auto */
-void __cdecl caption_small_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&caption_small_font_block.caption_small_font))->destroy();
-  return;
-}
-
 /* 00551f7e auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E41
@@ -2534,38 +2156,6 @@ void __cdecl caption_small_font_static_dtor(void)
      6 names - too many to list
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl ui_text_font_global_init(void)
-
-{
-  ui_text_font_static_init();
-  ui_text_font_reg_atexit();
-  return;
-}
-
-/* 00551f98 auto */
-void __cdecl ui_text_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&ui_text_font))->init(0,0x10);
-  return;
-}
-
-/* 00551fb6 auto */
-void __cdecl ui_text_font_reg_atexit(void)
-
-{
-  _atexit(ui_text_font_static_dtor);
-  return;
-}
-
-/* 00551fd3 auto */
-void __cdecl ui_text_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&ui_text_font))->destroy();
-  return;
-}
 
 /* 00551fed auto */
 void __cdecl ui_init_screen_metrics(void)
@@ -2896,7 +2486,7 @@ void FrameWindow::layout()
   rect_set_xywh((RECT *)&frame_rect,0,0,width,height);
   rect_set_xywh((RECT *)&client_rect,0,0,width + border_width * -2,
                      height - (caption_height + border_width));
-  rect_offset((RECT *)&client_rect,border_width,caption_height);
+  OffsetRect((RECT *)&client_rect,border_width,caption_height);
   client_x = client_rect;
   client_y = client_top_u;
   size = rect_width((RECT *)&client_rect);
@@ -3123,38 +2713,6 @@ WndNotifyFn WndHandlers::set_drag_end_callback(WndNotifyFn callback)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl frame_texture_surface_global_init(void)
-
-{
-  frame_texture_surface_static_init();
-  frame_texture_surface_reg_atexit();
-  return;
-}
-
-/* 00568125 auto */
-void __cdecl frame_texture_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&frame_texture_surface_block.frame_texture_surface));
-  return;
-}
-
-/* 0056813f auto */
-void __cdecl frame_texture_surface_reg_atexit(void)
-
-{
-  _atexit(frame_texture_surface_static_dtor);
-  return;
-}
-
-/* 0056815c auto */
-void __cdecl frame_texture_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&frame_texture_surface_block.frame_texture_surface));
-  return;
-}
-
 /* 005681c9 auto */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
@@ -3176,7 +2734,7 @@ void __cdecl frame_texture_load(void)
   ON_SCOPE_EXIT(sprite_destroy(&sprite));
   frame_texture_loaded_i32 = 1;
   str_clear((char *)path);
-  str_append((char *)path,(const char *)&str_civ2_civ2art_dll_4);
+  crt_strcat((char *)path,(const char *)&str_civ2_civ2art_dll_4);
   ok = file_resolve_path((const char *)path);
   if (ok == 0) {
     ((DibSurface *)((i8 *)&frame_texture_surface_block.frame_texture_surface))->DibSurface::create(0x40,0x20);
@@ -4983,14 +4541,6 @@ void __cdecl wnd_obj_set_capture(NativeWindow *wnd)
   return;
 }
 
-/* 005bd550 auto */
-void __cdecl wnd_obj_release_capture(NativeWindow *wnd)
-
-{
-  ReleaseCapture();
-  return;
-}
-
 /* 005bd566: written by hand in src/game/retvals.cpp */
 
 /* 005bd610 auto */
@@ -5233,7 +4783,7 @@ void ModalMenuWindow::run_modal_loop()
     wnd = get_window();
     wnd_obj_disable_owner(wnd,owner2);
     while (modal_running != 0) {
-      win_pump_one_message();
+      win_dispatch_one_message();
       if (on_modal_idle != 0) {
         on_modal_idle();
       }
@@ -5440,14 +4990,6 @@ u8 Wnd::keyboard_nav_enabled()
   return keyboard_nav;
 }
 
-/* 005cbeb0 auto */
-void __cdecl ui_wait_ticks(i32 ticks)
-
-{
-  timer_busy_wait_ticks(ticks);
-  return;
-}
-
 /* 005cbed0 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -5456,38 +4998,6 @@ void __cdecl ui_wait_ticks(i32 ticks)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl default_draw_font_static_init(void)
-
-{
-  default_draw_font_ctor();
-  default_draw_font_reg_dtor();
-  return;
-}
-
-/* 005cbeea auto */
-void __cdecl default_draw_font_ctor(void)
-
-{
-  ((GameFont *)((i32 *)&default_draw_font_obj_block.default_draw_font_obj))->init_empty();
-  return;
-}
-
-/* 005cbf04 auto */
-void __cdecl default_draw_font_reg_dtor(void)
-
-{
-  _atexit(default_draw_font_static_dtor);
-  return;
-}
-
-/* 005cbf21 auto */
-void __cdecl default_draw_font_static_dtor(void)
-
-{
-  ((GameFont *)((i32 *)&default_draw_font_obj_block.default_draw_font_obj))->destroy();
-  return;
-}
 
 /* 005d2550 auto */
 void __cdecl ui_set_ctrl_text_color(i32 color_index)

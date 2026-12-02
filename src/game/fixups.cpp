@@ -275,7 +275,7 @@ i32 __stdcall button_wndproc(HWND hwnd,uint msg,WPARAM wparam,uint lparam)
             wnd_obj2->pressed = 0;
             key_state = GetAsyncKeyState(0x20);
             key_word = (int)key_state;
-            ui_pump_messages();
+            win_dispatch_all_messages();
             while (*((char *)&key_word + 1) != '\0') {
                 key_state = GetAsyncKeyState(0x20);
                 key_word = (int)key_state;

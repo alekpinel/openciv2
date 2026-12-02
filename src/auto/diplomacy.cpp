@@ -3,47 +3,6 @@
 #include "auto_common.h"
 #include "hd_game.h"
 
-/* 00448cc0 auto */
-void __cdecl diplo_status_icons_global_init(void)
-
-{
-  diplo_status_icons_static_init();
-  diplo_status_icons_reg_atexit();
-  return;
-}
-
-/* 00448cda auto */
-void __cdecl diplo_status_icons_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&ceasefire_icon_sprite));
-  sprite_init((Sprite *)((i8 *)&peace_treaty_icon_sprite_block.peace_treaty_icon_sprite));
-  sprite_init((Sprite *)((i8 *)&war_icon_sprite_block.war_icon_sprite));
-  sprite_init((Sprite *)((i8 *)&signal_allied_icon_sprite));
-  sprite_init((Sprite *)((i8 *)&diplo_popup_portrait_sprite));
-  return;
-}
-
-/* 00448d1c auto */
-void __cdecl diplo_status_icons_reg_atexit(void)
-
-{
-  _atexit(diplo_status_icons_static_dtor);
-  return;
-}
-
-/* 00448d39 auto */
-void __cdecl diplo_status_icons_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&diplo_popup_portrait_sprite));
-  sprite_destroy((Sprite *)((i8 *)&signal_allied_icon_sprite));
-  sprite_destroy((Sprite *)((i8 *)&war_icon_sprite_block.war_icon_sprite));
-  sprite_destroy((Sprite *)((i8 *)&peace_treaty_icon_sprite_block.peace_treaty_icon_sprite));
-  sprite_destroy((Sprite *)((i8 *)&ceasefire_icon_sprite));
-  return;
-}
-
 /* 00456f8b auto */
 int __cdecl diplo_patience_limit(int civ2,int civ)
 
@@ -4499,7 +4458,7 @@ i32 DiploLeaderWindow::init(i32 viewer_civ,int leader_civ)
   this->leader_civ = (u8)leader_civ;
   leader_tribe = (u8)civs[this->leader_civ].tribe;
   str_clear((char *)dll_path);
-  str_append((char *)dll_path,(const char *)&str_civ2_mk_dll);
+  crt_strcat((char *)dll_path,(const char *)&str_civ2_mk_dll);
   ok = file_resolve_path((const char *)dll_path);
   if (ok == 0) {
     result = 0;
@@ -4563,14 +4522,14 @@ void DiploLeaderWindow::show()
 
 {
   handle_show_raise();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   set_palette(&leader_palette);
   main_frame_wnd_block.main_frame_wnd.set_palette(&leader_palette);
   if (diplo_leader.video_active != '\0') {
     leader_video_wnd.SurfaceWindow::show();
   }
   leader_surface.SurfaceWindow::show();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   if (diplo_leader.video_active != '\0') {
     leader_video_wnd.play_range(
                leader_anim_frame_starts_block.leader_anim_frames[(uint)leader_tribe][0][0],
@@ -4587,11 +4546,11 @@ void DiploLeaderWindow::teardown()
 
 {
   leader_surface.window.hide();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   set_palette((GamePalette *)&game_palette_block.game_palette);
   main_frame_wnd_block.main_frame_wnd.set_palette((GamePalette *)&game_palette_block.game_palette);
   hide();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   destroy_native();
   leader_dll.dll_handle_free();
   dlg_set_parent_window(0);
@@ -4798,7 +4757,7 @@ void DiploLeaderWindow::science_draw_tech(int advance,GameFont &font2,Sprite (&c
     if (words[(int)char_pos + word2 * 0x32] != '\0') {
       words[(int)char_pos + word2 * 0x32] = '\0';
       if (word2 < 4) {  /* (the rest after a fifth word went past the words) */
-        str_append((words + (word2 * 5 + 5) * 10),
+        crt_strcat((words + (word2 * 5 + 5) * 10),
                            (const char *)(words + (int)char_pos + word2 * 0x32 + 1));
       }
     }
@@ -5075,13 +5034,13 @@ i8 DiploLeaderWindow::init_video()
   ON_SCOPE_EXIT(palette.destroy());
   leader_tribe = (u8)civs[leader_civ].tribe;
   str_clear((char *)video_path);
-  str_append((char *)video_path,(const char *)&str_civ2_kings);
+  crt_strcat((char *)video_path,(const char *)&str_civ2_kings);
   str_clear((char *)file_stem);
-  str_append((char *)file_stem,(const char *)&str_hrld);
-  str_append((char *)file_stem,(const char *)(((i8 * *)&leader_video_tribe_codes))[civs[leader_civ].tribe]);
+  crt_strcat((char *)file_stem,(const char *)&str_hrld);
+  crt_strcat((char *)file_stem,(const char *)(((i8 * *)&leader_video_tribe_codes))[civs[leader_civ].tribe]);
   file_stem[7] = 0;
-  str_append((char *)video_path,(const char *)file_stem);
-  str_append((char *)video_path,(const char *)&str_avi);
+  crt_strcat((char *)video_path,(const char *)file_stem);
+  crt_strcat((char *)video_path,(const char *)&str_avi);
   found = file_resolve_path((const char *)video_path);
   /* (port) HD: OpenCiv2's own herald, with the CD's video or without it */
   i32 video_x = leader_video_x_table_block.leader_video_pos[(uint)leader_tribe][0];
@@ -6773,10 +6732,10 @@ void __cdecl diplo_ai_seek_war_ally(uptr civ2,uptr civ)
               text_set_number_arg(0,value * 0x32);
               crt_strcpy(msg_key,str_helpme);
               if ((*(byte *)&civs[civ].treaties[civ3] & TREATY_ALLIANCE) != 0) {
-                str_append((char *)msg_key,(const char *)&str_instead);
+                crt_strcat((char *)msg_key,(const char *)&str_instead);
               }
               if (-1 < advance) {
-                str_append((char *)msg_key,(const char *)&str_2_4);
+                crt_strcat((char *)msg_key,(const char *)&str_2_4);
                 text_set_label_arg(2,advances[advance].name);
               }
               check = popup_game_with_sprite((const char *)msg_key,(Sprite *)&signal_allied_icon_sprite,0);

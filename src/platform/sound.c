@@ -801,6 +801,7 @@ static FILE *cd_track_file(int n, const char *ext)
     char win[64], host[1024];
     snprintf(win, sizeof win, "Music\\Track%02d.%s", n, ext);
     plat_host_path(win, host, sizeof host, 0);
+    host_file_ready(host);              /* (the browser reads a track from its store only now) */
     return fopen(host, "rb");
 }
 
@@ -841,19 +842,35 @@ static FILE *cd_open_track(int n, const char **ext, char *from, size_t size)
     return f;
 }
 
+/* Whether track n has a file (cd_open_track's choices), seen without
+   opening it: in the browser opening reads it from the store
+   (host_file_ready) */
+static int cd_has_track(int n)
+{
+    static const char *const exts[2] = {"ogg", "wav"};
+    char path[1100];
+    struct stat st;
+    int i;
+    snprintf(path, sizeof path, "%s/music/track%02d.ogg", plat_data_dir, n);
+    if (audio_ok && stat(path, &st) == 0)
+        return 1;
+    for (i = 0; i < 2; i++) {
+        char win[64];
+        snprintf(win, sizeof win, "Music\\Track%02d.%s", n, exts[i]);
+        plat_host_path(win, path, sizeof path, 0);
+        if (stat(path, &st) == 0)
+            return 1;
+    }
+    return 0;
+}
+
 static int cd_count_tracks(void)
 {
     int n, last = 0;
     if (!cd_virtual && ((plat_replay && !getenv("CIV2_TEST_AUDIO")) || !audio_ok))
         return 0;
-    for (n = 2; n < 100; n++) {
-        const char *ext;
-        FILE *f = cd_open_track(n, &ext, NULL, 0);
-        if (!f)
-            break;
-        fclose(f);
+    for (n = 2; n < 100 && cd_has_track(n); n++)
         last = n;
-    }
     return last;
 }
 

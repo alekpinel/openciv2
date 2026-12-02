@@ -5,10 +5,9 @@ f = open(sys.argv[1], 'rb'); f.read(24)
 names = {}
 try:
     src = open('/home/labaron/code/civ2/src/data/gamedata.cpp', encoding='latin1').read()
-    m = re.search(r'char str_nm_datagram\[\d+\] = "(.*?)";', src)
-    raw = m.group(1).encode().decode('unicode_escape').encode('latin1')
-    for i in range(len(raw) // 32 + 1):
-        names[i] = raw[i*32:i*32+32].split(b'\0')[0].decode()
+    m = re.search(r'char str_nm_datagram\[\d+\]\[32\] = \{(.*?)\};', src, re.S)
+    for i, name in enumerate(re.findall(r'"(.*?)"', m.group(1))):
+        names[i] = name
 except Exception as e:
     print('names:', e)
 streams = {}; t0 = None; out = []

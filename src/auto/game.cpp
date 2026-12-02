@@ -147,7 +147,7 @@ void __cdecl app_shutdown_cleanup(void)
 
 {
   ui_flush_input();
-  snd_shutdown();
+  snd_wave_close_all();
   ui_flush_input();
   frame_texture_free();
   ui_flush_input();
@@ -789,38 +789,6 @@ i32 __cdecl game_profile_popup(int is_join)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl tutorial_icon_sprite_global_init(void)
-
-{
-  tutorial_icon_sprite_static_init();
-  tutorial_icon_sprite_reg_atexit();
-  return;
-}
-
-/* 00448e00 auto */
-void __cdecl tutorial_icon_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&tutorial_icon_sprite_block.tutorial_icon_sprite));
-  return;
-}
-
-/* 00448e1a auto */
-void __cdecl tutorial_icon_sprite_reg_atexit(void)
-
-{
-  _atexit(tutorial_icon_sprite_static_dtor);
-  return;
-}
-
-/* 00448e37 auto */
-void __cdecl tutorial_icon_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&tutorial_icon_sprite_block.tutorial_icon_sprite));
-  return;
-}
-
 /* 00453f90 auto */
 void __cdecl registry_load_default_language(void)
 
@@ -919,38 +887,6 @@ i8 * __cdecl registry_read_value(const char *key_path,const char *value_name,DWO
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl main_frame_wnd_global_init(void)
-
-{
-  main_frame_wnd_static_init();
-  main_frame_wnd_reg_atexit();
-  return;
-}
-
-/* 0046763a auto */
-void __cdecl main_frame_wnd_static_init(void)
-
-{
-  main_frame_wnd_block.main_frame_wnd.ModalMenuWindow::construct();
-  return;
-}
-
-/* 00467654 auto */
-void __cdecl main_frame_wnd_reg_atexit(void)
-
-{
-  _atexit(main_frame_wnd_atexit_dtor);
-  return;
-}
-
-/* 00467671 auto */
-void __cdecl main_frame_wnd_atexit_dtor(void)
-
-{
-  main_frame_wnd_block.main_frame_wnd.ModalMenuWindow::destruct();
-  return;
-}
-
 /* 0046da40 auto */
 void __cdecl intro_play_opening_video(void)
 
@@ -979,12 +915,12 @@ void __cdecl intro_play_opening_video(void)
   gfx_get_screen_rect(&screen_rect2);
   intro.video_player = &player;
   str_clear((char *)path);
-  str_append((char *)path,(const char *)&str_civ2_civ2art_dll);
+  crt_strcat((char *)path,(const char *)&str_civ2_civ2art_dll);
   found = file_resolve_path((const char *)path);
   if (found != 0) {
     dll.load((const char *)path);
     str_clear((char *)path);
-    str_append((char *)path,(const char *)&str_civ2_video_opening_avi);
+    crt_strcat((char *)path,(const char *)&str_civ2_video_opening_avi);
     found = file_resolve_path((const char *)path);
     /* (port) HD graphics: no opening video, straight to the main menu (as
        without the CD's Video folder: the menu starts the theme); the one
@@ -1007,9 +943,9 @@ void __cdecl intro_play_opening_video(void)
         ((DibSurface *)&player)->fill(0);
         ((WndBase *)&player.window)->center();
         ((WndBase *)&host_wnd)->handle_show_raise();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         ((SurfaceWindow *)&player)->SurfaceWindow::show();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         player.play();
         ((WndBase *)&player.window)->set_capture();
         if (2 < game.multiplayer) {
@@ -1018,9 +954,9 @@ void __cdecl intro_play_opening_video(void)
         ((ModalMenuWindow *)&player.window)->run_modal_loop();
         ((ModalMenuWindow *)&player.window)->set_modal_idle_callback(0);
         ((WndBase *)&player.window)->release_capture();
-        player.pause();
+        avi_play_pause(&player);
         ((WndBase *)&player.window)->hide();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         ((WndBase *)&host_wnd)->hide();
         intro.video_player = 0;
         dll.dll_handle_free();
@@ -1080,38 +1016,6 @@ void __cdecl intro_video_on_click(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl scenario_title_surface_global_init(void)
-
-{
-  scenario_title_surface_static_init();
-  scenario_title_surface_reg_atexit();
-  return;
-}
-
-/* 00472f2a auto */
-void __cdecl scenario_title_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&scenario_title_surface_block.scenario_title_surface));
-  return;
-}
-
-/* 00472f44 auto */
-void __cdecl scenario_title_surface_reg_atexit(void)
-
-{
-  _atexit(scenario_title_surface_atexit_dtor);
-  return;
-}
-
-/* 00472f61 auto */
-void __cdecl scenario_title_surface_atexit_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&scenario_title_surface_block.scenario_title_surface));
-  return;
-}
 
 /* 0048237d auto */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
@@ -1816,16 +1720,16 @@ void __cdecl game_autosave(int civ)
     text_clear();
     leader_name = civ_leader_name(civ);
     text_append(leader_name);
-    textbuf.buf[2] = 0;
+    textbuf.buf[u8_prefix(textbuf.buf, 2)] = 0;   /* (port) whole characters: UTF-8 */
     str_trim((char *)&textbuf.buf);
     text_append((const char *)&str_empty_99);
     text_append_label(0x5c);
     crt_strcpy(backup_path,textbuf.buf);
-    str_append((char *)backup_path,(const char *)&str_2);
+    crt_strcat((char *)backup_path,(const char *)&str_2);
     text_append((const char *)&str_empty_100);
     text_append((const char *)&grey_palette_block.save_file_ext_bare);
-    str_append((char *)backup_path,(const char *)&str_empty_101);
-    str_append((char *)backup_path,(const char *)&grey_palette_block.save_file_ext_bare);
+    crt_strcat((char *)backup_path,(const char *)&str_empty_101);
+    crt_strcat((char *)backup_path,(const char *)&grey_palette_block.save_file_ext_bare);
     if ((game.turn & 4U) == 0) {
       crt_remove(backup_path);
       crt_rename(textbuf.buf,backup_path);
@@ -1986,7 +1890,7 @@ i32 __cdecl game_run_active_unit(void)
       result = unit_execute_orders(unit2);
       if (result == 0) {
         waited = 1;
-        win_pump_one_message();
+        win_dispatch_one_message();
       }
     }
     else {
@@ -2016,7 +1920,7 @@ void __cdecl game_wait_for_player_input(void)
   while ((((blink.unit_active != '\0' && (player_turn_active != '\0')) && (turn_loop.active != '\0')) &&
          ((moving_units_mode == 0 && (game.num_units == start_unit_count))))) {
     snd_sync_music_option();
-    win_pump_one_message();
+    win_dispatch_one_message();
     if (2 < game.multiplayer) {
       net.process_messages(1,0);
     }
@@ -2136,7 +2040,7 @@ void __cdecl game_player_move_loop(void)
          cities[city].owner != (*(i8 *)&human_civ))) {
         city_window_close();
       }
-      input_flush_events();
+      win_drain_input_msgs();
       player_turn_active = 0;
       if (game.multiplayer != '\0') {
         for (unit2 = 0; unit2 < game.num_units; unit2++) {
@@ -2331,7 +2235,7 @@ static void play_loop_casualty_popup(Dialog *dialog2)
       }
       dialog2->add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
       dialog2->set_image_zoom(0);
-      input_flush_events();
+      win_drain_input_msgs();
       snd_play_effect(SND_NEWONDER,0,0,0);
       dialog2->show_modal(0);
       if (dialog2->result_extra != 0) {
@@ -2538,7 +2442,7 @@ void __cdecl game_play_loop(void)
           if (((*(byte *)&turn_loop.resume_civ) != 0) && (turn_resume_new_game != 0)) {
             ((MapView *)((i8 *)&map_views_block.map_views))->update_title();
             map_redraw_all_views((*(i8 *)&human_civ),1);
-            wnd_flush_paint();
+            win_dispatch_all_paints();
           }
           play_loop_casualty_popup(&dialog2);
           civ_process_turn(civ);
@@ -2744,7 +2648,7 @@ i32 __cdecl game_mp_client_turn_loop(void)
           dialog2.load_text_noflags((const char *)&str_game_7,(const char *)&str_ourturntomove);
           dialog2.add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
           dialog2.set_image_zoom(0);
-          input_flush_events();
+          win_drain_input_msgs();
           snd_play_effect(SND_NEWONDER,0,0,0);
           dialog2.show_modal(0);
         }
@@ -2760,7 +2664,7 @@ i32 __cdecl game_mp_client_turn_loop(void)
           }
           dialog2.add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
           dialog2.set_image_zoom(0);
-          input_flush_events();
+          win_drain_input_msgs();
           snd_play_effect(SND_NEWONDER,0,0,0);
           dialog2.show_modal(0);
           if (dialog2.result_extra != 0) {
@@ -2808,7 +2712,7 @@ i32 __cdecl game_mp_client_turn_loop(void)
     }
     mp_turn_timer_stop(1);
     status_redraw(1);
-    ui_pump_messages();
+    win_dispatch_all_messages();
     if (game_over_reason != 0) {
       turn_loop.active = '\0';
     }
@@ -2899,7 +2803,7 @@ static void mp_host_ai_turn(uptr civ)
   if (((*(byte *)&turn_loop.resume_civ) == 0) || (turn_resume_new_game != 0)) {
     if (((*(byte *)&turn_loop.resume_civ) != 0) && (turn_resume_new_game != 0)) {
       ((MapView *)((i8 *)&map_views_block.map_views))->update_title();
-      wnd_flush_paint();
+      win_dispatch_all_paints();
     }
     civ_process_turn(civ);
   }
@@ -2964,7 +2868,7 @@ static int mp_host_own_turn(uptr civ,Dialog *dialog2,i32 force_process)
       }
       dialog2->add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
       dialog2->set_image_zoom(0);
-      input_flush_events();
+      win_drain_input_msgs();
       snd_play_effect(SND_NEWONDER,0,0,0);
       dialog2->show_modal(0);
       if (dialog2->result_extra != 0) {
@@ -2975,7 +2879,7 @@ static int mp_host_own_turn(uptr civ,Dialog *dialog2,i32 force_process)
       dialog2->load_text_noflags((const char *)&str_game_7,(const char *)&str_ourturntomove_2);
       dialog2->add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
       dialog2->set_image_zoom(0);
-      input_flush_events();
+      win_drain_input_msgs();
       snd_play_effect(SND_NEWONDER,0,0,0);
       dialog2->show_modal(0);
     }
@@ -2988,7 +2892,7 @@ static int mp_host_own_turn(uptr civ,Dialog *dialog2,i32 force_process)
       if (((*(byte *)&turn_loop.resume_civ) != 0) && (turn_resume_new_game != 0)) {
         ((MapView *)((i8 *)&map_views_block.map_views))->update_title();
         map_redraw_all_views(human_civ[0],1);
-        wnd_flush_paint();
+        win_dispatch_all_paints();
       }
       civ_process_turn(civ);
     }
@@ -3005,7 +2909,7 @@ static int mp_host_own_turn(uptr civ,Dialog *dialog2,i32 force_process)
       if (((*(byte *)&turn_loop.resume_civ) != 0) && (turn_resume_new_game != 0)) {
         ((MapView *)((i8 *)&map_views_block.map_views))->update_title();
         map_redraw_all_views(human_civ[0],1);
-        wnd_flush_paint();
+        win_dispatch_all_paints();
       }
       civ_process_turn(civ);
     }
@@ -3167,7 +3071,7 @@ void __cdecl game_mp_host_turn_loop(i32 force_process)
         turn_resume_new_game = 0;
         (*((char *)&force_process + 0)) = '\0';
         game.transient_flags = game.transient_flags & ~TRANSIENT_END_OF_TURN;
-        ui_pump_messages();
+        win_dispatch_all_messages();
         if (turn_loop.active == '\0') break;
         if ((turn_loop.active != '\0') && (game_over_reason != 0)) {
           turn_loop.active = '\0';
@@ -3687,47 +3591,6 @@ void __cdecl game_init_new(void)
   return;
 }
 
-/* 004c4280 auto */
-void __cdecl game_main_entry(void)
-
-{
-  game_main();
-  return;
-}
-
-/* 004e0140 auto */
-void __cdecl main_menu_global_init(void)
-
-{
-  main_menu_static_init();
-  main_menu_reg_atexit();
-  return;
-}
-
-/* 004e015a auto */
-void __cdecl main_menu_static_init(void)
-
-{
-  ((GameMenu *)((i8 *)&main_menu_block.main_menu))->construct(0x1000);
-  return;
-}
-
-/* 004e0179 auto */
-void __cdecl main_menu_reg_atexit(void)
-
-{
-  _atexit(main_menu_static_dtor);
-  return;
-}
-
-/* 004e0196 auto */
-void __cdecl main_menu_static_dtor(void)
-
-{
-  ((GameMenu *)((i8 *)&main_menu_block.main_menu))->destruct();
-  return;
-}
-
 /* (port) A game is being played: it has units or cities.  The intro, the
    main menu and a new game's set-up have none (the main loop clears both
    before its menu). */
@@ -3841,38 +3704,6 @@ void __cdecl game_quit_or_retire(int retire)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl game_palette_global_init(void)
-
-{
-  game_palette_static_init();
-  game_palette_reg_atexit();
-  return;
-}
-
-/* 004fa1da auto */
-void __cdecl game_palette_static_init(void)
-
-{
-  ((GamePalette *)((i8 *)&game_palette_block.game_palette))->init();
-  return;
-}
-
-/* 004fa1f4 auto */
-void __cdecl game_palette_reg_atexit(void)
-
-{
-  _atexit(game_palette_atexit_dtor);
-  return;
-}
-
-/* 004fa211 auto */
-void __cdecl game_palette_atexit_dtor(void)
-
-{
-  ((GamePalette *)((i8 *)&game_palette_block.game_palette))->destroy();
-  return;
-}
-
 /* 0056b810: written by hand in src/game/regargs.cpp */
 
 /* 005899f0 auto */
@@ -3883,38 +3714,6 @@ void __cdecl game_palette_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl main_frame_bg_surface_global_init(void)
-
-{
-  main_frame_bg_surface_init();
-  main_frame_bg_surface_atexit();
-  return;
-}
-
-/* 00589a0a auto */
-void __cdecl main_frame_bg_surface_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&main_frame_bg_surface_block.main_frame_bg_surface));
-  return;
-}
-
-/* 00589a24 auto */
-void __cdecl main_frame_bg_surface_atexit(void)
-
-{
-  _atexit(main_frame_bg_surface_static_dtor);
-  return;
-}
-
-/* 00589a41 auto */
-void __cdecl main_frame_bg_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&main_frame_bg_surface_block.main_frame_bg_surface));
-  return;
-}
 
 /* 00589a5b auto */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
@@ -3958,7 +3757,7 @@ uint __cdecl main_frame_create(void)
     main_frame_wnd_block.main_frame_wnd.wnd_handlers.set_keydown_handler(map_window_key);
     main_frame_wnd_block.main_frame_wnd.wnd_handlers.set_char_handler((WndKeyFn)map_window_ascii);
     main_frame_wnd_block.main_frame_wnd.set_bg_color(0x9e);
-    wnd_flush_paint();
+    win_dispatch_all_paints();
     main_frame_created = 1;
   }
   return (uint)(cd_ok != 0);
@@ -4105,7 +3904,7 @@ void __cdecl timer_busy_wait_ticks(int ticks)
   while( true ) {
     now_ticks = timer_ticks_60hz();
     if (start_ticks + ticks <= now_ticks) break;
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
   }
   return;
 }

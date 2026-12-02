@@ -52,8 +52,8 @@ CityViewWindow::CityViewWindow()
   title_font.init_empty();
   gfx_get_screen_rect((RECT *)&tax_rate_icon_sprites_block.cityview_screen_rect);
   cityview.scroll_x = (0x500 - tax_rate_icon_sprites_block.screen_rect_right) / 2;
-  mem_copy_src_dst(&cityview_slot_x_table_block.cityview_slot_tables_init,(improvement_slot_tables),0x174);
-  mem_copy_src_dst(&str_empty,(wonder_slot_tables),0x120);
+  crt_memmove((improvement_slot_tables),&cityview_slot_x_table_block.cityview_slot_tables_init,0x174);
+  crt_memmove((wonder_slot_tables),&str_empty,0x120);
   cityview.wnd = this;
   for (i = 0; i < 0x3c; i++) {
     slot = (u8 *)&slot_sprite_ptrs[i];
@@ -124,7 +124,7 @@ i32 CityViewWindow::load(uptr city)
   ON_SCOPE_EXIT(surface_dtor(&art_surface));
   city_id = city;
   str_clear((char *)path);
-  str_append((char *)path,(const char *)&str_cv_dll);
+  crt_strcat((char *)path,(const char *)&str_cv_dll);
   ok = file_resolve_path((const char *)path);
   if (ok == 0) {
     result = 0;
@@ -230,10 +230,10 @@ void CityViewWindow::run_modal()
 
 {
   handle_show_raise();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   set_palette(&cityview_palette);
   surface_wnd.SurfaceWindow::show();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   surface_wnd.window.set_capture();
   if (2 < game.multiplayer) {
     surface_wnd.window.set_modal_idle_callback(net_modal_idle_poll);
@@ -242,10 +242,10 @@ void CityViewWindow::run_modal()
   surface_wnd.window.set_modal_idle_callback(0);
   surface_wnd.window.release_capture();
   surface_wnd.window.hide();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   set_palette((GamePalette *)&game_palette_block.game_palette);
   hide();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -692,7 +692,7 @@ void CityViewWindow::redraw_scrolled()
             );
   draw_title();
   surface_wnd.repaint();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -940,7 +940,7 @@ void WonderMovieWindow::create(int wonder)
   ON_SCOPE_EXIT(surface_dtor(&art_surface));
   compacted = GlobalCompact(0x100000);
   str_clear((char *)path);
-  str_append((char *)path,(const char *)&str_civ2_wonder_dll);
+  crt_strcat((char *)path,(const char *)&str_civ2_wonder_dll);
   ok = file_resolve_path((const char *)path);
   if (ok == 0) {
     frame_surface.DibSurface::create(0x40,0x20);
@@ -980,7 +980,7 @@ void WonderMovieWindow::create(int wonder)
   draw_caption();
   repaint();
   ((WndBase *)&window)->center();
-  window.wnd_handlers.set_lbuttonup_handler((WndMouseFn)wonder_movie_on_lbuttonup);
+  window.wnd_handlers.set_lbuttonup_handler((WndMouseFn)wonder_movie_close);
   return;
 }
 
@@ -1001,12 +1001,12 @@ void WonderMovieWindow::play()
   resize();
   if (((game.game_flags & GAME_SAVED_AS_SCENARIO) == 0) && ((game.game_flags & GAME_SCENARIO) == 0)) {
     str_clear((char *)path);
-    str_append((char *)path,(const char *)&str_civ2_video_wonder);
+    crt_strcat((char *)path,(const char *)&str_civ2_video_wonder);
     if (wonder_index < 10) {
       str_append_int(path,0);
     }
     str_append_int(path,wonder_index);
-    str_concat(path,str_avi_2);
+    crt_strcat(path,str_avi_2);
     found = file_resolve_path((const char *)path);
     /* (port) OpenCiv2's own movie of the wonder (data/native/wonders;
        src/platform/hd.c: hd_wonder_find): with HD graphics in place of the
@@ -1017,6 +1017,14 @@ void WonderMovieWindow::play()
       char own[1400];
       int own_w, own_h;
       if (hd_wonder_find(wonder_index, found, &own_w, &own_h, own, sizeof own)) {
+        /* (its caption, drawn over it: the wonder's name and effect in
+           the game's language; video.c: hd_wonder_caption) */
+        char key[24];
+        const char *effect;
+        snprintf(key, sizeof key, "wonder.effect.%02d", wonder_index);
+        effect = extras_text(key);
+        hd_wonder_caption(label_string(improvements[wonder_index + IMP_FIRST_WONDER].name),
+                          effect != key && strcmp(effect, key) ? effect : "");
         found = 1;
         wonder_movie_w = own_w;
         wonder_movie_h = own_h;
@@ -1026,14 +1034,14 @@ void WonderMovieWindow::play()
       }
     }
     if (found != 0) {
-      window.wnd_handlers.set_lbuttonup_handler((WndMouseFn)wonder_movie_on_lbuttonup);
+      window.wnd_handlers.set_lbuttonup_handler((WndMouseFn)wonder_movie_close);
       window.wnd_handlers.set_keydown_handler(wonder_movie_on_key);
       player.create_child((const char*)&str_empty_116,0x200,border_width,caption_height,
                  this);
       open_result = ((AviPlayer *)&player_head)->open((const char *)path);
       if (open_result == 0) {
-        ((AviPlayer *)&player_head)->set_end_callback(wonder_movie_on_video_end);
-        ((WndHandlers *)&player_field_58)->set_lbuttonup_handler((WndMouseFn)wonder_movie_on_lbuttonup);
+        ((AviPlayer *)&player_head)->set_end_callback(wonder_movie_close);
+        ((WndHandlers *)&player_field_58)->set_lbuttonup_handler((WndMouseFn)wonder_movie_close);
         ((DibSurface *)&player_head)->avi_player_set_palette(((GamePalette *)palette_bytes))
         ;
         ((WndBase *)&player_field_48)->set_palette(((GamePalette *)palette_bytes));
@@ -1041,7 +1049,7 @@ void WonderMovieWindow::play()
         main_frame_wnd_block.main_frame_wnd.set_palette(((GamePalette *)palette_bytes));
         this->SurfaceWindow::show();
         ((SurfaceWindow *)&player_head)->SurfaceWindow::show();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         ((AviPlayer *)&player_head)->play();
         if (2 < game.multiplayer) {
           ((ModalMenuWindow *)&window)->set_modal_idle_callback(net_modal_idle_poll);
@@ -1050,10 +1058,10 @@ void WonderMovieWindow::play()
         ((ModalMenuWindow *)&window)->set_modal_idle_callback(0);
         snd_wave_stop_all();
         ((WndBase *)&player_field_48)->hide();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         main_frame_wnd_block.main_frame_wnd.set_palette((GamePalette *)&game_palette_block.game_palette);
         ((WndBase *)&window)->hide();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         screen_fade_in();
       }
       else if (open_result == -0x7ffbfeac) {
@@ -1089,20 +1097,12 @@ void WonderMovieWindow::resize()
   fill_rect((RECT *)rect,color);
   repaint();
   ((WndBase *)&window)->center();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
 /* 004bc193 auto */
-void __cdecl wonder_movie_on_video_end(void)
-
-{
-  font_size16_bold_block.wonder_movie_wnd->window.end_modal_loop();
-  return;
-}
-
-/* 004bc1b1 auto */
-void __cdecl wonder_movie_on_lbuttonup(void)
+void __cdecl wonder_movie_close(void)
 
 {
   font_size16_bold_block.wonder_movie_wnd->window.end_modal_loop();

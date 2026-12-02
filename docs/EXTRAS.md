@@ -63,6 +63,12 @@ game starts.
 
 The Open and Save dialogs can list files newest first (the Sort button), and they open in the folder of the last file loaded or saved. Both are remembered in CIV.INI under `[OpenCiv2]` as `FileSort=` and `FileFolder=`.
 
+Start on Premade World's dialog opens in OpenCiv2's premade worlds instead (`data/native/maps`, below), or in the folder of the last map loaded (`MapFolder=`); its folder list leads to the game's own maps.
+
+### Premade worlds
+
+Ten of Freeciv's hand-made maps come as premade worlds: the Earth at three sizes (`EARTHSM.MP`, `EARTHMD.MP`, `EARTHLG.MP`), Europe, the British Isles, France, the Iberian Peninsula, Italy, Japan and North America. `make own-assets` fetches them from Freeciv's repository at the commit pinned in `data/freeciv-maps.json` (each file's SHA-256 and size checked) and converts them (`tools/freeciv_maps.py`) into `data/native/maps`, which every package and the browser version carry. The conversion keeps each world's shape: Freeciv's squares are resampled into the game's diamonds (at most 10,000, the original's limit), each taking the terrain most of it covers. Rivers stay where they ran, and lakes, which the game lacks, become rivers on land. A world that wraps is turned so that its edge falls in open sea. Freeciv's start positions go to the tribes whose peoples they name (the English's to the English, the Celtic one to the Celts), the rest to the tribes left over, and as for any premade map the game asks whether to use them. The resources come from the map's seed, which the game also offers to keep. The maps are Freeciv's authors' (listed in `data/native/maps/README.txt`) and, like Freeciv, under the GNU GPL, version 2 or later (`COPYING` beside them).
+
 As in the original game, where Windows' own dialog does it, the proposed file name is selected when the dialog opens, so that typing replaces it. `FilePreselect=0` in the same section leaves the name unselected, with the cursor at its start, for those who prefer that. It is read in every mode, Classic included, as `FileSort=` and `FileFolder=` are; when it isn't set, the name is selected.
 
 ## Network games

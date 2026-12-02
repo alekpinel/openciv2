@@ -11,10 +11,9 @@ def load_names():
     try:
         import os
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/data/gamedata.cpp'), encoding='latin1').read()
-        m = re.search(r'char str_nm_datagram\[\d+\] = "(.*?)";', src)
-        raw = m.group(1).encode().decode('unicode_escape').encode('latin1')
-        for i in range(len(raw) // 32 + 1):
-            NAMES[i] = raw[i*32:i*32+32].split(b'\0')[0].decode()
+        m = re.search(r'char str_nm_datagram\[\d+\]\[32\] = \{(.*?)\};', src, re.S)
+        for i, name in enumerate(re.findall(r'"(.*?)"', m.group(1))):
+            NAMES[i] = name
     except Exception:
         pass
 

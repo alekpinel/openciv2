@@ -36,10 +36,10 @@ extern RODATA i8 append_lparen_str[4];
 extern RODATA i8 append_rparen_str[12];
 extern RODATA i8 append_plus_str[28];
 extern RODATA i8 int_2d_fmt[4];
-extern RODATA i8 advance_abbrev_no_strs[12];
-extern RODATA i8 advance_abbrev_nil_strs[12];
+extern RODATA CommaWord advance_abbrev_no_strs;
+extern RODATA CommaWord advance_abbrev_nil_strs;
 extern RODATA i8 advance_abbrev_comma_str[4];
-extern RODATA i8 advance_abbrev_err_strs[12];
+extern RODATA CommaWord advance_abbrev_err_strs;
 /* The index of a text file's @sections. */
 #pragma pack(push, 1)
 typedef struct TextSectionIndex {

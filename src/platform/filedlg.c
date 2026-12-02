@@ -11,9 +11,14 @@
  * dialog does.  As Windows' dialog in the original game, it opens with the
  * proposed file name selected, so typing replaces it; FilePreselect=0 leaves
  * it unselected (read in every mode, as the other two).
+ *
+ * Start on Premade World's dialog (*.mp) opens instead in OpenCiv2's maps
+ * (the data's maps: Freeciv's, converted by tools/freeciv_maps.py), or in the
+ * folder of the last map loaded (MapFolder=).
  */
 #include "plat.h"
 #include <time.h>
+#include <unistd.h>
 
 #define ID_LIST 10
 #define ID_NAME 11
@@ -119,6 +124,12 @@ static void setting_set(const char *key, const char *value)
 {
     if (!plat_replay)
         WritePrivateProfileStringA("OpenCiv2", key, value, "CIV.INI");
+}
+
+/* Start on Premade World's dialog: its pattern is the game's "*.mp". */
+static int map_dialog(void)
+{
+    return !strcasecmp(fd.pattern, "*.mp");
 }
 
 /* Whether the proposed file name is selected when the dialog opens, so that
@@ -262,7 +273,7 @@ static void accept(void)
         snprintf(folder, sizeof folder, "%s", path);
         if ((s = strrchr(folder, '\\')) != NULL) {
             s[s == strchr(folder, '\\') ? 1 : 0] = 0;     /* "C:\" keeps its backslash */
-            setting_set("FileFolder", folder);
+            setting_set(map_dialog() ? "MapFolder" : "FileFolder", folder);
         }
     }
     if (!(ofn->Flags & OFN_NOCHANGEDIR))
@@ -343,21 +354,6 @@ WINBOOL plat_file_dialog(OPENFILENAMEA *ofn, int save)
     fd.ofn = ofn;
     fd.save = save;
     /* the starting folder (the last one used, if it is still there) and the filter */
-    if (ofn->lpstrInitialDir && *ofn->lpstrInitialDir)
-        snprintf(fd.dir, sizeof fd.dir, "%s", ofn->lpstrInitialDir);
-    else {
-        char last[MAX_PATH];
-        setting_get("FileFolder", last, sizeof last);
-        if (last[0] && kind_of(last) == 1)
-            snprintf(fd.dir, sizeof fd.dir, "%s", last);
-        else
-            plat_getcwd(fd.dir, sizeof fd.dir);
-    }
-    {
-        char sort[16];
-        setting_get("FileSort", sort, sizeof sort);
-        fd.by_date = !strcasecmp(sort, "Date");
-    }
     if (ofn->lpstrFilter) {
         const char *f = ofn->lpstrFilter;
         DWORD k = ofn->nFilterIndex ? ofn->nFilterIndex : 1;
@@ -367,6 +363,24 @@ WINBOOL plat_file_dialog(OPENFILENAMEA *ofn, int save)
         }
         if (*f)
             snprintf(fd.pattern, sizeof fd.pattern, "%s", f + strlen(f) + 1);
+    }
+    if (ofn->lpstrInitialDir && *ofn->lpstrInitialDir)
+        snprintf(fd.dir, sizeof fd.dir, "%s", ofn->lpstrInitialDir);
+    else {
+        char last[MAX_PATH], maps[1100];
+        setting_get(map_dialog() ? "MapFolder" : "FileFolder", last, sizeof last);
+        snprintf(maps, sizeof maps, "%s/maps", plat_data_dir);
+        if (last[0] && kind_of(last) == 1)
+            snprintf(fd.dir, sizeof fd.dir, "%s", last);
+        else if (map_dialog() && access(maps, R_OK) == 0)
+            plat_win_path(maps, fd.dir, sizeof fd.dir);
+        else
+            plat_getcwd(fd.dir, sizeof fd.dir);
+    }
+    {
+        char sort[16];
+        setting_get("FileSort", sort, sizeof sort);
+        fd.by_date = !strcasecmp(sort, "Date");
     }
     fd.dlg = CreateWindowExA(WS_EX_DLGMODALFRAME, "Civ2FileDialog", title, WS_POPUP | WS_CAPTION | WS_SYSMENU,
                              (screen_w - w) / 2, (screen_h - h) / 2, w, h, owner, NULL, NULL, NULL);

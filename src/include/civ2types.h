@@ -1019,6 +1019,20 @@ typedef struct ThroneRect {
 #ifdef __cplusplus
 static_assert(sizeof(ThroneRect) == 0x10, "");
 #endif
+/* A word written with a comma after it, in an 8-byte slot, and without one,
+ * in the 4 bytes after (the rules' text: "no, " and "no ", ...).
+ * comma_word() picks one as the original did, without a branch. */
+typedef struct CommaWord {
+    char with_comma[8];
+    char plain[4];
+} CommaWord;
+#ifdef __cplusplus
+static_assert(sizeof(CommaWord) == 12 && __builtin_offsetof(CommaWord, plain) == 8, "");
+static inline __attribute__((always_inline)) const char *comma_word(const CommaWord &word, int with_comma)
+{
+    return with_comma != 0 ? word.with_comma : word.plain;
+}
+#endif
 /* Where a picture is drawn: x, y, width, height (the city view's
  * improvements and wonders, the spaceship's launch pictures). */
 typedef struct PicPlace {

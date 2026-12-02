@@ -111,6 +111,7 @@ def windows_resources(cc, obj):
     OpenCiv2's English of the game's texts (text/*.TXT), the HD graphics' art (hd/*: tools/build_hd_pack.py),
     its own HD pictures (hd-extra/*), sound effects (sound/*), music, heralds, wonder movies and
     historical leaders' portraits (music/*, heralds/*, wonders/*, portraits/*: tools/build_own_assets.py),
+    Freeciv's maps (maps/*: tools/freeciv_maps.py),
     each 8 bytes of size and the file deflated."""
     import zlib
     res = os.path.join(obj, 'res')
@@ -131,7 +132,8 @@ def windows_resources(cc, obj):
         sorted(glob.glob(os.path.join(native, 'hd', '*'))) + \
         sorted(glob.glob(os.path.join(native, 'hd-extra', '*'))) + sorted(glob.glob(os.path.join(native, 'sound', '*'))) + \
         sorted(glob.glob(os.path.join(native, 'music', '*'))) + sorted(glob.glob(os.path.join(native, 'heralds', '*'))) + \
-        sorted(glob.glob(os.path.join(native, 'wonders', '*'))) + sorted(glob.glob(os.path.join(native, 'portraits', '*')))
+        sorted(glob.glob(os.path.join(native, 'wonders', '*'))) + sorted(glob.glob(os.path.join(native, 'portraits', '*'))) + \
+        sorted(glob.glob(os.path.join(native, 'maps', '*')))
     index, lines = [], []
     for i, src in enumerate(others):
         rel = os.path.relpath(src, native).replace(os.sep, '/')

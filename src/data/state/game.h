@@ -186,14 +186,14 @@ extern i8 setup_input_blank_default[4];  /* only setup_tribe_city_style uses it 
 extern iptr events_editor_backup;
 extern RODATA i8 events_text_line_newline_str[4];
 extern RODATA i8 events_moveunit_rect_sep_str[4];
-extern RODATA i8 events_veteran_yes_no_strs[8];
+extern RODATA char events_veteran_yes_no_strs[2][4];
 extern RODATA i8 events_wave_file_fmt[4];
 extern RODATA i8 events_cd_track_fmt[4];
 extern RODATA i8 events_terrain_rect_sep_str[4];
 extern RODATA i8 events_terrain_rect_end_str[4];
 extern RODATA i8 events_list_end_str[4];
 extern RODATA i8 events_editor_text_caption[8];
-extern RODATA i8 events_editor_yes_no_strs[8];
+extern RODATA char events_editor_yes_no_strs[2][4];
 extern i8 events_city_default_str;  /* only events_editor_edit_trigger uses it */
 extern u8 events_city_default_str_rest[3];
 extern i8 events_homecity_default_str[4];  /* only edit_action_create_unit uses it */

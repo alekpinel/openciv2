@@ -166,7 +166,7 @@ void PediaWindow::update_controls()
     text_back_button.show_and_redraw();
     text_close_button.show_and_redraw();
   }
-  ui_pump_messages();
+  win_dispatch_all_messages();
   return;
 }
 
@@ -675,30 +675,7 @@ void Hyperlink::set_dblclick_callback(CtrlNotifyFn callback)
 void PediaWindow::init_terrain_list(RECT *rect)
 
 {
-  int i;
-  
-  if (((int)resize_border < 0) || (pedia_terrain_count <= (int)resize_border)) {
-    resize_border = 0;
-  }
-  list_count = pedia_terrain_count;
-  list_selected_index = resize_border;
-  list_top_index = resize_border;
-  while (pedia_wnd.list_top % 9 != 0) {
-    list_top_index = list_top_index - 1;
-  }
-  for (i = 0; i < pedia_terrain_count; i++) {
-    list_items[i] =
-         pedia_terrain_ids[i];
-  }
-  list_scrollbar.set_range(0,list_count / 9);
-  list_scrollbar.set_pos(list_top_index / 9);
-  if (list_count < 1) {
-    list_top_index = -1;
-  }
-  update_controls();
-  pedia_wnd.window.window.set_focus();
-  pedia_wnd.window.window.activate();
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->redraw();
+  show_id_list((i32)pedia_terrain_count,pedia_terrain_ids);
   return;
 }
 
@@ -1294,20 +1271,30 @@ i32 __cdecl pedia_find_terrain_index(int terrain_id)
 void PediaWindow::init_concept_list(RECT *unused_arg)
 
 {
+  show_id_list((i32)pedia_concept_count,pedia_concept_ids);
+  return;
+}
+
+/* (port) What the seven lists (concepts, governments, wonders, advances,
+   improvements, terrain, units) did alike: COUNT entries of IDS listed, the
+   selection kept where it is in range. */
+void PediaWindow::show_id_list(i32 count,const i32 *ids)
+
+{
   int i;
   
-  if (((int)resize_border < 0) || ((int)((uptr)pedia_concept_count) <= (int)resize_border)) {
+  if (((int)resize_border < 0) || (count <= (int)resize_border)) {
     resize_border = 0;
   }
-  list_count = ((uptr)pedia_concept_count);
+  list_count = count;
   list_selected_index = resize_border;
   list_top_index = resize_border;
   while (pedia_wnd.list_top % 9 != 0) {
     list_top_index = list_top_index - 1;
   }
-  for (i = 0; i < (int)((uptr)pedia_concept_count); i++) {
+  for (i = 0; i < count; i++) {
     list_items[i] =
-         pedia_concept_ids[i];
+         ids[i];
   }
   list_scrollbar.set_range(0,list_count / 9);
   list_scrollbar.set_pos(list_top_index / 9);
@@ -1329,38 +1316,6 @@ void PediaWindow::init_concept_list(RECT *unused_arg)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl pedia_window_global_init(void)
-
-{
-  pedia_window_static_init();
-  pedia_window_reg_atexit();
-  return;
-}
-
-/* 004f3f9a auto */
-void __cdecl pedia_window_static_init(void)
-
-{
-  new (&pedia_wnd.window, GameNewAt()) PediaWindow;
-  return;
-}
-
-/* 004f3fb4 auto */
-void __cdecl pedia_window_reg_atexit(void)
-
-{
-  _atexit(pedia_window_static_dtor);
-  return;
-}
-
-/* 004f3fd1 auto */
-void __cdecl pedia_window_static_dtor(void)
-
-{
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->~PediaWindow();
-  return;
-}
 
 /* 004f3feb auto */
 PediaWindow::PediaWindow()
@@ -1532,7 +1487,7 @@ void PediaWindow::clear_links()
     }
     link_list_head = next_link;
   }
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -3475,14 +3430,6 @@ void __cdecl pedia_modal_idle(void)
   return;
 }
 
-/* 004f8d51 auto */
-void __cdecl pedia_end_modal(void)
-
-{
-  pedia_wnd.window.window.end_modal_loop();
-  return;
-}
-
 /* 004fa0f0 auto */
 /* Library Function - Multiple Matches With Different Base Names
     public: void * __thiscall CControlBarInfo::`scalar deleting destructor'(unsigned int)
@@ -3524,63 +3471,7 @@ void PediaLink::destruct()
 void PediaWindow::init_government_list(RECT *unused_arg)
 
 {
-  int i;
-  
-  if (((int)resize_border < 0) || ((int)((u32)pedia_government_count) <= (int)resize_border)) {
-    resize_border = 0;
-  }
-  list_count = ((u32)pedia_government_count);
-  list_selected_index = resize_border;
-  list_top_index = resize_border;
-  while (pedia_wnd.list_top % 9 != 0) {
-    list_top_index = list_top_index - 1;
-  }
-  for (i = 0; i < (int)((u32)pedia_government_count); i++) {
-    list_items[i] =
-         pedia_government_ids[i];
-  }
-  list_scrollbar.set_range(0,list_count / 9);
-  list_scrollbar.set_pos(list_top_index / 9);
-  if (list_count < 1) {
-    list_top_index = -1;
-  }
-  update_controls();
-  pedia_wnd.window.window.set_focus();
-  pedia_wnd.window.window.activate();
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->redraw();
-  return;
-}
-
-/* 005190d0 auto */
-void __cdecl notice_dlg_global_init(void)
-
-{
-  notice_dlg_static_init();
-  notice_dlg_reg_atexit();
-  return;
-}
-
-/* 005190ea auto */
-void __cdecl notice_dlg_static_init(void)
-
-{
-  new (&game_section_dialog_block.game_section_dialog, GameNewAt()) Dialog(0x4000);
-  return;
-}
-
-/* 00519109 auto */
-void __cdecl notice_dlg_reg_atexit(void)
-
-{
-  _atexit(notice_dlg_static_dtor);
-  return;
-}
-
-/* 00519126 auto */
-void __cdecl notice_dlg_static_dtor(void)
-
-{
-  ((Dialog *)((i8 *)&game_section_dialog_block.game_section_dialog))->~Dialog();
+  show_id_list((i32)pedia_government_count,pedia_government_ids);
   return;
 }
 
@@ -3588,30 +3479,7 @@ void __cdecl notice_dlg_static_dtor(void)
 void PediaWindow::init_wonder_list(RECT *unused_arg)
 
 {
-  int i;
-  
-  if (((int)resize_border < 0) || ((int)((u32)pedia_wonder_count) <= (int)resize_border)) {
-    resize_border = 0;
-  }
-  list_count = ((u32)pedia_wonder_count);
-  list_selected_index = resize_border;
-  list_top_index = resize_border;
-  while (pedia_wnd.list_top % 9 != 0) {
-    list_top_index = list_top_index - 1;
-  }
-  for (i = 0; i < (int)((u32)pedia_wonder_count); i++) {
-    list_items[i] =
-         pedia_wonder_ids[i];
-  }
-  list_scrollbar.set_range(0,list_count / 9);
-  list_scrollbar.set_pos(list_top_index / 9);
-  if (list_count < 1) {
-    list_top_index = -1;
-  }
-  update_controls();
-  pedia_wnd.window.window.set_focus();
-  pedia_wnd.window.window.activate();
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->redraw();
+  show_id_list((i32)pedia_wonder_count,pedia_wonder_ids);
   return;
 }
 
@@ -3780,30 +3648,7 @@ void PediaWindow::show_wonder_modal(int wonder_id)
 void PediaWindow::init_advance_list(RECT *unused_arg)
 
 {
-  int i;
-  
-  if (((int)resize_border < 0) || ((int)pedia_advance_count <= (int)resize_border)) {
-    resize_border = 0;
-  }
-  list_count = pedia_advance_count;
-  list_selected_index = resize_border;
-  list_top_index = resize_border;
-  while (pedia_wnd.list_top % 9 != 0) {
-    list_top_index = list_top_index - 1;
-  }
-  for (i = 0; i < (int)pedia_advance_count; i++) {
-    list_items[i] =
-         pedia_advance_ids[i];
-  }
-  list_scrollbar.set_range(0,list_count / 9);
-  list_scrollbar.set_pos(list_top_index / 9);
-  if (list_count < 1) {
-    list_top_index = -1;
-  }
-  update_controls();
-  pedia_wnd.window.window.set_focus();
-  pedia_wnd.window.window.activate();
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->redraw();
+  show_id_list((i32)pedia_advance_count,pedia_advance_ids);
   return;
 }
 
@@ -4592,66 +4437,11 @@ void PediaWindow::draw_tree_stub(i32 x,int y)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl shared_palette_global_init(void)
-
-{
-  shared_palette_static_init();
-  shared_palette_reg_atexit();
-  return;
-}
-
-/* 005680ba auto */
-void __cdecl shared_palette_static_init(void)
-
-{
-  ((GamePalette *)((i8 *)&art_palette))->init();
-  return;
-}
-
-/* 005680d4 auto */
-void __cdecl shared_palette_reg_atexit(void)
-
-{
-  _atexit(shared_palette_static_dtor);
-  return;
-}
-
-/* 005680f1 auto */
-void __cdecl shared_palette_static_dtor(void)
-
-{
-  ((GamePalette *)((i8 *)&art_palette))->destroy();
-  return;
-}
-
 /* 00599a20 auto */
 void PediaWindow::init_improvement_list(RECT *unused_arg)
 
 {
-  int i;
-  
-  if (((int)resize_border < 0) || ((int)pedia_improve_count <= (int)resize_border)) {
-    resize_border = 0;
-  }
-  list_count = pedia_improve_count;
-  list_selected_index = resize_border;
-  list_top_index = resize_border;
-  while (pedia_wnd.list_top % 9 != 0) {
-    list_top_index = list_top_index - 1;
-  }
-  for (i = 0; i < (int)pedia_improve_count; i++) {
-    list_items[i] =
-         pedia_improve_ids[i];
-  }
-  list_scrollbar.set_range(0,list_count / 9);
-  list_scrollbar.set_pos(list_top_index / 9);
-  if (list_count < 1) {
-    list_top_index = -1;
-  }
-  update_controls();
-  pedia_wnd.window.window.set_focus();
-  pedia_wnd.window.window.activate();
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->redraw();
+  show_id_list((i32)pedia_improve_count,pedia_improve_ids);
   return;
 }
 
@@ -4865,30 +4655,7 @@ void PediaWindow::show_improvement_modal(int improvement_id)
 void PediaWindow::show_unit_list(RECT *unused_arg)
 
 {
-  int i;
-  
-  if (((int)resize_border < 0) || (pedia_unit_count <= (int)resize_border)) {
-    resize_border = 0;
-  }
-  list_count = pedia_unit_count;
-  list_selected_index = resize_border;
-  list_top_index = resize_border;
-  while (pedia_wnd.list_top % 9 != 0) {
-    list_top_index = list_top_index - 1;
-  }
-  for (i = 0; i < pedia_unit_count; i++) {
-    list_items[i] =
-         pedia_unit_ids[i];
-  }
-  list_scrollbar.set_range(0,list_count / 9);
-  list_scrollbar.set_pos(list_top_index / 9);
-  if (list_count < 1) {
-    list_top_index = -1;
-  }
-  update_controls();
-  pedia_wnd.window.window.set_focus();
-  pedia_wnd.window.window.activate();
-  ((PediaWindow *)((i8 *)&pedia_wnd.window))->redraw();
+  show_id_list((i32)pedia_unit_count,pedia_unit_ids);
   return;
 }
 

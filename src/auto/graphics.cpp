@@ -27,14 +27,6 @@ void DibSurface::release()
   return;
 }
 
-/* 00408680 auto */
-void __cdecl rect_set(RECT *rect,int left,int top,int right,int bottom)
-
-{
-  SetRect(rect,left,top,right,bottom);
-  return;
-}
-
 /* 004086c0 auto */
 void __cdecl rect_set_xywh(RECT *rect,int x,int y,int width,int height)
 
@@ -255,14 +247,6 @@ GamePalette *GamePalette::scalar_destruct(uint flags)
   return this;
 }
 
-/* 0043c790 auto */
-void __cdecl rect_offset(RECT *rect,int dx,int dy)
-
-{
-  OffsetRect(rect,dx,dy);
-  return;
-}
-
 /* 0043c7c0 auto */
 void __cdecl gfx_draw_rect_frame(DibSurface *surface,RECT *rect,i32 color)
 
@@ -312,105 +296,6 @@ Sprite *Sprite::scalar_destruct(uint flags)
   return this;
 }
 
-/* 00447f40 auto */
-void __cdecl sprite_editor_tool_sprites_global_init(void)
-
-{
-  sprite_editor_tool_sprites_static_init();
-  sprite_editor_tool_sprites_reg_atexit();
-  return;
-}
-
-/* 00447f5a auto */
-void __cdecl sprite_editor_tool_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&caption_zoom_out_button_sprite_block.sprite_editor_tool_sprites[0],0x3c,0xf,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447f82 auto */
-void __cdecl sprite_editor_tool_sprites_reg_atexit(void)
-
-{
-  _atexit(sprite_editor_tool_sprites_static_dtor);
-  return;
-}
-
-/* 00447f9f auto */
-void __cdecl sprite_editor_tool_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&caption_zoom_out_button_sprite_block.sprite_editor_tool_sprites[0],0x3c,0xf,sprite_destroy);
-  return;
-}
-
-/* 004483f8 auto */
-void __cdecl small_citizen_sprites_global_init(void)
-
-{
-  small_citizen_sprites_static_init();
-  small_citizen_sprites_reg_atexit();
-  return;
-}
-
-/* 00448412 auto */
-void __cdecl small_citizen_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&government_sprites_block.small_citizen_sprites[0],0x3c,0xb,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044843a auto */
-void __cdecl small_citizen_sprites_reg_atexit(void)
-
-{
-  _atexit(small_citizen_sprites_static_dtor);
-  return;
-}
-
-/* 00448457 auto */
-void __cdecl small_citizen_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&government_sprites_block.small_citizen_sprites[0],0x3c,0xb,sprite_destroy);
-  return;
-}
-
-/* 0044857e auto */
-void __cdecl small_resource_icon_sprites_global_init(void)
-
-{
-  small_resource_icon_sprites_static_init();
-  small_resource_icon_sprites_reg_atexit();
-  return;
-}
-
-/* 00448598 auto */
-void __cdecl small_resource_icon_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&small_resource_icon_sprites_block.small_resource_icon_sprites[0],0x3c,3,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004485c0 auto */
-void __cdecl small_resource_icon_sprites_reg_atexit(void)
-
-{
-  _atexit(small_resource_icon_sprites_static_dtor);
-  return;
-}
-
-/* 004485dd auto */
-void __cdecl small_resource_icon_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&small_resource_icon_sprites_block.small_resource_icon_sprites[0],0x3c,3,sprite_destroy);
-  return;
-}
-
 /* 00448682 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -419,71 +304,6 @@ void __cdecl small_resource_icon_sprites_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl small_unhappy_icon_sprite_global_init(void)
-
-{
-  small_unhappy_icon_sprite_static_init();
-  small_unhappy_icon_sprite_reg_atexit();
-  return;
-}
-
-/* 0044869c auto */
-void __cdecl small_unhappy_icon_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&small_unhappy_icon_sprite));
-  return;
-}
-
-/* 004486b6 auto */
-void __cdecl small_unhappy_icon_sprite_reg_atexit(void)
-
-{
-  _atexit(small_unhappy_icon_sprite_static_dtor);
-  return;
-}
-
-/* 004486d3 auto */
-void __cdecl small_unhappy_icon_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&small_unhappy_icon_sprite));
-  return;
-}
-
-/* 0044885c auto */
-void __cdecl icon_misc_sprites_global_init(void)
-
-{
-  icon_misc_sprites_static_init();
-  icon_misc_sprites_reg_atexit();
-  return;
-}
-
-/* 00448876 auto */
-void __cdecl icon_misc_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&icon_misc_sprites_block.icon_misc_sprites[0],0x3c,6,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044889e auto */
-void __cdecl icon_misc_sprites_reg_atexit(void)
-
-{
-  _atexit(icon_misc_sprites_static_dtor);
-  return;
-}
-
-/* 004488bb auto */
-void __cdecl icon_misc_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&icon_misc_sprites_block.icon_misc_sprites[0],0x3c,6,sprite_destroy);
-  return;
-}
 
 /* 004488de auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -494,71 +314,6 @@ void __cdecl icon_misc_sprites_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl icons_unused_tall_sprite_global_init(void)
-
-{
-  icons_unused_tall_sprite_static_init();
-  icons_unused_tall_sprite_reg_atexit();
-  return;
-}
-
-/* 004488f8 auto */
-void __cdecl icons_unused_tall_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&icons_unused_tall_sprite));
-  return;
-}
-
-/* 00448912 auto */
-void __cdecl icons_unused_tall_sprite_reg_atexit(void)
-
-{
-  _atexit(icons_unused_tall_sprite_static_dtor);
-  return;
-}
-
-/* 0044892f auto */
-void __cdecl icons_unused_tall_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&icons_unused_tall_sprite));
-  return;
-}
-
-/* 00448b3a auto */
-void __cdecl icons_pair_sprites_global_init(void)
-
-{
-  icons_pair_sprites_static_init();
-  icons_pair_sprites_reg_atexit();
-  return;
-}
-
-/* 00448b54 auto */
-void __cdecl icons_pair_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(((i8 *)&icons_pair_sprites_block.icons_pair_sprites),0x3c,4,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448b7c auto */
-void __cdecl icons_pair_sprites_reg_atexit(void)
-
-{
-  _atexit(icons_pair_sprites_static_dtor);
-  return;
-}
-
-/* 00448b99 auto */
-void __cdecl icons_pair_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(((i8 *)&icons_pair_sprites_block.icons_pair_sprites),0x3c,4,sprite_destroy);
-  return;
-}
-
 /* 00448f27 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -567,38 +322,6 @@ void __cdecl icons_pair_sprites_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl gfx_sheet_surface_global_init(void)
-
-{
-  gfx_sheet_surface_static_init();
-  gfx_sheet_surface_reg_atexit();
-  return;
-}
-
-/* 00448f41 auto */
-void __cdecl gfx_sheet_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface));
-  return;
-}
-
-/* 00448f5b auto */
-void __cdecl gfx_sheet_surface_reg_atexit(void)
-
-{
-  _atexit(gfx_sheet_surface_static_dtor);
-  return;
-}
-
-/* 00448f78 auto */
-void __cdecl gfx_sheet_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface));
-  return;
-}
 
 /* 00449030 auto */
 void __cdecl gfx_load_terrain_sprites(void)
@@ -1347,38 +1070,6 @@ i32 Sprite::get_height()
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl grey_palette_global_init(void)
-
-{
-  grey_palette_static_init();
-  grey_palette_reg_atexit();
-  return;
-}
-
-/* 0046e9ea auto */
-void __cdecl grey_palette_static_init(void)
-
-{
-  ((GamePalette *)((i8 *)&grey_palette_block.grey_palette))->init();
-  return;
-}
-
-/* 0046ea04 auto */
-void __cdecl grey_palette_reg_atexit(void)
-
-{
-  _atexit(grey_palette_atexit_dtor);
-  return;
-}
-
-/* 0046ea21 auto */
-void __cdecl grey_palette_atexit_dtor(void)
-
-{
-  ((GamePalette *)((i8 *)&grey_palette_block.grey_palette))->destroy();
-  return;
-}
-
 /* 0046ea3b auto */
 void __cdecl gfx_build_grey_remap(void)
 
@@ -1515,7 +1206,7 @@ void __cdecl gfx_repaint_main_windows(void)
   ((SurfaceWindow *)((i8 *)&minimap_state.window))->repaint();
   ((SurfaceWindow *)((i8 *)&status_wnd.window))->repaint();
   ((SurfaceWindow *)((i8 *)&city_wnd.window))->repaint();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -2021,14 +1712,6 @@ void __cdecl gfx_reset_zoom_scale(void)
   return;
 }
 
-/* 0047df80 auto */
-void __cdecl rect_intersect_into(LPRECT dest,RECT *rect_a,RECT *rect_b)
-
-{
-  IntersectRect(dest,rect_a,rect_b);
-  return;
-}
-
 /* 0049621d auto */
 PortraitDialog::PortraitDialog()
 
@@ -2133,7 +1816,7 @@ void PortraitDialog::run()
   ((ModalMenuWindow *)&window)->run_modal_loop();
   ((ModalMenuWindow *)&window)->set_modal_idle_callback(0);
   ((WndBase *)&window)->hide();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   ((Control *)cancel_button_bytes)->hide();
   ((Control *)ok_button_bytes)->hide();
   civs[civ].leader_portrait = (u8)result;
@@ -2360,39 +2043,6 @@ i32 Sprite::width()
   return width;
 }
 
-/* 004b3ca0 auto */
-void __cdecl font_size16_bold_global_init(void)
-
-{
-  font_size16_bold_static_init();
-  font_size16_bold_reg_atexit();
-  return;
-}
-
-/* 004b3cba auto */
-void __cdecl font_size16_bold_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size16_bold_block.font_size16_bold))->init_styled(0,0x10,1);
-  return;
-}
-
-/* 004b3cda auto */
-void __cdecl font_size16_bold_reg_atexit(void)
-
-{
-  _atexit(font_size16_bold_static_dtor);
-  return;
-}
-
-/* 004b3cf7 auto */
-void __cdecl font_size16_bold_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size16_bold_block.font_size16_bold))->destroy();
-  return;
-}
-
 /* 004b3d11 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E41
@@ -2402,38 +2052,6 @@ void __cdecl font_size16_bold_static_dtor(void)
      6 names - too many to list
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl font_size20_global_init(void)
-
-{
-  font_size20_static_init();
-  font_size20_reg_atexit();
-  return;
-}
-
-/* 004b3d2b auto */
-void __cdecl font_size20_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size20))->init(0,0x14);
-  return;
-}
-
-/* 004b3d49 auto */
-void __cdecl font_size20_reg_atexit(void)
-
-{
-  _atexit(font_size20_static_dtor);
-  return;
-}
-
-/* 004b3d66 auto */
-void __cdecl font_size20_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size20))->destroy();
-  return;
-}
 
 /* 004b3d80 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -2445,38 +2063,6 @@ void __cdecl font_size20_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl font_size14_global_init(void)
-
-{
-  font_size14_static_init();
-  font_size14_reg_atexit();
-  return;
-}
-
-/* 004b3d9a auto */
-void __cdecl font_size14_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size14))->init(0,0xe);
-  return;
-}
-
-/* 004b3db8 auto */
-void __cdecl font_size14_reg_atexit(void)
-
-{
-  _atexit(font_size14_static_dtor);
-  return;
-}
-
-/* 004b3dd5 auto */
-void __cdecl font_size14_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size14))->destroy();
-  return;
-}
-
 /* 004b3def auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E41
@@ -2486,71 +2072,6 @@ void __cdecl font_size14_static_dtor(void)
      6 names - too many to list
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl font_size16_global_init(void)
-
-{
-  font_size16_static_init();
-  font_size16_reg_atexit();
-  return;
-}
-
-/* 004b3e09 auto */
-void __cdecl font_size16_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size16))->init(0,0x10);
-  return;
-}
-
-/* 004b3e27 auto */
-void __cdecl font_size16_reg_atexit(void)
-
-{
-  _atexit(font_size16_static_dtor);
-  return;
-}
-
-/* 004b3e44 auto */
-void __cdecl font_size16_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size16))->destroy();
-  return;
-}
-
-/* 004b3e5e auto */
-void __cdecl font_size24_bold_global_init(void)
-
-{
-  font_size24_bold_static_init();
-  font_size24_bold_reg_atexit();
-  return;
-}
-
-/* 004b3e78 auto */
-void __cdecl font_size24_bold_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size24_bold))->init_styled(0,0x18,1);
-  return;
-}
-
-/* 004b3e98 auto */
-void __cdecl font_size24_bold_reg_atexit(void)
-
-{
-  _atexit(font_size24_bold_static_dtor);
-  return;
-}
-
-/* 004b3eb5 auto */
-void __cdecl font_size24_bold_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size24_bold))->destroy();
-  return;
-}
 
 /* 004b3ecf auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -2562,38 +2083,6 @@ void __cdecl font_size24_bold_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl font_size30_global_init(void)
-
-{
-  font_size30_static_init();
-  font_size30_reg_atexit();
-  return;
-}
-
-/* 004b3ee9 auto */
-void __cdecl font_size30_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size30))->init(0,0x1e);
-  return;
-}
-
-/* 004b3f07 auto */
-void __cdecl font_size30_reg_atexit(void)
-
-{
-  _atexit(font_size30_static_dtor);
-  return;
-}
-
-/* 004b3f24 auto */
-void __cdecl font_size30_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size30))->destroy();
-  return;
-}
-
 /* 004b3f3e auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E41
@@ -2604,38 +2093,6 @@ void __cdecl font_size30_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl font_size21_global_init(void)
-
-{
-  font_size21_static_init();
-  font_size21_reg_atexit();
-  return;
-}
-
-/* 004b3f58 auto */
-void __cdecl font_size21_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size21))->init(0,0x15);
-  return;
-}
-
-/* 004b3f76 auto */
-void __cdecl font_size21_reg_atexit(void)
-
-{
-  _atexit(font_size21_static_dtor);
-  return;
-}
-
-/* 004b3f93 auto */
-void __cdecl font_size21_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size21))->destroy();
-  return;
-}
-
 /* 004b3fad auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E41
@@ -2645,38 +2102,6 @@ void __cdecl font_size21_static_dtor(void)
      6 names - too many to list
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl font_size24_global_init(void)
-
-{
-  font_size24_static_init();
-  font_size24_reg_atexit();
-  return;
-}
-
-/* 004b3fc7 auto */
-void __cdecl font_size24_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&font_size24))->init(0,0x18);
-  return;
-}
-
-/* 004b3fe5 auto */
-void __cdecl font_size24_reg_atexit(void)
-
-{
-  _atexit(font_size24_static_dtor);
-  return;
-}
-
-/* 004b4002 auto */
-void __cdecl font_size24_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&font_size24))->destroy();
-  return;
-}
 
 /* 004bb540 auto */
 i32 Sprite::height()
@@ -2692,15 +2117,7 @@ i32 Sprite::height()
 void __cdecl rect_deflate(RECT *rect,int dx,int dy)
 
 {
-  rect_inflate(rect,-dx,-dy);
-  return;
-}
-
-/* 004bb840 auto */
-void __cdecl rect_inflate(RECT *rect,int dx,int dy)
-
-{
-  InflateRect(rect,dx,dy);
+  InflateRect(rect,-dx,-dy);
   return;
 }
 
@@ -2880,7 +2297,7 @@ i32 __cdecl gfx_dissolve_blit(DibSurface *surface,RECT *rect,uint cell_size,int 
     case 1:
       for (col = 0; col < cols; col++) {
         for (row = 0; row < rows; row++) {
-          win_flush_pending_msgs();
+          win_dispatch_custom_msgs();
           cells[(col * rows + row)].x =
                ((cols - col) - 1) * cell_size;
           cells[(col * rows + row)].y = row * cell_size;
@@ -2891,7 +2308,7 @@ i32 __cdecl gfx_dissolve_blit(DibSurface *surface,RECT *rect,uint cell_size,int 
     case 5:
       for (col = 0; col < cols; col++) {
         for (row = 0; row < rows; row++) {
-          win_flush_pending_msgs();
+          win_dispatch_custom_msgs();
           cells[(col * rows + row)].x = col * cell_size;
           cells[(col * rows + row)].y = row * cell_size;
         }
@@ -2900,7 +2317,7 @@ i32 __cdecl gfx_dissolve_blit(DibSurface *surface,RECT *rect,uint cell_size,int 
     case 3:
       for (row = 0; row < rows; row++) {
         for (col = 0; col < cols; col++) {
-          win_flush_pending_msgs();
+          win_dispatch_custom_msgs();
           cells[(row * cols + col)].x = col * cell_size;
           cells[(row * cols + col)].y = row * cell_size;
         }
@@ -2909,7 +2326,7 @@ i32 __cdecl gfx_dissolve_blit(DibSurface *surface,RECT *rect,uint cell_size,int 
     case 4:
       for (row = 0; row < rows; row++) {
         for (col = 0; col < cols; col++) {
-          win_flush_pending_msgs();
+          win_dispatch_custom_msgs();
           cells[(row * cols + col)].x = col * cell_size;
           cells[(row * cols + col)].y =
                ((rows - row) - 1) * cell_size;
@@ -2918,7 +2335,7 @@ i32 __cdecl gfx_dissolve_blit(DibSurface *surface,RECT *rect,uint cell_size,int 
     }
     if (mode == 5) {
       while (remaining != 0) {
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         pick = rand_range(0,remaining - 1);
         cell_x = cells[pick].x + area2.left;
         cell_y = cells[pick].y + area2.top;
@@ -2941,7 +2358,7 @@ i32 __cdecl gfx_dissolve_blit(DibSurface *surface,RECT *rect,uint cell_size,int 
     }
     else {
       while (remaining != 0) {
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         lo = (remaining - 1) - (rows * 0x14) / cell_size;
         if (lo < 1) {
           lo = 0;
@@ -3078,11 +2495,11 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
       hd_shield_begin(0xf);     /* (port) HD: the pack's shield in that colour */
       ((Sprite *)((i8 *)&unit_shield_sprite))->draw((RECT *)clip_stack_shadow,surface,
                  side + stack_dx + shield_x,stack_dy + shield_y + 1);
-      rect_offset(&shield_rect,side,1);
+      OffsetRect(&shield_rect,side,1);
       (surface)->replace_color((RECT *)&shield_rect.left,0x106,0xf);
       (surface)->replace_color((RECT *)&shield_rect.left,0x105,0xf);
       hd_shield_end(surface,&shield_rect);
-      rect_offset(&shield_rect,-side,0xffffffff);
+      OffsetRect(&shield_rect,-side,0xffffffff);
     }
     hd_shield_begin(color_mid);
     ((Sprite *)((i8 *)&unit_shield_sprite))->draw((RECT *)clip_stack,surface,stack_dx + shield_x,
@@ -3095,11 +2512,11 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
   hd_shield_begin(0x10);
   ((Sprite *)((i8 *)&unit_shield_sprite))->draw((RECT *)clip_shield_shadow,surface,side + shield_x,shield_y + 1
             );
-  rect_offset(&shield_rect,side,1);
+  OffsetRect(&shield_rect,side,1);
   (surface)->replace_color((RECT *)&shield_rect.left,0x106,0x10);
   (surface)->replace_color((RECT *)&shield_rect.left,0x105,0x10);
   hd_shield_end(surface,&shield_rect);
-  rect_offset(&shield_rect,-side,0xffffffff);
+  OffsetRect(&shield_rect,-side,0xffffffff);
   hd_shield_begin(color_primary);
   ((Sprite *)((i8 *)&unit_shield_sprite))->draw((RECT *)clip_shield,surface,shield_x,shield_y);
   (surface)->replace_color((RECT *)&shield_rect.left,0x106,color_primary);
@@ -3439,7 +2856,7 @@ gfx_draw_city(DibSurface *surface,int city,uint draw_flags,int px,int py,int zoo
       tmp = py + tmp;
       box_dx = gfx_zoom_scale(road_sprites_block.city_size_box_x_offsets[style2 * 8 + walled + size_idx * 2],
                                  zoom);
-      rect_offset((RECT *)&label_rect.left,px + box_dx,tmp);
+      OffsetRect((RECT *)&label_rect.left,px + box_dx,tmp);
       gfx_draw_rect_frame(surface,(RECT *)&label_rect.left,10);
       rect_deflate((RECT *)&label_rect.left,1,1);
       gfx_fill_rect(surface,(RECT *)&label_rect.left,color_primary);
@@ -3494,7 +2911,7 @@ gfx_draw_hline(DibSurface *surface,i32 x1,int x2,int y,i32 color)
 {
   i8 rect[16];
   
-  rect_set((RECT *)rect,x1,y,x2 + 1,y + 1);
+  SetRect((RECT *)rect,x1,y,x2 + 1,y + 1);
   gfx_fill_rect(surface,(RECT *)rect,color);
   return;
 }
@@ -3506,7 +2923,7 @@ gfx_draw_vline(DibSurface *surface,int x,i32 y1,int y2,i32 color)
 {
   i8 rect[16];
   
-  rect_set((RECT *)rect,x,y1,x + 1,y2 + 1);
+  SetRect((RECT *)rect,x,y1,x + 1,y2 + 1);
   gfx_fill_rect(surface,(RECT *)rect,color);
   return;
 }

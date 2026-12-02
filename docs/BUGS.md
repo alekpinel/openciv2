@@ -1013,7 +1013,7 @@ Well-known Civ2 "bugs" that are design, balance or art, or fixed before 5.4.0f:
   of `mk.dll` and `pv.dll`, not in the code. The right pictures are not in the game's files,
   so the code cannot fix them.
 - **A click while the throne room's choices dissolve in is lost**: the original drains the
-  mouse and keys when the dissolve ends (`input_flush_events` in `ThroneRoomWindow::run_upgrade`),
+  mouse and keys when the dissolve ends (`win_drain_input_msgs` in `ThroneRoomWindow::run_upgrade`),
   as before its first screen, so a click meant for "continue" cannot pick a section unseen
   (recorded under Wine: the same in ours). A click while the chosen piece's room dissolves is
   kept and ends the last screen as soon as it shows. Kept in every mode.

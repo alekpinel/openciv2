@@ -729,39 +729,6 @@ void __cdecl unit_caravan_establish_trade(int unit,uptr city)
   return;
 }
 
-/* 00447ebe auto */
-void __cdecl nuke_anim_sprites_global_init(void)
-
-{
-  nuke_anim_sprites_static_init();
-  nuke_anim_sprites_reg_atexit();
-  return;
-}
-
-/* 00447ed8 auto */
-void __cdecl nuke_anim_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&hill_sprites_block.nuke_anim_sprites[0],0x3c,0xb,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00447f00 auto */
-void __cdecl nuke_anim_sprites_reg_atexit(void)
-
-{
-  _atexit(nuke_anim_sprites_static_dtor);
-  return;
-}
-
-/* 00447f1d auto */
-void __cdecl nuke_anim_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&hill_sprites_block.nuke_anim_sprites[0],0x3c,0xb,sprite_destroy);
-  return;
-}
-
 /* 00448103 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -770,137 +737,6 @@ void __cdecl nuke_anim_sprites_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl unit_shield_sprite_global_init(void)
-
-{
-  unit_shield_sprite_static_init();
-  unit_shield_sprite_reg_atexit();
-  return;
-}
-
-/* 0044811d auto */
-void __cdecl unit_shield_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&unit_shield_sprite));
-  return;
-}
-
-/* 00448137 auto */
-void __cdecl unit_shield_sprite_reg_atexit(void)
-
-{
-  _atexit(unit_shield_sprite_static_dtor);
-  return;
-}
-
-/* 00448154 auto */
-void __cdecl unit_shield_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&unit_shield_sprite));
-  return;
-}
-
-/* 00448272 auto */
-void __cdecl unit_sprites_global_init(void)
-
-{
-  unit_sprites_static_init();
-  unit_sprites_reg_atexit();
-  return;
-}
-
-/* 0044828c auto */
-void __cdecl unit_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&pollution_sprite_block.unit_sprites[0],0x3c,0x3f,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 004482b4 auto */
-void __cdecl unit_sprites_reg_atexit(void)
-
-{
-  _atexit(unit_sprites_static_dtor);
-  return;
-}
-
-/* 004482d1 auto */
-void __cdecl unit_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&pollution_sprite_block.unit_sprites[0],0x3c,0x3f,sprite_destroy);
-  return;
-}
-
-/* 004482f4 auto */
-void __cdecl fortify_overlay_sprites_global_init(void)
-
-{
-  fortify_overlay_sprites_static_init();
-  fortify_overlay_sprites_reg_atexit();
-  return;
-}
-
-/* 0044830e auto */
-void __cdecl fortify_overlay_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&fortify_overlay_sprites_block.fortify_overlay_sprites[0],0x3c,8,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448336 auto */
-void __cdecl fortify_overlay_sprites_reg_atexit(void)
-
-{
-  _atexit(fortify_overlay_sprites_static_dtor);
-  return;
-}
-
-/* 00448353 auto */
-void __cdecl fortify_overlay_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&fortify_overlay_sprites_block.fortify_overlay_sprites[0],0x3c,8,sprite_destroy);
-  return;
-}
-
-/* 00448a4d auto */
-void __cdecl explosion_sprites_global_init(void)
-
-{
-  explosion_sprites_static_init();
-  explosion_sprites_reg_atexit();
-  return;
-}
-
-/* 00448a67 auto */
-void __cdecl explosion_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&government_sprites_block.explosion_sprites[0],0x3c,8,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448a8f auto */
-void __cdecl explosion_sprites_reg_atexit(void)
-
-{
-  _atexit(explosion_sprites_static_dtor);
-  return;
-}
-
-/* 00448aac auto */
-void __cdecl explosion_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&government_sprites_block.explosion_sprites[0],0x3c,8,sprite_destroy);
-  return;
-}
 
 /* 0044b239 auto */
 void __cdecl unit_sprite_scan_shield_offset(int unit_type,int x,int y)
@@ -1022,7 +858,7 @@ void __cdecl unit_activate_next(i32 search_mode)
       unit_reveal_surroundings(unit,1);
     }
     if (net.mp_simultaneous_moves == '\0') {
-      input_flush_events();
+      win_drain_input_msgs();
     }
   }
   if ((unit < 0) || (units[unit].id == 0)) {

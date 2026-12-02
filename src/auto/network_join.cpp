@@ -152,7 +152,7 @@ static int net_join_from_list(NetGamelistView *self,int conn_type)
   self->list_dialog->set_default_choice(0);
   self->update_details();
   self->list_dialog->render();
-  self->list_dialog->surf_wnd->window.set_modal_idle_callback(net_gamelist_poll_idle);
+  self->list_dialog->surf_wnd->window.set_modal_idle_callback(net_modal_idle_poll);
   for (;;) {
     net.listing_games = 1;
     self->start_timer((TimerFn)net_gamelist_poll_tick);
@@ -236,7 +236,7 @@ static int net_join_from_list(NetGamelistView *self,int conn_type)
     self->list_dialog->scalar_destruct(1);
   }
   self->list_dialog = 0;
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return 1;
 }
 
@@ -335,8 +335,8 @@ static NetJoinScenario net_join_load_scenario(void)
       main_frame_wnd_block.main_frame_wnd.set_bg_surface((DibSurface *)&minimap_window_block.setup_backdrop_surface);
       main_frame_wnd_block.main_frame_wnd.set_bg_color(0x9e);
       main_frame_wnd_block.main_frame_wnd.maximize();
-      wnd_flush_paint();
-      input_flush_events();
+      win_dispatch_all_paints();
+      win_drain_input_msgs();
     }
     __chdir(((i8 *)&game_dirs.home));
     crt_strcpy(textbuf.buf,((i8 *)&net_map_lock_slots_block.scenario_dir_path));
@@ -380,7 +380,7 @@ static NetJoinScenario net_join_load_scenario(void)
         ((DibSurface *)((i8 *)&minimap_window_block.setup_backdrop_surface))->load_gif_resource(0x5a,10,0xc0,&scen_palette);
         main_frame_wnd_block.main_frame_wnd.set_bg_surface((DibSurface *)&minimap_window_block.setup_backdrop_surface);
         main_frame_wnd_block.main_frame_wnd.set_bg_color(0x9e);
-        wnd_flush_paint();
+        win_dispatch_all_paints();
         net_join_cancel_scenario(scen_palette);
         return JOIN_SCENARIO_CANCELLED;
       }
@@ -410,7 +410,7 @@ static void net_join_restore_backdrop(GamePalette *palette)
     ((DibSurface *)((i8 *)&minimap_window_block.setup_backdrop_surface))->load_gif_resource(0x5a,10,0xc0,palette);
     main_frame_wnd_block.main_frame_wnd.set_bg_surface((DibSurface *)&minimap_window_block.setup_backdrop_surface);
     main_frame_wnd_block.main_frame_wnd.set_bg_color(0x9e);
-    wnd_flush_paint();
+    win_dispatch_all_paints();
   }
 }
 
@@ -590,14 +590,6 @@ i32 NetGamelistView::net_session_init(int conn_type)
   text_close_file();
   snd_menu_end();
   return 1;
-}
-
-/* 0042415c auto */
-void __cdecl net_gamelist_poll_idle(void)
-
-{
-  net.process_messages(1,0);
-  return;
 }
 
 /* 0042417a auto */
@@ -1525,7 +1517,7 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
       dlg.set_default_choice((uint)leaders[civs[game.player_civ].tribe].female);
       dlg.set_position(0xfffffc19,
                  -(((int)(caption_font_block.screen_height - 0x1e0 + (caption_font_block.screen_height - 0x1e0 >> 0x1f & 7U)) >> 3) + 1));
-      dlg_style.pending_idle_callback = net_pump_idle_cb;
+      dlg_style.pending_idle_callback = net_modal_idle_poll;
       result = dlg.show_modal(0);
       /* BF-113 (Peter Johnson's ledger): a choice past the two genders (a row
          added to GAME.TXT's @GENDER) is no choice (the original indexed the
@@ -1554,7 +1546,7 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
         result = dlg.load_text_section((const char *)&str_game_7,(const char *)&str_name_4,0x17,(const char*)leader_str,(SurfaceWindow *)ret,(DibSurface *)arg6,(RECT *)arg7,arg8);
         if (result == 0) {
           dialog_prepend_title_label(&dlg,title_offset + 0x25e);
-          dlg_style.pending_idle_callback = net_pump_idle_cb;
+          dlg_style.pending_idle_callback = net_modal_idle_poll;
           result = dlg.run_modal(input,0);
           if (result == 0) {
             crt_strcpy((char *)(&civ_names[game.player_civ].leader_name),input);
@@ -1665,7 +1657,7 @@ i32 LobbyList::host_wait_players(i32 map_arg,int launch_mode)
     dialog->set_listbox(7,0x1b7,0);
     dialog->set_default_choice(next_id - 1);
     dialog->render();
-    dialog->surf_wnd->window.set_modal_idle_callback(lobby_dialog_idle);
+    dialog->surf_wnd->window.set_modal_idle_callback(net_modal_idle_poll);
     if (net.lobby_launch_mode == 2) {
       dbg_log((const char *)&str_igz_sending_dplsys_connectionsettingsrea);
       result = XD_LobbySendMessage(1);
@@ -1721,7 +1713,7 @@ i32 LobbyList::host_wait_players(i32 map_arg,int launch_mode)
       dialog->scalar_destruct(1);
     }
     dialog = 0;
-    wnd_flush_paint();
+    win_dispatch_all_paints();
   }
   if (1 < net.net_player_count[0]) {
     net_send_message(NM_PLAYER_LIST,0xff,0,0,0,0,0,0,0,0);
@@ -1845,14 +1837,6 @@ void __cdecl lobby_wait_civs_chosen_idle(void)
     net_send_message(NM_GAME_GOING,0xff,2,0,0,0,0,0,0,0);
     ((ModalMenuWindow *)(*net.dialog_stack_top + 0x48))->end_modal_loop();
   }
-  return;
-}
-
-/* 0056ed62 auto */
-void __cdecl lobby_dialog_idle(void)
-
-{
-  net.process_messages(1,0);
   return;
 }
 

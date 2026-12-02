@@ -2,22 +2,6 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 
-/* 00407ff0 auto */
-void __cdecl win_flush_pending_msgs(void)
-
-{
-  win_dispatch_custom_msgs();
-  return;
-}
-
-/* 0040ef50 auto */
-void __cdecl win_pump_one_message(void)
-
-{
-  win_dispatch_one_message();
-  return;
-}
-
 /* 00414f02 auto */
 void __cdecl int_pairs_bubble_sort(int count,i32 *values,i32 *keys)
 
@@ -324,7 +308,7 @@ i32 __stdcall win_main(i32 instance,i32 prev_instance,i32 cmd_line,i32 show_cmd)
   else {
     started = app_startup(instance,prev_instance);
     if (started != 0) {
-      game_main_entry();
+      game_main();
       app_shutdown();
     }
   }
@@ -519,19 +503,6 @@ int __cdecl rng_set_seed(int seed)
 
 /* 0059a791: written by hand in src/game/random.cpp */
 
-/* 005a1a44 auto */
-int __cdecl int_clamp_b(int value,int lo,int hi)
-
-{
-  if (lo <= value) {
-    lo = value;
-  }
-  if (lo <= hi) {
-    hi = lo;
-  }
-  return hi;
-}
-
 /* 005adfa0 auto */
 int __cdecl int_clamp(int value,int lo,int hi)
 
@@ -642,7 +613,7 @@ i32 __cdecl win_dispatch_one_message(void)
   
   got_msg = PeekMessageA(&msg,(HWND)0x0,0,0,1);
   if (got_msg == 0) {
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     if (wnd_modal_stack_below_block.avi_idle_update_enabled != 0) {
       avi_update_current_frame();
     }
@@ -743,38 +714,6 @@ i32 __cdecl endian_from_le(i32 value)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl dbg_log_file_global_init(void)
-
-{
-  dbg_log_file_static_init();
-  dbg_log_file_reg_atexit();
-  return;
-}
-
-/* 005d220a auto */
-void __cdecl dbg_log_file_static_init(void)
-
-{
-  dbg_log_file_ctor(((i8 *)&default_draw_font_obj_block.dbg_log_file));
-  return;
-}
-
-/* 005d2224 auto */
-void __cdecl dbg_log_file_reg_atexit(void)
-
-{
-  _atexit(dbg_log_file_atexit_dtor);
-  return;
-}
-
-/* 005d2241 auto */
-void __cdecl dbg_log_file_atexit_dtor(void)
-
-{
-  dbg_log_file_dtor(((i8 *)&default_draw_font_obj_block.dbg_log_file));
-  return;
-}
-
 /* 005d225b auto */
 i8 __cdecl dbg_log(const char *text)
 
@@ -866,14 +805,6 @@ void * __thiscall dbg_log_file_ctor(void *self)
   return self;
 }
 
-/* 005d2498 auto */
-void __thiscall dbg_log_file_dtor(void *self)
-
-{
-  dbg_log_close();
-  return;
-}
-
 /* 005d24b3 auto */
 i8 __thiscall dbg_log_write(void *self,const char *text)
 
@@ -901,38 +832,6 @@ i8 __thiscall dbg_log_write(void *self,const char *text)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl err_report_ctx_global_init(void)
-
-{
-  err_report_ctx_static_init();
-  err_report_ctx_reg_atexit();
-  return;
-}
-
-/* 005dae1a auto */
-void __cdecl err_report_ctx_static_init(void)
-
-{
-  new (&err_report_ctx_block.err_report_ctx, GameNewAt()) ErrorContext;
-  return;
-}
-
-/* 005dae34 auto */
-void __cdecl err_report_ctx_reg_atexit(void)
-
-{
-  _atexit(err_report_ctx_atexit_dtor);
-  return;
-}
-
-/* 005dae51 auto */
-void __cdecl err_report_ctx_atexit_dtor(void)
-
-{
-  ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->~ErrorContext();
-  return;
-}
 
 /* 005dae6b auto */
 void ErrorContext::report(i32 code,const char *text,const char *file,i32 line)
@@ -1030,14 +929,6 @@ ErrorContext::~ErrorContext()
   return;
 }
 
-/* 005dcb8c auto */
-void __cdecl mem_copy_src_dst(const void *src,void *dst,i32 size)
-
-{
-  mem_move_src_dst(src,dst,size);
-  return;
-}
-
 /* 005dcd70 auto */
 void __cdecl mem_handle_clone(HGLOBAL *handle_ptr)
 
@@ -1114,14 +1005,6 @@ HGLOBAL __cdecl mem_handle_free(HGLOBAL handle)
   return result;
 }
 
-/* 005dced3 auto */
-void __cdecl mem_move_src_dst(const void *src,void *dst,i32 size)
-
-{
-  crt_memmove(dst,src,size);
-  return;
-}
-
 /* 005dcef7 auto */
 SIZE_T __cdecl mem_handle_size(HGLOBAL handle)
 
@@ -1155,7 +1038,7 @@ int __cdecl mem_rle_decompress(void **buf_ptr)
     out_size = 0;
   }
   else {
-    mem_move_src_dst((const void *)*(iptr *)buf_ptr,src_copy,src_size);
+    crt_memmove(src_copy,(const void *)*(iptr *)buf_ptr,src_size);
     capacity2 = src_size * 2;
     out = (byte *)crt_realloc((void *)*(i32 *)buf_ptr,capacity2);
     if (out == (byte *)0x0) {
@@ -1324,7 +1207,7 @@ uint __cdecl mem_rle_compress(void **buf_ptr,int size)
       operator_delete(*buf_ptr);
       new_buf = operator_new(out_size);
       *buf_ptr = new_buf;
-      mem_move_src_dst(out_buf,(void *)*(iptr *)buf_ptr,out_size);
+      crt_memmove((void *)*(iptr *)buf_ptr,out_buf,out_size);
       operator_delete(out_buf);
     }
   }
@@ -1453,66 +1336,7 @@ void __cdecl dbg_stack_trace_stub(char *buf)
 i32 __cdecl sys_msgbox_potentially_fatal(LPCSTR text,i32 severity,i32 buttons)
 
 {
-  int choice;
-  i32 result;
-  uint style2;
-  
-  style2 = 0;
-  switch(severity) {
-  case 0:
-    style2 = 0x40;
-    break;
-  case 1:
-    style2 = 0x20;
-    break;
-  case 2:
-    style2 = 0x30;
-    break;
-  case 3:
-    style2 = 0x10;
-  }
-  switch(buttons) {
-  case 1:
-    break;
-  case 2:
-    style2 = style2 | 1;
-    break;
-  case 4:
-    style2 = style2 | 4;
-    break;
-  case 8:
-    style2 = style2 | 3;
-    break;
-  case 0x10:
-    style2 = style2 | 2;
-    break;
-  case 0x20:
-    style2 = style2 | 5;
-  }
-  choice = MessageBoxA((HWND)0x0,text,str_potentially_fatal_error,style2 | 0x2000);
-  switch(choice) {
-  case 1:
-    result = 0;
-    break;
-  case 2:
-    result = 1;
-    break;
-  case 3:
-    result = 4;
-    break;
-  case 4:
-    result = 5;
-    break;
-  case 5:
-    result = 6;
-    break;
-  case 6:
-    result = 2;
-    break;
-  case 7:
-    result = 3;
-  }
-  return result;
+  return sys_msgbox_mapped(str_potentially_fatal_error,text,severity,buttons);
 }
 
 /* 005ef0b9 auto */
@@ -1646,7 +1470,10 @@ void PtrListNode::set_prev(PtrListNode *prev)
 void PtrList::clear()
 
 {
-  clear_impl();
+  first_impl();
+  while (iter_node != 0) {
+    remove_current();
+  }
   return;
 }
 
@@ -1739,17 +1566,6 @@ void PtrList::remove_current()
       }
       iter_node = (uptr)next_node;
     }
-  }
-  return;
-}
-
-/* 005f0e13 auto */
-void PtrList::clear_impl()
-
-{
-  first_impl();
-  while (iter_node != 0) {
-    remove_current();
   }
   return;
 }

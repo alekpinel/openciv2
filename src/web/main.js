@@ -6,7 +6,7 @@
 import {MemFS} from './wasi.js';
 import {runGame, smallScreen} from './host.js';
 import {openStore} from './store.js';
-import {unzip} from './zip.js';
+import {unzip, unzipBlob} from './zip.js';
 import {exportSaves, importSaves} from './saves.js';
 import {findDisc} from './setup_run.js';
 import {hdWanted, hasOriginalPictures, iniGet, iniSet} from './options.js';
@@ -177,8 +177,9 @@ function setupFromDisc(store, files, disc, into = null) {
         stop.onclick = () => end(false, t('web.setup_stopped'));
         status(t(disc.kind === 'cd' ? 'web.setting_up_cd' : 'web.setting_up_image'));
         langFile(pageLang).then((lang) =>
-            worker.postMessage({files: files.map((f) => ({name: f.name, file: f.file || new Blob([f.data])})),
-                                source: disc.source, lang}));
+            Promise.all(files.map(async (f) => ({name: f.name, file: f.file instanceof Blob ? f.file
+                : new Blob([f.data || await f.file.arrayBuffer()])})))
+                .then((list) => worker.postMessage({files: list, source: disc.source, lang})));
     });
 }
 
@@ -338,7 +339,8 @@ function showChosen(files) {
 
 async function zipFiles(file) {
     status(t('web.reading', file.name));
-    return (await unzip(await file.arrayBuffer())).map((f) => ({name: f.name, data: f.data}));
+    // (each file read from the archive when it is kept: unzipBlob)
+    return unzipBlob(file);
 }
 
 async function fetchGz(url) {
@@ -672,7 +674,10 @@ function loadsFrac() {
 // The game's files kept in this browser (the store's), read once until it
 // changes (preloadStore)
 let keptP = null;
-const keptFiles = (store) => keptP || (keptP = mark('files', store.all()));
+// (the game's movies and music, most of its size, without their bytes:
+// read when the game opens one, host_file_ready; wasi.js, putLazy)
+const lazyFile = (k) => /\.avi$/i.test(k) || /^music\//i.test(k);
+const keptFiles = (store) => keptP || (keptP = mark('files', store.allButLazy(lazyFile)));
 const keptChanged = () => {
     keptP = null;
 };
@@ -691,7 +696,8 @@ function preloadStore(store) {
 // What a start fetches from the site for a game whose kept files are keys
 // (their names): the HD graphics' art where hd, OpenCiv2's texts and sound
 // effects the game lacks (with HD graphics all the sound effects), the
-// font files -> {art, texts, sounds, fonts}: promises of [[name, bytes]]
+// font files, Freeciv's maps (the premade worlds) -> {art, texts, sounds,
+// fonts, maps}: promises of [[name, bytes]]
 // (art: null where it could not be fetched; the others fail), as play puts
 // them in the game's files
 function siteFiles(keys, hd) {
@@ -708,9 +714,10 @@ function siteFiles(keys, hd) {
         hd ? names : names.filter((n) => !have.has('SOUND/' + n.slice(0, -4).toUpperCase() + '.WAV')),
         (n) => siteBytes('data/sound/' + n)));
     const fonts = siteJson('data/fonts/index.json').then((names) => all(names, (n) => siteGz('data/fonts/' + n + '.gz')));
-    for (const p of [texts, sounds, fonts])
+    const maps = siteJson('data/maps/index.json').then((names) => all(names, (n) => siteBytes('data/maps/' + n)));
+    for (const p of [texts, sounds, fonts, maps])
         p.catch(() => {});
-    return {art, texts, sounds, fonts};
+    return {art, texts, sounds, fonts, maps};
 }
 
 // OpenCiv2's own music and wonder movies the game will have (hd: all of
@@ -917,8 +924,12 @@ async function play(store) {
     const [entries, [fonts, fontsAa]] = await Promise.all([keptFiles(store), site.fonts]);
     // (read again at a next start: the game writes into these files)
     keptChanged();
-    for (const [k, v] of entries)
-        fs.put(GAME + '/' + k, v.data, v.mtime);
+    for (const [k, v] of entries) {
+        if (v.lazy)
+            fs.putLazy(GAME + '/' + k, v.size, v.mtime, () => store.get(k).then((r) => r.data));
+        else
+            fs.put(GAME + '/' + k, v.data, v.mtime);
+    }
     fs.mkdirs(GAME);
     // ?lang=CODE: the game's language too, as its Settings have it
     // (CIV.INI [OpenCiv2] Language=, in the game's files; kept in this
@@ -951,6 +962,14 @@ async function play(store) {
         window.civ2OwnSounds = sounds.map(([n]) => n);
     } catch (e) {
         console.warn('OpenCiv2 sounds:', e);
+    }
+    // Freeciv's maps (data/maps, some 500 KB): the premade worlds, where
+    // Start on Premade World's dialog opens (filedlg.c)
+    try {
+        for (const [n, b] of await files.maps)
+            fs.put(DATA + '/maps/' + n, b);
+    } catch (e) {
+        console.warn('OpenCiv2 maps:', e);
     }
     fs.put(DATA + '/fonts_win.bin', fonts);
     fs.put(DATA + '/fonts_win_aa.bin', fontsAa);

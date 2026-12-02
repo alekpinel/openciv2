@@ -11,38 +11,6 @@
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl unit_sound_editor_global_init(void)
-
-{
-  unit_sound_editor_static_init();
-  unit_sound_editor_reg_atexit();
-  return;
-}
-
-/* 0058a5ca auto */
-void __cdecl unit_sound_editor_static_init(void)
-
-{
-  ((FrameWindow *)((i8 *)&unit_sound_editor.window))->FrameWindow::construct();
-  return;
-}
-
-/* 0058a5e4 auto */
-void __cdecl unit_sound_editor_reg_atexit(void)
-
-{
-  _atexit(unit_sound_editor_static_dtor);
-  return;
-}
-
-/* 0058a601 auto */
-void __cdecl unit_sound_editor_static_dtor(void)
-
-{
-  ((FrameWindow *)((i8 *)&unit_sound_editor.window))->FrameWindow::destruct();
-  return;
-}
-
 /* 0058a61b auto */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
@@ -169,7 +137,7 @@ void __cdecl unit_sound_editor_pick_wav(int slot)
     attrs = GetFileAttributesA(dest_path);
     if (attrs != 0xffffffff) {
       crt_strcat(dest_path,((i8 *)&unit_sound_path_sep_str));
-      crt_strcat(dest_path,((char *)&str_aircombt) + sprite_picker_sprite_block.unit_sound_effects_by_ctrl[slot] * 9);
+      crt_strcat(dest_path,str_aircombt[sprite_picker_sprite_block.unit_sound_effects_by_ctrl[slot]]);
       crt_strcat(dest_path,((i8 *)&unit_sound_wav_suffix_str));
       ret = file_exists((const char *)dest_path);
       if ((ret == 0) || (ret = crt_remove(dest_path), ret == 0)) {
@@ -181,16 +149,7 @@ void __cdecl unit_sound_editor_pick_wav(int slot)
 }
 
 /* 0058abee auto */
-void __cdecl unit_sound_editor_ok_clicked(void)
-
-{
-  main_frame_bg_surface_block.unit_sound_editor_running = 0;
-  ((ModalMenuWindow *)((i8 *)&unit_sound_editor.wnd))->end_modal_loop();
-  return;
-}
-
-/* 0058ac13 auto */
-void __cdecl unit_sound_editor_cancel_clicked(void)
+void __cdecl unit_sound_editor_close(void)
 
 {
   main_frame_bg_surface_block.unit_sound_editor_running = 0;
@@ -228,7 +187,7 @@ void __cdecl unit_sound_editor_redraw(void)
     gfx_draw_bevel_rect(&unit_sound_editor.window,(RECT *)rect,10,10);
     if (-1 < main_frame_bg_surface_block.unit_sound_effects[slot]) {
       text_clear();
-      text_append_str((const char *)(((char *)&str_aircombt) + main_frame_bg_surface_block.unit_sound_effects[slot] * 9));
+      text_append_str(str_aircombt[main_frame_bg_surface_block.unit_sound_effects[slot]]);
       text_append_str((const char *)&str_wav_2);
       text_draw_centered(&unit_sound_editor.window,textbuf.buf,left + col_width / 2,top + 4,0);
     }
@@ -463,12 +422,12 @@ void __cdecl unit_sound_editor_run(const char *title,i32 unit_type)
   rect_set_xywh((RECT *)rect,btn_x,btn_y,btn_width,btn_height);
   label = (iptr)label_string(label_table.string_ids[0xfe]);
   ok_btn.create((Wnd *)&unit_sound_editor.wnd,0x65,(RECT *)rect,(const char *)label);
-  ok_btn.set_callback((CtrlNotifyFn)unit_sound_editor_ok_clicked);
+  ok_btn.set_callback((CtrlNotifyFn)unit_sound_editor_close);
   btn_x = btn_x + btn_width + 2;
   rect_set_xywh((RECT *)rect,btn_x,btn_y,btn_width,btn_height);
   label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_btn.create((Wnd *)&unit_sound_editor.wnd,0x66,(RECT *)rect,(const char *)label);
-  cancel_btn.set_callback((CtrlNotifyFn)unit_sound_editor_cancel_clicked);
+  cancel_btn.set_callback((CtrlNotifyFn)unit_sound_editor_close);
   cancel_btn.set_cancel_button();
   ((WndHandlers *)((i8 *)&unit_sound_editor.wnd_handlers))->set_dblclick_handler(unit_sound_editor_on_dblclick);
   ((SurfaceWindow *)((i8 *)&unit_sound_editor.window))->set_redraw_callback(unit_sound_editor_redraw);
@@ -476,7 +435,7 @@ void __cdecl unit_sound_editor_run(const char *title,i32 unit_type)
   ((SurfaceWindow *)((i8 *)&unit_sound_editor.window))->SurfaceWindow::show();
   ((ModalMenuWindow *)((i8 *)&unit_sound_editor.wnd))->run_modal_loop();
   while (main_frame_bg_surface_block.unit_sound_editor_running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   dlg_set_parent_window(0);
   ((FrameWindow *)((i8 *)&unit_sound_editor.window))->FrameWindow::close();
@@ -810,26 +769,7 @@ void __cdecl unit_editor_on_rename(void)
 void __cdecl unit_editor_on_help(void)
 
 {
-  i32 parent_wnd2;
-  
-  if (editor_active.wnd == 0) {
-    parent_wnd2 = 0;
-  }
-  else {
-    parent_wnd2 = (iptr)&editor_active.wnd->window;
-  }
-  dlg_set_parent_window(parent_wnd2);
-  popup_text((const char *)&str_help_19,(const char *)&str_units_4);
-  dlg_set_parent_window(0);
-  return;
-}
-
-/* 005afd9a auto */
-void __cdecl unit_editor_on_cancel(void)
-
-{
-  editor_lists.running = 0;
-  editor_active.wnd->window.end_modal_loop();
+  editor_popup_help((const char *)&str_help_19,(const char *)&str_units_4);
   return;
 }
 
@@ -1370,7 +1310,7 @@ void EditorWindow::unit_editor_window_run()
   }
   label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_button.create((Wnd *)cancel_parent,0x66,(RECT *)rect,(const char *)label);
-  cancel_button.set_callback((CtrlNotifyFn)unit_editor_on_cancel);
+  cancel_button.set_callback((CtrlNotifyFn)editor_on_cancel);
   cancel_button.set_cancel_button();
   btn_x = terrain_base_sprites_block.terrain_base_sprites[item_uptr].width();
   button_width_u = btn_x + 0xd;
@@ -1425,7 +1365,7 @@ void EditorWindow::unit_editor_window_run()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if (editor_ui.bg_surface != (DibSurface *)0x0) {
     editor_ui.bg_surface->surface_delete(1);

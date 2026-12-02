@@ -319,10 +319,10 @@ void plat_modal_tick(void)
  * peeks for its own messages only (building the world, the delay loops of
  * animations).  One exception: in a network game the map is drawn with a
  * look at every message after each square (net.process_messages ->
- * ui_pump_messages); that look is win_dispatch_all_messages', which ends with
- * GdiFlush, and its loop has no other.  So a quick empty peek counts as idle
- * where one of the two looks before it was not such a pump (the network
- * game's idle loop alternates the two).  After IDLE_SPINS of them in a row,
+ * win_dispatch_all_messages), which ends with GdiFlush, and its loop has
+ * no other.  So a quick empty peek counts as idle where one of the two
+ * looks before it was not such a pump (the network game's idle loop
+ * alternates the two).  After IDLE_SPINS of them in a row,
  * plat_idle waits for input up to IDLE_WAIT_MS (or the next timer) instead
  * of spinning.  Not in replays: their clock is their own (plat_idle). */
 #define IDLE_SPIN_US 100

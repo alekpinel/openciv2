@@ -71,6 +71,7 @@ make test-media      # opt-in: the CD's videos and music (harness/media), where 
 make test-sound      # OpenCiv2's own sound effects: with Classic graphics without the game's Sound folder, with HD graphics first (skipped without data/native/sound); then no looping sound (the menus' theme, the diplomacy room's drums) left after the menus, a game loaded, the room closed, and never one loop twice at once; with the Game Options' Music off in CIV2.DAT no menus' theme or opening video's sound, with Sound Effects off too nothing (docs/BUGS.md B41) (tests/sound_loops_test.sh, harness/sound)
 make test-music      # OpenCiv2's own music without the game's Music folder, and the game's own with it
 make test-wonder     # OpenCiv2's own wonder movie (the Pyramids'), picture and sound: with HD graphics first, with Classic graphics without the game's Video folder (skipped without data/native/wonders)
+make test-exit       # the objects in static data destroyed at exit, as when a player quits: four replays ended with exit(0) on the AddressSanitizer build, no memory error (tests/exit_test.sh)
 make unit-record     # record those cases again from the replays (needs the game and run/ref-*)
 ```
 
@@ -116,7 +117,7 @@ installed game (no `civ2.exe`, `RULES.TXT` or `CIV2.DAT`) is a failure, not a pa
    `build_port.py`'s own tests (`tests/test_replay_harness.py`, `tests/test_build_port.py`);
    `make test`.
 2. The builds: `make port`, `make native`, `make web` (without `GAME`, as CI and the release).
-3. `make test-sound`, `test-music`, `test-wonder`, `test-extras`, `test-media`, then
+3. `make test-sound`, `test-music`, `test-wonder`, `test-exit`, `test-extras`, `test-media`, then
    `harness/hd/hd-portraits.sh` (the HD script with expected results).
 4. The browser version's tests (`make web-test`'s, each its own step): unit, setup, net, start,
    smoke, hd, sound, mobile, and perf (advisory only: WARN, never a failure).
@@ -302,10 +303,13 @@ naming the function, the call and the first byte that differs (`cities+0x1a2`).
   build does (CI runs them).  `tools/unit_coverage.py` lists the functions with
   cases by file (`tests/unit/cases.tsv`).
 * **When the code changes**.  Renamed or removed functions are skipped (named in the report: the
-  16 cases of `rules_from_scenario`, removed when the rules were built in, of the 11,119 recorded); a change of the
+  16 cases of `rules_from_scenario`, removed when the rules were built in, and the 8 of
+  `pedia_end_modal`, gone into its callers, of the 11,119 recorded); a change of the
   game data's size or layout needs a new recording (`make unit-record`, about an hour), as does a
   function whose arguments change (a free function whose parameter types change but whose argument
-  words mean the same, `int` -> `RECT *`, is still found by its name).  A failing case after an intended change of behaviour: check it
+  words mean the same, `int` -> `RECT *`, is still found by its name).  A function merged into
+  another that does the same keeps its cases: `python3 tools/unit_rename.py OLD=NEW` (ELF symbols)
+  gives them to the one that's left.  A failing case after an intended change of behaviour: check it
   against the replays (which compare with the original), then record again.
 
 ## Browser version

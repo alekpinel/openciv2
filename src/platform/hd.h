@@ -73,6 +73,17 @@ int hd_herald_find(const char *code, HdHerald *h, char *path, size_t n);
    .webp), its size in the game's pixels in *w x *h (240 high, as wide as
    the picture's proportions make it). */
 int hd_wonder_find(int n, int installed, int *w, int *h, char *path, size_t len);
+/* The caption drawn over OpenCiv2's own wonder movie (video.c: the wonder's
+   name, then its effect, newlines between the effect's lines; the game's
+   text, in its code page): set by the game before it plays one
+   (WonderMovieWindow::play). */
+void hd_wonder_caption(const char *name, const char *effect);
+/* (text.c) The game's text s (n bytes, < 0: to the NUL) as Unicode, up to
+   max into out: their number; a caption's line in Uncial Antiqua, px pixels
+   to the em: its coverage, *w x *h (free it; NULL: nothing). */
+int plat_text_unicode(const char *s, int n, unsigned *out, int max);
+double plat_seg_dist2(double px, double py, double ax, double ay, double bx, double by);
+unsigned char *plat_text_caption(const unsigned *cp, int n, float px, int *w, int *h);
 
 /* The game's side (src/auto/graphics*.cpp).  Surfaces are named by their
    pixels (DibSurface::bits); rectangles are in surface pixels. */

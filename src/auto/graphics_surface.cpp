@@ -191,7 +191,7 @@ i32 DibSurface::load_gif_file(const char *filename,uint first_color,uint color_c
   else {
     ret = file.get_size();
     mem = mem_handle_alloc(ret);
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     if (mem == 0) {
       ret = 0;
     }
@@ -200,7 +200,7 @@ i32 DibSurface::load_gif_file(const char *filename,uint first_color,uint color_c
       ret = file.get_size();
       file.read((char *)buffer,ret);
       buffer = mem_handle_unlock(mem);
-      win_flush_pending_msgs();
+      win_dispatch_custom_msgs();
       if (mem == 0) {
         dbg_logf_str((const char *)&str_error_gif_resource_not_found,filename);
         ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->report(3,(const char*)&str_err_resourcenotfound,(const char*)&str_d_ss_smeds32_port_cpp_2,0x382);
@@ -220,9 +220,9 @@ i32 DibSurface::load_gif_file(const char *filename,uint first_color,uint color_c
           else {
             table_size = 1 << (data[10] & 7U) + 1;
             cursor = data + 0xd;
-            win_flush_pending_msgs();
+            win_dispatch_custom_msgs();
             if (palette != 0) {
-              win_flush_pending_msgs();
+              win_dispatch_custom_msgs();
               if (0x100 < (int)(color_count + first_color)) {
                 color_count = 0x100 - first_color;
               }
@@ -231,7 +231,7 @@ i32 DibSurface::load_gif_file(const char *filename,uint first_color,uint color_c
               }
               (palette)->set_rgb(first_color,color_count,(u8 *)cursor)
               ;
-              win_flush_pending_msgs();
+              win_dispatch_custom_msgs();
             }
             for (cursor = data + table_size * 3 + 0xd; *cursor == '\0'; cursor++)
             {
@@ -253,11 +253,11 @@ i32 DibSurface::load_gif_file(const char *filename,uint first_color,uint color_c
               else {
                 lzw_min_code = image_desc[9];
                 image_data = image_desc + 10;
-                win_flush_pending_msgs();
+                win_dispatch_custom_msgs();
                 gif_lzw_decode((byte *)image_data,first_color,
                              (ushort)lzw_min_code,stride
                              ,width2,height2,(i8 *)bits);
-                win_flush_pending_msgs();
+                win_dispatch_custom_msgs();
                 set_palette(palette);
                 result = dib_is_top_down(dib);
                 if (result == 0) {
@@ -334,14 +334,12 @@ i32 DibSurface::load_gif_resource(int res_id,uint first_color,uint color_count,G
     result = _strcmp(data,((i8 *)&gif_sig_resource));
     if (result == 0) {
       dbg_logf((const char *)&str_error_resource_is_not_a_gif_2,res_id);
-      res_unlock(res);
       res_free(res);
       ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->report(4,(const char*)&str_err_badpicformat_4,(const char*)&str_d_ss_smeds32_port_cpp_7,0x3ff);
       ret = 0;
     }
     else if ((data[10] & 0x80U) == 0) {
       dbg_logf((const char *)&str_error_gif_contains_no_global_color_map_2,res_id);
-      res_unlock(res);
       res_free(res);
       ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->report(4,(const char*)&str_err_badpicformat_5,(const char*)&str_d_ss_smeds32_port_cpp_8,0x408);
       ret = 0;
@@ -358,7 +356,7 @@ i32 DibSurface::load_gif_resource(int res_id,uint first_color,uint color_count,G
         }
         (palette)->set_rgb(first_color,color_count,(u8 *)cursor);
       }
-      win_flush_pending_msgs();
+      win_dispatch_custom_msgs();
       for (cursor = data + table_size * 3 + 0xd; *cursor == '\0'; cursor++) {
       }
       if ((*cursor == ',') || (*cursor == '!')) {
@@ -372,22 +370,20 @@ i32 DibSurface::load_gif_resource(int res_id,uint first_color,uint color_count,G
         resize(&rect);
         lzw_min_code = image_desc[9];
         image_data = image_desc + 10;
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         gif_lzw_decode((byte *)image_data,first_color,(ushort)lzw_min_code
                      ,stride,width2,height2,(i8 *)bits);
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         set_palette(palette);
         result = dib_is_top_down(dib);
         if (result == 0) {
           dib_flip_vertical(dib);
         }
-        res_unlock(res);
         res_free(res);
         ret = 1;
       }
       else {
         dbg_logf((const char *)&str_error_gif_image_block_not_found_2,res_id);
-        res_unlock(res);
         res_free(res);
         ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->report(4,(const char*)&str_err_badpicformat_6,(const char*)&str_d_ss_smeds32_port_cpp_9,0x424);
         ret = 0;
@@ -1298,7 +1294,6 @@ void GamePalette::load_ctab_res(i32 res_id)
     first = endian_from_le(*data);
     count = endian_from_le(data[1]);
     set_rgb(first,count,((u8 *)(data + 2)));
-    res_unlock(res);
     res_free(res);
   }
   return;
@@ -2253,7 +2248,7 @@ int Sprite::encode_from_surface(DibSurface *surface,int key_mode,RECT *src_rect)
             *out = run_starts[row];
             out[1] = run_lens[row];
             out += 2;
-            mem_move_src_dst(run_ptrs[row],out,
+            crt_memmove(out,run_ptrs[row],
                          run_lens[row]);
             out = (i32 *)((int)out + run_lens[row]);
           }
@@ -2593,7 +2588,7 @@ void Sprite::merge_at(Sprite *src,Sprite *dst,i32 unused,int dx, int dy)
           *out = *dst_cursor;
           out[1] = dst_cursor[1];
           value = out[1];
-          mem_move_src_dst((dst_cursor + 2),(out + 2),value);
+          crt_memmove((out + 2),(dst_cursor + 2),value);
           dst_cursor = (int *)((int)(dst_cursor + 2) + value);
           out = (int *)((int)(out + 2) + value);
           break;
@@ -2601,7 +2596,7 @@ void Sprite::merge_at(Sprite *src,Sprite *dst,i32 unused,int dx, int dy)
           *out = *src_cursor + dx;
           out[1] = src_cursor[1];
           value = out[1];
-          mem_move_src_dst((src_cursor + 2),(out + 2),value);
+          crt_memmove((out + 2),(src_cursor + 2),value);
           src_cursor = (int *)((int)(src_cursor + 2) + value);
           out = (int *)((int)(out + 2) + value);
           break;

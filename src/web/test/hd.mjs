@@ -27,7 +27,7 @@
 import {writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
-import {ROOT, WEB, zipFolder, serve, browser, tmpDir, clickPlay} from './cdp.mjs';
+import {ROOT, WEB, zipFolder, serve, browser, tmpDir, clickPlay, settler} from './cdp.mjs';
 
 const OUT = join(ROOT, 'run', 'web-hd');
 const GAME = process.argv[2] || process.env.CIV2_GAME || join(homedir(), 'Civ2');
@@ -97,22 +97,16 @@ async function main() {
         }
         throw new Error('timed out: ' + what);
     };
-    const frame = () => evaluate('(() => { const c = document.getElementById("screen"); if (!c || !c.width) return 0;' +
-        ' const d = new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer);' +
-        ' let h = 0; for (let i = 0; i < d.length; i += 7) h = (h * 31 + d[i]) | 0; return h; })()');
-    const settle = async (quiet, most) => {
-        const start = performance.now();
-        let last = await frame(), since = start;
-        while (performance.now() - start < most) {
-            await sleep(250);
-            const f = await frame();
-            if (f !== last) {
-                last = f;
-                since = performance.now();
-            } else if (performance.now() - since >= quiet)
-                return Math.round(since - start);
+    const settle = settler(evaluate, 250);
+    // after a start: the main menu (or its first question), the opening
+    // video (Video/OPENING.AVI, 92 s, with a copy of the game that has the
+    // CD's videos and Classic graphics) skipped by a key while the picture
+    // keeps changing (a dialog's never does: no key falls on one)
+    const started = async () => {
+        for (let i = 0; i < 3 && await settle(3000, 15000) < 0; i++) {
+            log('the opening video skipped');
+            await key('Space', 32, ' ');
         }
-        return -1;
     };
     // the canvas's size against the desktop's (its CSS size in device
     // pixels: the device pixel ratio 2), and the share of its 2x2 blocks
@@ -176,7 +170,7 @@ async function main() {
         log('game: ' + await evaluate('window.civ2Status'));
         // the game's Settings (the main menu's last choice)
         const toMenu = async () => {
-            await settle(3000, 60000);
+            await started();
             if (!await evaluate('(() => { const c = document.getElementById("screen");' +
                                 ' const d = c.getContext("2d").getImageData(c.width - 8, c.height >> 1, 1, 1).data; return d[0] + d[1] + d[2] > 0; })()')) {
                 await key('Enter', 13);     // (the heralds' question, the first time)
@@ -333,7 +327,9 @@ async function main() {
         const opened = performance.now();
         const said0 = await waitFor('(() => { const l = document.getElementById("loading");' +
                                     ' return l && !l.hidden && l.textContent || window.civ2Timing && window.civ2Timing.frame; })()',
-                                    1000, 'a word from the page at once');
+                                    // (3 s: 1 s timed out on a loaded machine, the page
+                                    // there still loading its script)
+                                    3000, 'a word from the page at once');
         await waitFor('window.civ2Timing && window.civ2Timing.frame', START_MS, `the first frame within ${START_MS} ms`);
         const timing = await evaluate('window.civ2Timing');
         log(`a later start: "${said0}" ${Math.round(performance.now() - opened)} ms; ${JSON.stringify(timing)}`);
@@ -346,7 +342,7 @@ async function main() {
         await clickPlay(send);
         await waitFor('window.civ2Status && /Starting/.test(window.civ2Status)', 60000, 'the start without HD');
         await waitFor('(window.civ2Stats || {}).hdFrames > 0', 60000, 'a sharp frame');
-        await settle(3000, 60000);
+        await started();
         st = await canvasState();
         const text = await firstScreen();
         log('sharp: ' + JSON.stringify(st) + ', the first screen\'s text: ' + text.toFixed(3));
@@ -362,7 +358,7 @@ async function main() {
         await send('Page.navigate', {url: url + '?hd=0&sharp=0'});
         await clickPlay(send);
         await waitFor('window.civ2Status && /Starting/.test(window.civ2Status)', 60000, 'the start without HD');
-        await settle(3000, 60000);
+        await started();
         await loadMap();
         st = await canvasState();
         log('?hd=0&sharp=0: ' + JSON.stringify(st) + `; the module's memory ${Math.round((await evaluate('window.civ2Stats')).memoryBytes / 1e6)} MB`);
@@ -412,7 +408,7 @@ async function main() {
         await key('Enter', 13);             // Restart now
         await waitFor('!window.civ2Before && window.civ2Status', 60000, 'the page loaded again');
         await waitFor('window.civ2Status && /Starting/.test(window.civ2Status)', 60000, 'the start with Classic graphics');
-        await settle(3000, 60000);
+        await started();
         await shot('09-classic');
         if (await evaluate('window.civ2Hd'))
             throw new Error('the art loaded with Classic graphics');

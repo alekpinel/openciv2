@@ -185,3 +185,10 @@ int host_add_original(void)
 {
     return -1;
 }
+
+/* (files are at hand on disk here: host.h) */
+int host_file_ready(const char *path)
+{
+    (void)path;
+    return 1;
+}

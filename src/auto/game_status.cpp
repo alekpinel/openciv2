@@ -11,38 +11,6 @@
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl status_window_global_init(void)
-
-{
-  status_window_static_init();
-  status_window_reg_atexit();
-  return;
-}
-
-/* 00568b1a auto */
-void __cdecl status_window_static_init(void)
-
-{
-  ((FrameWindow *)((i8 *)&status_wnd.window))->FrameWindow::construct();
-  return;
-}
-
-/* 00568b34 auto */
-void __cdecl status_window_reg_atexit(void)
-
-{
-  _atexit(status_window_static_dtor);
-  return;
-}
-
-/* 00568b51 auto */
-void __cdecl status_window_static_dtor(void)
-
-{
-  ((FrameWindow *)((i8 *)&status_wnd.window))->FrameWindow::destruct();
-  return;
-}
-
 /* 00568b6b auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -52,38 +20,6 @@ void __cdecl status_window_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl status_info_font_global_init(void)
-
-{
-  status_info_font_static_init();
-  status_info_font_reg_atexit();
-  return;
-}
-
-/* 00568b85 auto */
-void __cdecl status_info_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&status_wnd.info_font))->init_empty();
-  return;
-}
-
-/* 00568b9f auto */
-void __cdecl status_info_font_reg_atexit(void)
-
-{
-  _atexit(status_info_font_static_dtor);
-  return;
-}
-
-/* 00568bbc auto */
-void __cdecl status_info_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&status_wnd.info_font))->destroy();
-  return;
-}
-
 /* 00568bd6 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -92,38 +28,6 @@ void __cdecl status_info_font_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl status_font_global_init(void)
-
-{
-  status_font_static_init();
-  status_font_reg_atexit();
-  return;
-}
-
-/* 00568bf0 auto */
-void __cdecl status_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&status_font_block.status_font))->init_empty();
-  return;
-}
-
-/* 00568c0a auto */
-void __cdecl status_font_reg_atexit(void)
-
-{
-  _atexit(status_font_static_dtor);
-  return;
-}
-
-/* 00568c27 auto */
-void __cdecl status_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&status_font_block.status_font))->destroy();
-  return;
-}
 
 /* 00568c41 auto */
 void __cdecl status_wnd_on_minimize(void)
@@ -221,10 +125,10 @@ void __cdecl status_draw_civ_color(int civ)
     rect.top = status_wnd.client_bottom - 6;
     color = civ_color_primary(civ);
     gfx_fill_rect(&status_wnd.window,&rect,color);
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     ((DibSurface *)((i8 *)&status_wnd.window))->wnd_blit_surface_rect((RECT *)&rect.left);
     ((DibSurface *)((i8 *)&status_wnd.window))->reset_clip();
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
   }
   return;
 }
@@ -265,10 +169,10 @@ void __cdecl status_draw_end_of_turn(int blit)
     text_append_label(0x1c);
     text_append_rparen();
     gfx_draw_text((const char *)&textbuf.buf,text_x,text_y + line_height - 1);
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     if (blit != 0) {
       ((DibSurface *)((i8 *)&status_wnd.window))->wnd_blit_surface_rect((RECT *)&frame_texture_surface_block.status_end_turn_rect);
-      win_flush_pending_msgs();
+      win_dispatch_custom_msgs();
     }
     ((DibSurface *)((i8 *)&status_wnd.window))->reset_clip();
   }
@@ -464,9 +368,9 @@ void __cdecl status_draw_info(int full_redraw)
   gfx_reset_zoom_scale();
   ((DibSurface *)((i8 *)&status_wnd.window))->reset_clip();
   if (full_redraw != 0) {
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     ((DibSurface *)((i8 *)&status_wnd.window))->wnd_blit_surface_rect((RECT *)&frame_texture_surface_block.status_upper_rect);
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
   }
   return;
 }
@@ -919,14 +823,14 @@ void __cdecl status_wnd_repaint(void)
     gfx_set_draw_target(&status_wnd.window);
     rect_set_xywh((RECT *)&frame_texture_surface_block.status_upper_rect,(uint)(*(byte *)&status_font_block.status_panel_x),0,status_font_block.status_panel_width,status_wnd.upper_panel_height);
     rect_set_xywh((RECT *)&status_wnd.lower_rect,(uint)(*(byte *)&status_font_block.status_panel_x),0,status_font_block.status_panel_width,status_font_block.status_lower_panel_height);
-    rect_offset((RECT *)&frame_texture_surface_block.status_upper_rect,status_wnd.client_x,status_wnd.client_y);
-    rect_offset((RECT *)&status_wnd.lower_rect,status_wnd.client_x,(uint)(*(byte *)&status_wnd.panel_gap) + frame_texture_surface_block.status_upper_rect_bottom);
+    OffsetRect((RECT *)&frame_texture_surface_block.status_upper_rect,status_wnd.client_x,status_wnd.client_y);
+    OffsetRect((RECT *)&status_wnd.lower_rect,status_wnd.client_x,(uint)(*(byte *)&status_wnd.panel_gap) + frame_texture_surface_block.status_upper_rect_bottom);
     status_redraw(0);
     ((FrameWindow *)((i8 *)&status_wnd.window))->FrameWindow::draw_caption();
     ((DibSurface *)((i8 *)&status_wnd.window))->reset_clip();
     if (status_font_block.status_lower_panel_height != 0) {
-      rect_set(&bevel_rect,frame_texture_surface_block.status_upper_rect,frame_texture_surface_block.status_upper_rect_bottom,frame_texture_surface_block.status_upper_rect_right,status_wnd.lower_rect_top);
-      rect_inflate(&bevel_rect,ui_metrics.bevel_width,0);
+      SetRect(&bevel_rect,frame_texture_surface_block.status_upper_rect,frame_texture_surface_block.status_upper_rect_bottom,frame_texture_surface_block.status_upper_rect_right,status_wnd.lower_rect_top);
+      InflateRect(&bevel_rect,ui_metrics.bevel_width,0);
       inner_rect.left = bevel_rect.left;
       inner_rect.top = bevel_rect.top;
       inner_rect.right = bevel_rect.right;
@@ -940,7 +844,7 @@ void __cdecl status_wnd_repaint(void)
       bevel_rect.bottom = bevel_rect.top + ui_metrics.bevel_width;
       gfx_fill_rect(&status_wnd.window,&bevel_rect,ui_metrics.highlight_color);
       inner_height = rect_height(&inner_rect);
-      rect_offset(&bevel_rect,0,ui_metrics.bevel_width + inner_height);
+      OffsetRect(&bevel_rect,0,ui_metrics.bevel_width + inner_height);
       gfx_fill_rect(&status_wnd.window,&bevel_rect,ui_metrics.shadow_color);
     }
     ((DibSurface *)((i8 *)&status_wnd.window))->wnd_blit_surface();
@@ -990,15 +894,7 @@ void __cdecl status_calc_wnd_rect(void)
 }
 
 /* 0056aa7f auto */
-void __cdecl status_wnd_on_size(void)
-
-{
-  ((WndBase *)((i8 *)&status_wnd.wnd))->get_rect_in_parent((RECT *)&minimap_wnd_rect_block.status_wnd_rect);
-  return;
-}
-
-/* 0056aaa5 auto */
-void __cdecl status_wnd_on_move(void)
+void __cdecl status_wnd_save_rect(void)
 
 {
   ((WndBase *)((i8 *)&status_wnd.wnd))->get_rect_in_parent((RECT *)&minimap_wnd_rect_block.status_wnd_rect);
@@ -1045,8 +941,8 @@ void __cdecl status_wnd_open(void)
   ((WndHandlers *)((i8 *)&status_wnd.wnd_events))->set_keydown_handler(map_window_key);
   ((WndHandlers *)((i8 *)&status_wnd.wnd_events))->set_char_handler((WndKeyFn)map_window_ascii);
   ((SurfaceWindow *)((i8 *)&status_wnd.window))->set_redraw_callback(status_wnd_repaint);
-  ((WndHandlers *)((i8 *)&status_wnd.wnd_events))->set_size_handler((WndSizeFn)status_wnd_on_size);
-  ((WndHandlers *)((i8 *)&status_wnd.wnd_events))->set_move_handler((WndMouseFn)status_wnd_on_move);
+  ((WndHandlers *)((i8 *)&status_wnd.wnd_events))->set_size_handler((WndSizeFn)status_wnd_save_rect);
+  ((WndHandlers *)((i8 *)&status_wnd.wnd_events))->set_move_handler((WndMouseFn)status_wnd_save_rect);
   ((SurfaceWindow *)((i8 *)&status_wnd.window))->repaint();
   if (game.multiplayer != 1) {
     ((SurfaceWindow *)((i8 *)&status_wnd.window))->SurfaceWindow::show();
@@ -1114,11 +1010,11 @@ void __cdecl status_draw_timer_bar(int percent,int color)
         width = rect_width(&bar_rect);
         bar_rect.right = bar_rect.left + (percent * width) / 100;
         gfx_fill_rect(&status_wnd.window,&bar_rect,color);
-        win_flush_pending_msgs();
+        win_dispatch_custom_msgs();
         ((DibSurface *)((i8 *)&status_wnd.window))->wnd_blit_surface_rect(&bar_rect);
       }
       ((DibSurface *)((i8 *)&status_wnd.window))->reset_clip();
-      win_flush_pending_msgs();
+      win_dispatch_custom_msgs();
     }
   }
   return;

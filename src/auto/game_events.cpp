@@ -2,39 +2,6 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 
-/* 004675b0 auto */
-void __cdecl scenario_events_global_init(void)
-
-{
-  scenario_events_static_init();
-  scenario_events_reg_atexit();
-  return;
-}
-
-/* 004675ca auto */
-void __cdecl scenario_events_static_init(void)
-
-{
-  new (&unit_types_block.scenario_events, GameNewAt()) ScenarioEvents(50000);
-  return;
-}
-
-/* 004675e9 auto */
-void __cdecl scenario_events_reg_atexit(void)
-
-{
-  _atexit(scenario_events_static_dtor);
-  return;
-}
-
-/* 00467606 auto */
-void __cdecl scenario_events_static_dtor(void)
-
-{
-  ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->~ScenarioEvents();
-  return;
-}
-
 /* 0048308f auto */
 void __cdecl events_relink_pool(void)
 
@@ -3334,7 +3301,7 @@ void __cdecl events_write_actions(FILE *fp,ScenarioEvent *event)
           return;
         }
         _sprintf(line,str_veteran_s,
-                 ((i8 *)&events_veteran_yes_no_strs) + ((event->create_veteran != 0) - 1 & 4));
+                 events_veteran_yes_no_strs[event->create_veteran == 0]);
         rc = _fputs(line,fp);
         if (rc == -1) {
           return;

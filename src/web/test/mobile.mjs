@@ -44,7 +44,7 @@
 
 import {writeFileSync, mkdirSync, rmSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
-import {ROOT, WEB, serve, browser, tmpDir, clickPlay} from './cdp.mjs';
+import {ROOT, WEB, serve, browser, tmpDir, clickPlay, settler} from './cdp.mjs';
 
 const OUT = join(ROOT, 'run', 'web-mobile');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -115,22 +115,9 @@ async function main() {
         }
         throw new Error('timed out: ' + what);
     };
-    // the screen quiet for `quiet` ms (no row of the frame changed:
-    // civ2Stats.hdRows, host.js), at most `most`
-    const rows = () => evaluate('(window.civ2Stats || {}).hdRows || 0');
-    const settle = async (quiet = 1500, most = 30000) => {
-        const start = performance.now();
-        let last = await rows(), since = start;
-        while (performance.now() - start < most) {
-            await sleep(200);
-            const f = await rows();
-            if (f !== last) {
-                last = f;
-                since = performance.now();
-            } else if (performance.now() - since >= quiet)
-                return;
-        }
-    };
+    // the picture settled (cdp.mjs: still for `quiet` ms, or only the
+    // active unit's blink), at most `most`: the ms it took, -1 if not
+    const settle = settler(evaluate, 200);
     const key = async (code, vk, k = code) => {
         for (const type of ['rawKeyDown', 'keyUp'])
             await send('Input.dispatchKeyEvent', {type, code, key: k, windowsVirtualKeyCode: vk});

@@ -24,7 +24,8 @@ Johnson's: tools/build_hd_pack.py) at the commit pinned in data/own-assets.json 
 path, SHA-256 and size).  They are not part of this repository
 (.gitignore): make own-assets runs this, and the builds that pack or run
 with them (make, make port, make native, make windows, make web; the
-release's jobs) run it first.
+release's jobs) run it first.  It then makes data/native/maps, Freeciv's
+maps as premade worlds (tools/freeciv_maps.py, data/freeciv-maps.json).
 
     python3 tools/build_own_assets.py [--force] [--music DIR] [--heralds DIR] [--sound DIR]
         [--wonders DIR] [--portraits DIR]
@@ -314,6 +315,9 @@ def main():
     ap.add_argument('--portraits', default=PORTRAITS,
                     help='where to write the historical leaders\' portraits (default data/native/portraits)')
     ensure(ap.parse_args())
+    # Freeciv's maps, the premade worlds (data/native/maps: tools/freeciv_maps.py)
+    import freeciv_maps
+    freeciv_maps.ensure()
 
 
 if __name__ == '__main__':

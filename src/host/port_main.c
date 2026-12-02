@@ -114,6 +114,8 @@ u32 HOST(restart)(Host *h, u32 now) { (void)h; return (u32)host_restart((int)now
 /* (the game's folder, as the system names it: setup_choose_game's) */
 static char game_folder[4096];
 u32 HOST(add_original)(Host *h) { (void)h; return (u32)setup_add_original(game_folder); }
+/* (the files are on disk: host.h) */
+u32 HOST(file_ready)(Host *h, u32 path) { (void)h; (void)path; return 1; }
 void HOST(resize_desktop)(Host *h, u32 w, u32 hh) { (void)h; host_resize_desktop((int)w, (int)hh); }
 
 static u32 event_out(int got, const HostEvent *e, u32 out)

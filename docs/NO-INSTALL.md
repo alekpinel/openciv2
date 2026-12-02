@@ -121,7 +121,7 @@ graphics (above).  Without the art too the game does not start: it says what is 
 | `Sound\*.WAV` (78) | the sound effects (below) | replaced: OpenCiv2's own (`data/native/sound`) |
 | `Music\Track02`-`12.wav` (11) | the CD's music | replaced: OpenCiv2's own (`data/native/music`, below) |
 | `Video\*.AVI` (37), `KINGS\*.AVI` (21), `LOSER.AVI` | the opening, the High Council, the wonders, the launch, the heralds, the defeat | out of scope: the game runs without them; with HD graphics a tribe's herald of OpenCiv2's own plays without `KINGS` (the Russians': `data/native/heralds`, made by `make own-assets`; [HD-GRAPHICS.md](HD-GRAPHICS.md), *Your own heralds*); a wonder's movie of OpenCiv2's own plays without `Video` (the Pyramids': `data/native/wonders`; *Wonder movies* below) |
-| `SCENARIO\`, `*.SCN`, `*.MP`, `ROME.TXT`, `WWII.TXT`, `ALEXANDR.TXT` | scenarios and premade maps | out of scope |
+| `SCENARIO\`, `*.SCN`, `*.MP`, `ROME.TXT`, `WWII.TXT`, `ALEXANDR.TXT` | scenarios and premade maps | scenarios out of scope; premade maps: OpenCiv2 carries ten of Freeciv's (`data/native/maps`; [EXTRAS.md](EXTRAS.md), *Premade worlds*) |
 | `CIV2FANW.TXT`, `CIV2FAQ.TXT`, `PATCH.TXT`, `README.TXT`, `Readmev13.txt`, `LEADERS.TXT`, `MISC.TXT`, `SC.TXT`, `TUTORIAL.SAV`, `Civ2Map.exe`, `Uninst.isu`, `Vfwfix.reg`, `smeds.log`, `XDaemon.log`, `EReg\` (8 files) | read by no part of the game (documents, the installer, the map editor's program, logs, registration) | droppable |
 
 ## The pictures made from the art
@@ -331,12 +331,21 @@ player's city completes a wonder (with the game option *Wonder Movies*; not in s
 from the World menu's list of wonders; 320 x 240, 31 to 48 s, Intel Indeo 4.1 with 22050 Hz
 8-bit stereo sound.  Without the `Video` folder the game plays none.
 
-Replaced, for now one of the 28: OpenCiv2's own movie of the Pyramids (wonder 0), 11 s, its
-caption (the wonder's name, then its effect) in the picture, made for OpenCiv2 (a painted still
-from Gemini 3 Pro Image, an 8-second shot with sound from it by the Gemini Omni video model,
-the caption set with ffmpeg in the free font Uncial Antiqua; the sources and prompts are in the
-asset repository's `assets/wonders/00`).  Each movie is two files, `data/native/wonders/wonderNN.webp`,
-the picture (an animated WebP, 854 x 480 at 15 frames a second, 2.9 MB), and `wonderNN.ogg`, its
+Replaced, for now one of the 28: OpenCiv2's own movie of the Pyramids (wonder 0), 11 s, made
+for OpenCiv2 (a painted still from Gemini 3 Pro Image, an 8-second shot with sound from it by
+the Gemini Omni video model, its last frame held and darkened with ffmpeg; the sources and
+prompts are in the asset repository's `assets/wonders/00`).  Its picture has no words: the
+game draws its caption over it as it plays (`src/platform/video.c`: `hd_wonder_caption`,
+`caption_frame`), in the game's language: the wonder's name (the rules' improvement name) from
+8.4 s before the end to 4.6 s before, then its effect (the text `wonder.effect.NN`,
+`src/host/texts.h` and each translation, a newline between its lines) from 4.4 s to 0.6 s
+before, each fading in and out over 0.6 s, centred at 30% and about 70% of the height, over
+the frame at the picture's resolution (so in Classic and HD graphics alike), in Uncial Antiqua
+(`data/native/fonts/UncialAntiqua-Regular.ttf`, SIL Open Font License 1.1:
+`OFL-UncialAntiqua.txt`; a line with a character it lacks, Greek or Chinese, all in the
+translations' Noto Serif files: `src/platform/text.c`, `plat_text_caption`), parchment with a
+dark border and a shadow.  Each movie is two files, `data/native/wonders/wonderNN.webp`,
+the picture (an animated WebP, 854 x 480 at 15 frames a second, 2.5 MB), and `wonderNN.ogg`, its
 sound (Ogg Vorbis, 48 kHz stereo), from OpenCiv2's repository of assets
 [openciv2/openciv2-assets](https://github.com/openciv2/openciv2-assets) (`assets/wonders/`; MIT, as
 OpenCiv2), fetched by `make own-assets` with the music and copied as they are; `make

@@ -788,11 +788,20 @@ typedef struct EditControl : Control {
 static_assert(sizeof(EditControl) == 0x48, "");
 static_assert(__builtin_offsetof(EditControl, keep_sel) == 0x38 && __builtin_offsetof(EditControl, field_39) == 0x39 && __builtin_offsetof(EditControl, edit_style) == 0x3c, "");
 
-/* A combo box (combo_ctor 00418ab0, 0x38 bytes: EditorWindow.combos; type 10). */
-typedef struct ComboBox : Control {
+/* What a combo box and a list box share: the count of their items and
+   their callbacks, which list_ctrl_subclass_wndproc calls. */
+typedef struct ListControl : Control {
     union { u32 field_2c; u32 item_count; };
     union { u32 field_30; CtrlNotifyFn on_dblclick; };
     union { u32 field_34; CtrlNotifyFn on_select; };
+    /* methods */
+    void fire_dblclick();    /* 005d3720 (and the list box's 005d3f30) */
+    void fire_selchange();    /* 005d3760 (and the list box's 005d3f70) */
+} ListControl;
+static_assert(sizeof(ListControl) == 0x38, "");
+
+/* A combo box (combo_ctor 00418ab0, 0x38 bytes: EditorWindow.combos; type 10). */
+typedef struct ComboBox : ListControl {
     /* methods */
     void create(Wnd *parent,i32 ctrl_id,RECT *rect);    /* 00418bf0 */
     void set_font(GameFont *font);    /* 00418c70 */
@@ -801,17 +810,12 @@ typedef struct ComboBox : Control {
     i32 get_cur_sel();    /* 00418d60 */
     void set_cur_sel(int index);    /* 00418d90 */
     void set_callback(CtrlNotifyFn callback);    /* 00418dd0 */
-    void fire_dblclick();    /* 005d3720 */
-    void fire_selchange();    /* 005d3760 */
 } ComboBox;
 static_assert(sizeof(ComboBox) == 0x38, "");
 
 /* A list box (listbox_ctor 00418e00, which is the list box's constructor:
    operator_new(0x3c), EditorWindow.list_box; type 7). */
-typedef struct ListBox : Control {
-    union { u32 field_2c; u32 item_count; };
-    union { u32 field_30; CtrlNotifyFn on_dblclick; };
-    union { u32 field_34; CtrlNotifyFn on_select; };
+typedef struct ListBox : ListControl {
     union { u32 field_38; u32 font; };
     /* methods */
     ListBox *construct();    /* 00418e00 */
@@ -828,8 +832,6 @@ typedef struct ListBox : Control {
     ListBox *scalar_destruct(uint flags);    /* 005a94d0 */
     void get_text(i32 index,char *buffer);    /* 005a9670 */
     void get_sel_text(char *buffer);    /* 005a96b0 */
-    void fire_dblclick();    /* 005d3f30 */
-    void fire_selchange();    /* 005d3f70 */
 } ListBox;
 static_assert(sizeof(ListBox) == 0x3c, "");
 
@@ -1006,14 +1008,14 @@ typedef struct FileObject {
     /* methods */
     i32 create(const char *path);    /* 00421bf0 */
     i32 map_close();    /* 00421c30 */
-    void write(char *data,i32 size);    /* 00421c60 */
+    i32 write(char *buf,DWORD size);    /* 00421c60 */
     i32 open(const char *path);    /* 004929c0 */
     i32 get_size();    /* 00492a80 */
-    void read(char *buf,i32 size);    /* 004bb370 */
+    i32 read(LPVOID buf,DWORD size);    /* 004bb370 */
     FileObject *init();    /* 005d7c00 */
     i32 close();    /* 005d7c6e */
     i32 seek_cur(i32 offset);    /* 00492a00 */
-    void read_line(char *buf,i32 max_len);    /* 00492a40 */
+    int read_line(char *buf,int max_len);    /* 00492a40 */
 } FileObject;
 #ifdef __cplusplus
 static_assert(sizeof(FileObject) == 0x98, "");
@@ -1351,7 +1353,6 @@ typedef struct NetMsgQueue {
     u32 prio_count;                 /* 0x5dd4 */
     /* methods */
     NetMsgQueue *construct();    /* 00514220 */
-    void clear();    /* 00514254 */
     void reset();    /* 00514272 */
     i32 enqueue(int sender,NetMsg *msg,uint msg_size);    /* 0051438f */
     i32 dequeue(i32 *out_sender,i32 *out_msg,i32 *out_size,int priority_only);    /* 005149d6 */
@@ -1926,7 +1927,6 @@ typedef struct PtrList {
     i32 first_impl();    /* 005f0770 */
     i32 next_impl();    /* 005f0833 */
     void remove_current();    /* 005f0c69 */
-    void clear_impl();    /* 005f0e13 */
     void destruct();    /* 005f04c0 */
 } PtrList;
 
@@ -2305,7 +2305,6 @@ typedef struct AviPlayer : SurfaceWindow {
     void play();    /* 005dd3c2 */
     void play_range(u32 first_frame,u32 last_frame);    /* 005dd3f1 */
     void loop_range(u32 first_frame,u32 last_frame);    /* 005dd4c2 */
-    void pause();    /* 005dd51d */
     void set_double_size(i32 enable);    /* 005dd71e */
     void set_transparent(int enable);    /* 005dd761 */
     void call_end_callback();    /* 005e3550 */
@@ -2596,6 +2595,7 @@ typedef struct PediaWindow : SurfaceWindow {
     void draw_terrain_transform_column(GameFont *font2,int terrain2,int stats_top,int line_height,int right_col_x,int row_height);    /* part of draw_terrain_page */
     void show_terrain_modal(int terrain_id);    /* 00491c20 */
     void init_concept_list(RECT *unused_arg);    /* 004a69b0 */
+    void show_id_list(i32 count,const i32 *ids);
     PediaWindow();    /* 004f3feb */
     ~PediaWindow();    /* 004f44a7 */
     void clear_links();    /* 004f4793 */
@@ -3516,15 +3516,13 @@ typedef struct EndgameMovieWindow : ModalMenuWindow {
     DibSurface movie_frame_surface; /* 0x1324 */
     RECT movie_caption_rect;        /* 0x136c */
     /* methods */
-    EndgameMovieWindow *defeat_movie_wnd_construct();    /* 004703d4 */
+    EndgameMovieWindow *movie_wnd_construct();    /* 004703d4 */
     i32 defeat_movie_wnd_create(uint civ);    /* 004705d7 */
     void defeat_movie_wnd_play();    /* 004708db */
     EndgameMovieWindow *defeat_movie_wnd_scalar_destruct(uint flags);    /* 00471020 */
-    EndgameMovieWindow *arrival_movie_wnd_construct();    /* 00471362 */
     i32 arrival_movie_wnd_create(int civ);    /* 00471565 */
     void arrival_movie_wnd_play();    /* 00471856 */
-    void defeat_movie_wnd_destruct();    /* 004704ec */
-    void arrival_movie_wnd_destruct();    /* 0047147a */
+    void movie_wnd_destruct();    /* 004704ec */
     void *arrival_movie_wnd_scalar_destruct(uint flags);    /* 004728c0 */
 } EndgameMovieWindow;
 static_assert(sizeof(EndgameMovieWindow) == 0x137c, "");

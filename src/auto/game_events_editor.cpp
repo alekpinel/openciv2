@@ -629,7 +629,7 @@ void __cdecl events_editor_fill_actions(i32 unused)
           else {
             snprintf(line,sizeof line,str_createunit_s_owner_s_veteran_s_homecity,
                      (i32)event->create_unit_name,(i32)event->create_owner_name,
-                     ((i8 *)&events_editor_yes_no_strs) + ((event->create_veteran != 0) - 1 & 4),
+                     events_editor_yes_no_strs[event->create_veteran == 0],
                      (i32)event->create_homecity);
           }
         }
@@ -2097,7 +2097,7 @@ void EditorWindow::events_editor_run()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if ((*(ScenarioEvents * *)&events_editor_backup) != (ScenarioEvents *)0x0) {
     (*(ScenarioEvents * *)&events_editor_backup)->events_delete(1);

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {vkOf, Wheel, desktopScale, argbToRgba, smallScreen, smallDesktop} from '../host.js';
 import {MemFS, makeWasi, normalize} from '../wasi.js';
-import {unzip, zip as makeZip, crc32} from '../zip.js';
+import {unzip, unzipBlob, zip as makeZip, crc32} from '../zip.js';
 import {savesKind, playerFiles, importPath, savesToImport} from '../saves.js';
 import {deflateRawSync, inflateRawSync} from 'node:zlib';
 import {iniGet, iniSet, hdWanted, hasOriginalPictures, ORIGINAL_PICTURES} from '../options.js';
@@ -107,6 +107,26 @@ for (let p = 5000, end = 5000 + v.getUint32(3030, true); p < end;) {
     p += 24 + len;
 }
 assert.deepEqual(names, ['.', '..', 'RULES.TXT']);
+// a lazy file (the game's movies and music): its size at once, its bytes
+// only once ready, let go when its last descriptor is closed
+let loads = 0;
+fs.putLazy('/civ2/VIDEO/A.AVI', 4, 1, async () => (loads++, new Uint8Array([1, 2, 3, 4])));
+n = str(1000, 'civ2/VIDEO/A.AVI');
+assert.equal(wasi.path_filestat_get(3, 0, 1000, n, 6000), 0);
+assert.equal(v.getBigUint64(6000 + 32, true), 4n);
+assert.equal(loads, 0);
+assert.equal(wasi.path_open(3, 0, 1000, n, 0, 2n, 0n, 0, 2000), 29);     // (not ready: EIO)
+assert.equal(await fs.ready('/civ2/VIDEO/A.AVI'), 1);
+assert.equal(await fs.ready('/civ2/VIDEO/NONE.AVI'), 0);
+assert.equal(wasi.path_open(3, 0, 1000, n, 0, 2n, 0n, 0, 2000), 0);
+const lazyFd = v.getUint32(2000, true);
+v.setUint32(3000, 4000, true); v.setUint32(3004, 4, true);
+assert.equal(wasi.fd_read(lazyFd, 3000, 1, 3010), 0);
+assert.deepEqual([...u8.subarray(4000, 4004)], [1, 2, 3, 4]);
+assert.equal(wasi.fd_close(lazyFd), 0);
+assert.equal(fs.files.get('/civ2/VIDEO/A.AVI').data, null);
+assert.equal(await fs.ready('/civ2/VIDEO/A.AVI'), 1);
+assert.equal(loads, 2);
 // exit
 assert.throws(() => wasi.proc_exit(3), (e) => e.code === 3);
 
@@ -136,6 +156,12 @@ const text = Buffer.from('RULES '.repeat(100));
 const files = await unzip(zip([['Civ2/RULES.TXT', text, true], ['Civ2/Sound\\A.WAV', Buffer.from('wav'), false]]));
 assert.deepEqual(files.map((f) => f.name), ['Civ2/RULES.TXT', 'Civ2/Sound/A.WAV']);
 assert.equal(Buffer.from(files[0].data).toString(), text.toString());
+// the same from a Blob, each file read only when asked (unzipBlob: a game's
+// archive never read whole)
+const lazyZip = await unzipBlob(new Blob([zip([['Civ2/RULES.TXT', text, true], ['Civ2/Sound\\A.WAV', Buffer.from('wav'), false]])]));
+assert.deepEqual(lazyZip.map((f) => [f.name, f.file.size]), [['Civ2/RULES.TXT', text.length], ['Civ2/Sound/A.WAV', 3]]);
+assert.equal(Buffer.from(await lazyZip[0].file.arrayBuffer()).toString(), text.toString());
+assert.equal(Buffer.from(await lazyZip[1].file.arrayBuffer()).toString(), 'wav');
 
 // .zip written (saves.js's export) and read back: deflated where smaller,
 // stored otherwise, an empty file, a name not in ASCII

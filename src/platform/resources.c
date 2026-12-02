@@ -410,15 +410,6 @@ static const CtlShape *ctl_shapes(int id, int *n)
     return all[id - 301].s;
 }
 
-static double ctl_seg2(double px, double py, const float *p, const float *q)
-{
-    double dx = q[0] - p[0], dy = q[1] - p[1], l = dx * dx + dy * dy, t = ((px - p[0]) * dx + (py - p[1]) * dy) / l;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
-    dx = p[0] + t * dx - px;
-    dy = p[1] + t * dy - py;
-    return dx * dx + dy * dy;
-}
-
 static int ctl_inside(const CtlShape *s, double x, double y)
 {
     switch (s->kind) {
@@ -432,7 +423,8 @@ static int ctl_inside(const CtlShape *s, double x, double y)
     case 'r':
         return x >= s->a[0] && x < s->a[2] && y >= s->a[1] && y < s->a[3];
     default:
-        return ctl_seg2(x, y, s->a, s->a + 2) <= s->w * s->w / 4 || ctl_seg2(x, y, s->a + 2, s->a + 4) <= s->w * s->w / 4;
+        return plat_seg_dist2(x, y, s->a[0], s->a[1], s->a[2], s->a[3]) <= s->w * s->w / 4 ||
+               plat_seg_dist2(x, y, s->a[2], s->a[3], s->a[4], s->a[5]) <= s->w * s->w / 4;
     }
 }
 

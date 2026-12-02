@@ -44,7 +44,7 @@ static i32 civ_leader_title(int) { return (i32)(iptr)"King"; }
 static char *civ_leader_name(int) { return (char *)"Philip II"; }
 static void text_set_string_arg(int, const char *) {}
 static void text_set_number_arg(int, int) {}
-static void input_flush_events(void) {}
+static void win_drain_input_msgs(void) {}
 static void snd_play_effect(int, int, int, int) {}
 static void casualty_timeline_show(int) {}
 

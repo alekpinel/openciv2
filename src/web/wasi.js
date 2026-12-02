@@ -59,9 +59,35 @@ export class MemFS {
         this.mkdirs(parent(path));
         this.files.set(path, {data: null, size, mtime, read});
     }
+    // A file kept elsewhere (the browser's store: the game's movies and
+    // music), its size known: load() -> Promise of its bytes, read when the
+    // game says it will open it (ready) and let go when its last
+    // descriptor is closed.  Opened without that, it is an error (EIO).
+    putLazy(path, size, mtime, load) {
+        path = normalize(path);
+        this.mkdirs(parent(path));
+        this.files.set(path, {data: null, size, mtime, load, opens: 0});
+    }
+    // path's bytes at hand (a lazy file's loaded): 1, else 0 (no such file)
+    async ready(path) {
+        const f = this.files.get(normalize(path));
+        if (!f)
+            return 0;
+        if (f.load && !f.data) {
+            const p = f.loading || (f.loading = f.load());
+            try {
+                const d = await p;
+                if (!f.data)
+                    f.data = d;
+            } finally {
+                f.loading = null;
+            }
+        }
+        return 1;
+    }
     get(path) {
         const f = this.files.get(normalize(path));
-        return f && !f.read ? f.data.subarray(0, f.size) : null;
+        return f && !f.read && f.data ? f.data.subarray(0, f.size) : null;
     }
     // Entries of a directory: [name, isDir].
     list(dir) {
@@ -262,6 +288,12 @@ export function makeWasi(fs, args, env, memory, log = (fd, s) => (fd === 2 ? con
             }
             if (file.read && trunc)
                 return W.BADF;              // (read-only)
+            if (file.load && !file.data) {
+                log(2, p + ': opened before it was loaded (host_file_ready)');
+                return W.IO;
+            }
+            if (file.load)
+                file.opens++;
             const writing = (rights & (1n << 6n)) !== 0n;
             if (trunc && file.size) {
                 file.size = 0;
@@ -282,6 +314,11 @@ export function makeWasi(fs, args, env, memory, log = (fd, s) => (fd === 2 ? con
                 return 0;
             if (f.dirty)
                 fs.changed(f.path);
+            // (a lazy file's bytes let go with its last descriptor, unless written)
+            if (f.file && f.file.load && --f.file.opens <= 0 && !f.dirty) {
+                f.file.opens = 0;
+                f.file.data = null;
+            }
             fds[fd] = undefined;
             return 0;
         },

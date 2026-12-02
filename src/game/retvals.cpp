@@ -32,7 +32,7 @@ void PediaWindow::load_description(int topic2)
   
   str_clear((char *)section_name);
   clear_links();
-  ui_pump_messages();
+  win_dispatch_all_messages();
   switch(category) {
   case 1:
     topic2 = pedia_advance_keys[topic2];

@@ -43,6 +43,54 @@ export async function unzip(buf, onfile = () => {}) {
     return out;
 }
 
+// A .zip in a Blob (a File the player chose) -> [{name, file}], each file
+// an object read only when asked (file.arrayBuffer(); a stored one a slice
+// of the Blob itself), so that a game's 600 MB archive is never read whole
+// into memory (main.js: zipFiles; importFiles reads a file at a time)
+export async function unzipBlob(blob) {
+    const tail = Math.min(blob.size, 22 + 65535);
+    const tb = await blob.slice(blob.size - tail).arrayBuffer(), tv = new DataView(tb);
+    let end = -1;
+    for (let i = tail - 22; i >= 0; i--)
+        if (tv.getUint32(i, true) === 0x06054b50) {
+            end = i;
+            break;
+        }
+    if (end < 0)
+        throw new Error('not a zip archive');
+    const count = tv.getUint16(end + 10, true), cdSize = tv.getUint32(end + 12, true), cdAt = tv.getUint32(end + 16, true);
+    const cd = await blob.slice(cdAt, cdAt + cdSize).arrayBuffer(), v = new DataView(cd), u8 = new Uint8Array(cd);
+    const dec = new TextDecoder(), out = [];
+    let p = 0;
+    for (let k = 0; k < count; k++) {
+        if (v.getUint32(p, true) !== 0x02014b50)
+            throw new Error('damaged zip archive');
+        const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), size = v.getUint32(p + 24, true);
+        const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true);
+        const local = v.getUint32(p + 42, true);
+        const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen)).replace(/\\/g, '/');
+        p += 46 + nlen + xlen + clen;
+        if (name.endsWith('/'))
+            continue;
+        if (method !== 0 && method !== 8)
+            throw new Error(name + ': compressed in a way this page cannot read (method ' + method + ')');
+        // (where its bytes start: after its local header, read when needed)
+        const body = async () => {
+            const h = new DataView(await blob.slice(local, local + 30).arrayBuffer());
+            const start = local + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+            return blob.slice(start, start + csize);
+        };
+        out.push({name, file: {size, async arrayBuffer() {
+            const b = await body();
+            if (method === 0)
+                return b.arrayBuffer();
+            const s = b.stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            return new Response(s).arrayBuffer();
+        }}});
+    }
+    return out;
+}
+
 // ---- writing ----
 
 const CRC = new Int32Array(256).map((_, n) => {

@@ -1313,7 +1313,7 @@ void extras_city_status_draw(void)
         gfx_draw_text((const char *)&textbuf.buf, x, ty);
     }
     if (advisor_state.controls_created == 0) {
-        rect_set((RECT *)scroll_rect, (advisor_state.client_right - advisor_state.vscroll_width) - 2, status_list_top,
+        SetRect((RECT *)scroll_rect, (advisor_state.client_right - advisor_state.vscroll_width) - 2, status_list_top,
                  advisor_state.client_right - 2, list_bottom);
         advisor_state.scrollbar.create((Wnd *)&advisor_state.wnd, 200, (RECT *)scroll_rect, 1);
         advisor_state.scrollbar.set_range(0, max_row);

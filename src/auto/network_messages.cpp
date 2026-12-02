@@ -479,7 +479,7 @@ i8 NetSession::send_to(int player,NetMsg *msg)
   if (last_send_result < 0) {
     dbg_logf3((const char *)&str_sendtoconnections_failed_on_send_to_conn,player,last_send_result,(i32)msg->hdr.msg_type);
     if ((int)msg->hdr.msg_type == NM_POPUP) {
-      dbg_logf_str((const char *)&str_popup_type_s,(const char *)(((char *)&str_nm_pop_retiredie) + msg->args[0] * 0x20))
+      dbg_logf_str((const char *)&str_popup_type_s,str_nm_pop_retiredie[msg->args[0]])
       ;
     }
     ok = 0;
@@ -2712,7 +2712,7 @@ void NetSession::process_messages(int max_msgs,int wait_mode)
         ((u8 *)&unit_stack_check_enabled)[3] = '\0';
       }
       if ((net.msgq_normal_count < 0x12d) && (net.msgq_priority_count < 0x22)) {
-        ui_pump_messages();
+        win_dispatch_all_messages();
         max_msgs--;
       }
       if (net.msgq_priority_count < 0x22) {
@@ -2857,8 +2857,8 @@ void __cdecl net_on_secure_receive(ushort conn_id,void *data,unsigned long size,
           __itoa(offset,num_buf,10);
           dbg_logf_str((const char *)&str_offset_s_bytes,(const char *)num_buf);
           /* BF-181: a peer's type is not an unchecked diagnostic-name index. */
-          if ((uint)header[1] < sizeof str_nm_datagram / 0x20) {
-            dbg_logf_str((const char *)&str_type_s,(const char *)(((char *)&str_nm_datagram) + header[1] * 0x20));
+          if ((uint)header[1] < sizeof str_nm_datagram / sizeof str_nm_datagram[0]) {
+            dbg_logf_str((const char *)&str_type_s,str_nm_datagram[header[1]]);
           }
           else {
             __itoa(header[1],num_buf,10);

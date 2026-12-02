@@ -271,7 +271,7 @@ message by message and clock event by clock event.
   (byte overlays at offsets from the wrong list).  The state records'
   members indexed past a scalar or by bytes have their layout too (indexed
   byte accesses `((T *)&rec.member) + E` and `(((T *)&rec.member))[E]`,
-  E not a constant, in src/auto, src/game, src/native: 1,108 -> 15;
+  E not a constant, in src/auto, src/game, src/native: 1,108 -> 0;
   tools/cxx_records.py rewrites them from a specification of each array,
   the offset decomposed over its strides): the sprite blocks are arrays of
   Sprite of the lengths the original's start-up initializers give
@@ -291,11 +291,19 @@ message by message and clock event by clock event.
   the element is, a union's names beside the array (fortress_sprite,
   shield_icon_sprite, tile_shields, profile_difficulty); the flat overlays
   of the network's slots, map locks, stacked draws and spaceship parts are
-  gone.  The 15 left are text: the original's .rdata string pools read by
-  row (str_nm_datagram + type * 0x20, str_aircombt + effect * 9: rows
-  followed by other strings, which no array describes) and two strings in
-  an 8- or 12-byte symbol picked without a branch (`+ ((with_comma != 0) -
-  1 & 8)`).  Checked: every member's offset as before (the data's bytes the
+  gone.  The last 15 were text, typed afterwards: the original's .rdata
+  string pools are arrays of their rows (str_nm_datagram[169][32] and
+  str_nm_pop_retiredie[102][32], the network messages' and popups' names
+  for the log; str_aircombt[133][9], the sound effects' file names; the
+  pool's padding after its last row kept as its own symbol where the next
+  string's alignment doesn't cover it), the editors' "yes"/"no" pairs
+  [2][4], and the rules' abbreviations written with or without a comma
+  ("no, "/"no ", "nil,"/"nil", "err,"/"err") a CommaWord, the comma form
+  in 8 bytes and the plain one in the 4 after, which comma_word() picks
+  (the original's `+ ((with_comma != 0) - 1 & 8)`); the machine code differs
+  in five functions only, which pick the same string by an index instead of
+  a cmov and compare the message type with the same 169 rows (xdnet's tools
+  read the names from the new form).  Checked: every member's offset as before (the data's bytes the
   same, GAMEDATA unchanged), and the machine code of every function against
   the previous commit's, both built clean: the functions that differ (about
   100 over the four passes) make the same calls on every path
@@ -575,9 +583,11 @@ message by message and clock event by clock event.
   gone: 228 -> 110); a heap object is `game_new<T>(args)` (scoped.h: the
   game's operator_new, the constructor only if it succeeded, as MSVC's
   `new`), freed by its scalar_destruct, which runs the destructor; an object
-  in static data is still built by the original's start-up initializer and
-  destroyed by its atexit function, now by placement new and an explicit
-  `~T()` call, so nothing runs at another time (no object file has a C++
+  in static data is still built in the original's start-up order and
+  destroyed at exit in the reverse order (src/auto/statics.cpp, which since
+  2026-12-02 holds what the 135 start-up functions and their constructor,
+  atexit and destructor functions did: 530 functions), by placement new and
+  an explicit `~T()` call, so nothing runs at another time (no object file has a C++
   dynamic initializer or `__cxa_atexit` registration but lang.cpp's, as
   before); a member that a constructor builds between other calls stays a
   variant member built the same way.  Where a destructor's members and
@@ -823,7 +833,7 @@ message by message and clock event by clock event.
   replay each empty check of the message queue lets 10 ms of virtual time pass (as
   the harness's hook does for the original, so that the two keep time alike), and
   the script's next action runs there.  The map view checks the queue after each
-  square it draws (MapView::draw_tile -> win_flush_pending_msgs), so redrawing the
+  square it draws (MapView::draw_tile -> win_dispatch_custom_msgs), so redrawing the
   map takes 10 ms per square: about 10 s for the 800x600 map (less on smaller
   ones), during which the window or dialog the
   game is about to paint stays as it was and screenshots and clicks see the old
@@ -971,7 +981,7 @@ message by message and clock event by clock event.
   paths (XD_InitializeModem/Serial/SocketsIPXSPX, XD_ShutdownModem/TEN,
   XD_LobbySendMessage: the library's, dropped; the game offers none of them
   but in replays), the oversized-message
-  callback (no message comes near the limit), the atexit destructors;
+  callback (no message comes near the limit);
   dragging a window by its caption (our panels are fixed unless
   CIV2_CLASSIC=1); offers of cities and war declarations (the test's only
   city to give is a capital, and its civilizations meet no third one);

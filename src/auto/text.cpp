@@ -97,7 +97,7 @@ i32 __cdecl text_set_string_arg(int index,const char *str)
 void __cdecl text_append_str(const char *str)
 
 {
-  str_concat(textbuf.buf,str);
+  crt_strcat(textbuf.buf,str);
   return;
 }
 
@@ -210,11 +210,30 @@ i32 FileObject::map_close()
 }
 
 /* 00421c60 auto */
-void FileObject::write(char *data,i32 size)
+i32 FileObject::write(char *buf,DWORD size)
 
 {
-  file_obj_write_bytes(this,data,size);
-  return;
+  i32 result;
+  BOOL write_ok;
+  DWORD bytes_written;
+  
+  if (handle == 0) {
+    result = 0;
+  }
+  else if (*(int *)this == 0) {
+    dbg_log((const char *)&str_error_tried_to_write_to_a_read_only_file);
+    result = 0;
+  }
+  else {
+    write_ok = WriteFile((HANDLE)handle,(LPCVOID)buf,size,&bytes_written,(LPOVERLAPPED)0x0);
+    if (write_ok == 0) {
+      result = 0;
+    }
+    else {
+      result = 1;
+    }
+  }
+  return result;
 }
 
 /* 00421d30 auto */
@@ -355,22 +374,6 @@ i32 __cdecl text_set_label_arg(i32 index,i32 label_id)
   return result;
 }
 
-/* 004289e0 auto */
-void __cdecl strpool_block_global_init(void)
-
-{
-  strpool_block_static_init();
-  return;
-}
-
-/* 004289f5 auto */
-void __cdecl strpool_block_static_init(void)
-
-{
-  ((MemBlock *)((i8 *)&strpool_block_block.strpool_block))->construct();
-  return;
-}
-
 /* 00428a0f auto */
 void __cdecl strpool_init(uint pool_size)
 
@@ -486,14 +489,6 @@ void __cdecl text_append_period(void)
   return;
 }
 
-/* 0043c840 auto */
-void __cdecl str_append(char *dest,const char *src)
-
-{
-  crt_strcat((char *)((void *)dest),(const char *)((void *)src));
-  return;
-}
-
 /* (port) Copies into the game's fixed buffers bounded by the buffer's size
    (Peter Johnson's ledger: text from modified RULES, GAME, PEDIA, LABELS or
    EVENTS files longer than the buffer the original copied it into). A text
@@ -561,7 +556,7 @@ int __cdecl text_format_matches(const char *fmt,const char *want)
   return 1;
 }
 
-/* (port) str_append within a buffer of size bytes (see str_copy_max). */
+/* (port) crt_strcat within a buffer of size bytes (see str_copy_max). */
 char * __cdecl str_append_max(char *dest,const char *src,size_t size)
 
 {
@@ -676,7 +671,7 @@ void __cdecl str_append_city_name(char *dest,int city)
     str_append_label(dest,0xe);
   }
   else {
-    str_concat(dest,cities[city].name);
+    crt_strcat(dest,cities[city].name);
   }
   return;
 }
@@ -954,11 +949,47 @@ i32 FileObject::seek_cur(i32 offset)
 }
 
 /* 00492a40 auto */
-void FileObject::read_line(char *buf,i32 max_len)
+int FileObject::read_line(char *buf,int max_len)
 
 {
-  file_obj_read_line_impl(this,buf,max_len);
-  return;
+  int ok;
+  int len;
+  DWORD bytes_read;
+  char *dest;
+  char ch[4];
+  
+  len = 0;
+  dest = buf;
+  *buf = '\0';
+  if (handle == 0) {
+    ok = 0;
+  }
+  else {
+    ok = ReadFile((HANDLE)handle,ch,1,&bytes_read,(LPOVERLAPPED)0x0);
+    if (bytes_read == 0) {
+      ok = 0;
+    }
+    else {
+      while (((((ok != 0 && (bytes_read != 0)) && (ch[0] != '\n')) &&
+              ((ch[0] != '\r' && (ch[0] != '\0')))) && (len < max_len))) {
+        if (((ch[0] != '\r') && (ch[0] != '\n')) && (ch[0] != '\0')) {
+          *dest = ch[0];
+          dest++;
+          len++;
+        }
+        ok = ReadFile((HANDLE)handle,ch,1,&bytes_read,(LPOVERLAPPED)0x0);
+      }
+      *dest = '\0';
+      while (((ok != 0 && (bytes_read != 0)) && ((ch[0] == '\n' || (ch[0] == '\r')))))
+      {
+        ok = ReadFile((HANDLE)handle,ch,1,&bytes_read,(LPOVERLAPPED)0x0);
+      }
+      if (bytes_read != 0) {
+        file_obj_seek_rel(this,0xffffffff);
+      }
+    }
+  }
+  return ok;
 }
 
 /* 00492a80 auto */
@@ -1370,14 +1401,6 @@ void __cdecl str_append_label(char *dest,int label_id)
   return;
 }
 
-/* 004af174 auto */
-void __cdecl str_concat(char *dest,const char *src)
-
-{
-  crt_strcat((char *)((void *)dest),(const char *)((void *)src));
-  return;
-}
-
 /* 004af1d5 auto */
 i32 __cdecl str_append_int(char *dest,int value)
 
@@ -1412,11 +1435,26 @@ void __cdecl str_append_gold(char *dest,i32 gold)
 }
 
 /* 004bb370 auto */
-void FileObject::read(char *buf,i32 size)
+i32 FileObject::read(LPVOID buf,DWORD size)
 
 {
-  file_obj_read_bytes(this,(LPVOID)buf,size);
-  return;
+  i32 result;
+  BOOL read_ok;
+  DWORD bytes_read;
+  
+  if (handle == 0) {
+    result = 0;
+  }
+  else {
+    read_ok = ReadFile((HANDLE)handle,buf,size,&bytes_read,(LPOVERLAPPED)0x0);
+    if (read_ok == 0) {
+      result = 0;
+    }
+    else {
+      result = 1;
+    }
+  }
+  return result;
 }
 
 /* 004befd1 auto */
@@ -1470,10 +1508,10 @@ void __cdecl text_append_advance_abbrev(int advance,int with_comma)
   size_t len;
   
   if (advance == -2) {
-    crt_strcat(textbuf.buf,((i8 *)&advance_abbrev_no_strs) + ((with_comma != 0) - 1 & 8));
+    crt_strcat(textbuf.buf,comma_word(advance_abbrev_no_strs,with_comma));
   }
   else if (advance == -1) {
-    crt_strcat(textbuf.buf,((i8 *)&advance_abbrev_nil_strs) + ((with_comma != 0) - 1 & 8));
+    crt_strcat(textbuf.buf,comma_word(advance_abbrev_nil_strs,with_comma));
   }
   else if (advance < ADV_COUNT) {
     crt_strcat(textbuf.buf,(const char *)(advances + advance));
@@ -1490,7 +1528,7 @@ void __cdecl text_append_advance_abbrev(int advance,int with_comma)
     text_append_spaces(3 - len);
   }
   else {
-    crt_strcat(textbuf.buf,((i8 *)&advance_abbrev_err_strs) + ((with_comma != 0) - 1 & 8));
+    crt_strcat(textbuf.buf,comma_word(advance_abbrev_err_strs,with_comma));
   }
   return;
 }
@@ -1527,22 +1565,6 @@ void __cdecl str_trim(char *str)
   }
   crt_strcpy(buf,start);
   crt_strcpy((char *)((void *)str),(const char *)((void *)buf));
-  return;
-}
-
-/* 004db210 auto */
-void __cdecl text_section_index_global_init(void)
-
-{
-  text_section_index_static_init();
-  return;
-}
-
-/* 004db225 auto */
-void __cdecl text_section_index_static_init(void)
-
-{
-  ((MemBlock *)((i8 *)&text_section_index_pool_block.text_section_index_pool))->construct();
   return;
 }
 
@@ -1795,7 +1817,7 @@ i8 * __cdecl file_find_fallback_drive(const char *filename)
         str_clear((char *)&setup_picwnd_block.fallback_drive_root);
         setup_picwnd_block.fallback_drive_root[0] = *drive_root;
         setup_picwnd_block.fallback_drive_root_end = 0;
-        str_append((char *)&setup_picwnd_block.fallback_drive_root,(const char *)&str_empty_173);
+        crt_strcat((char *)&setup_picwnd_block.fallback_drive_root,(const char *)&str_empty_173);
         break;
       }
       for (; *drive_root != '\0'; drive_root++) {
@@ -1840,11 +1862,11 @@ i32 __cdecl file_resolve_path(const char *path)
   cursor++;
   str_clear((char *)base_name);
   str_clear((char *)base_name);
-  str_append((char *)base_name,(name_offset + path));
+  crt_strcat((char *)base_name,(name_offset + path));
   uMode = SetErrorMode(1);
   str_clear((char *)try_path);
-  str_append((char *)try_path,(const char *)&setup_picwnd_block.exe_dir_path);
-  str_append((char *)try_path,(const char *)base_name);
+  crt_strcat((char *)try_path,(const char *)&setup_picwnd_block.exe_dir_path);
+  crt_strcat((char *)try_path,(const char *)base_name);
   result = OpenFile(try_path,&of_struct,0x4000);
   if ((result == 0) || (result == -1)) {
     cursor = (char *)path;
@@ -1855,12 +1877,12 @@ i32 __cdecl file_resolve_path(const char *path)
       cursor = next;
     } while (ch != '\\');
     str_clear((char *)alt_path);
-    str_append((char *)alt_path,(const char *)&setup_picwnd_block.exe_dir_path);
+    crt_strcat((char *)alt_path,(const char *)&setup_picwnd_block.exe_dir_path);
     if (*cursor == '\0') {
-      str_append((char *)alt_path,path);
+      crt_strcat((char *)alt_path,path);
     }
     else {
-      str_append((char *)alt_path,(const char *)cursor);
+      crt_strcat((char *)alt_path,(const char *)cursor);
     }
     result = OpenFile(alt_path,&of_struct,0x4000);
     if ((result == 0) || (result == -1)) {
@@ -1869,32 +1891,32 @@ i32 __cdecl file_resolve_path(const char *path)
       }
       else {
         str_clear((char *)try_path);
-        str_append((char *)try_path,(const char *)&setup_picwnd_block.fallback_drive_root);
-        str_append((char *)try_path,path);
+        crt_strcat((char *)try_path,(const char *)&setup_picwnd_block.fallback_drive_root);
+        crt_strcat((char *)try_path,path);
         result = OpenFile(try_path,&of_struct,0x4000);
         if ((result == 0) || (result == -1)) {
           result = 0;
         }
         else {
           str_clear((char *)alt_path);
-          str_append((char *)alt_path,(const char *)&setup_picwnd_block.fallback_drive_root);
-          str_append((char *)alt_path,path);
+          crt_strcat((char *)alt_path,(const char *)&setup_picwnd_block.fallback_drive_root);
+          crt_strcat((char *)alt_path,path);
           str_clear((char *)path);
-          str_append((char *)path,(const char *)alt_path);
+          crt_strcat((char *)path,(const char *)alt_path);
           result = 1;
         }
       }
     }
     else {
       str_clear((char *)path);
-      str_append((char *)path,(const char *)alt_path);
+      crt_strcat((char *)path,(const char *)alt_path);
       result = 1;
     }
   }
   else {
     str_clear((char *)path);
-    str_append((char *)path,(const char *)&setup_picwnd_block.exe_dir_path);
-    str_append((char *)path,(const char *)base_name);
+    crt_strcat((char *)path,(const char *)&setup_picwnd_block.exe_dir_path);
+    crt_strcat((char *)path,(const char *)base_name);
     result = 1;
   }
   SetErrorMode(uMode);
@@ -2129,7 +2151,7 @@ int __cdecl text_draw_right_aligned(DibSurface *surface,const char *text,int x,i
 void __cdecl res_free(i32 handle)
 
 {
-  res_free_impl(handle);
+  FreeResource((HGLOBAL)handle);
   return;
 }
 
@@ -2151,14 +2173,6 @@ i32 __cdecl res_lock(i32 handle)
   
   data = (i32)res_lock_impl((HGLOBAL)handle);
   return data;
-}
-
-/* 005c5580 auto */
-void __cdecl res_unlock(i32 handle)
-
-{
-  res_unlock_impl(handle);
-  return;
 }
 
 /* 005d7c00 auto */
@@ -2273,29 +2287,6 @@ i32 __cdecl file_obj_close_handle(FileObject *file_obj)
   return result;
 }
 
-/* 005d84f6 auto */
-i32 __cdecl file_obj_read_bytes(FileObject *file_obj,LPVOID buf,DWORD size)
-
-{
-  i32 result;
-  BOOL read_ok;
-  DWORD bytes_read;
-  
-  if (file_obj->handle == 0) {
-    result = 0;
-  }
-  else {
-    read_ok = ReadFile((HANDLE)file_obj->handle,buf,size,&bytes_read,(LPOVERLAPPED)0x0);
-    if (read_ok == 0) {
-      result = 0;
-    }
-    else {
-      result = 1;
-    }
-  }
-  return result;
-}
-
 /* 005d8622 auto */
 i32 __cdecl file_obj_seek_rel(FileObject *file_obj,LONG offset)
 
@@ -2316,77 +2307,6 @@ i32 __cdecl file_obj_seek_rel(FileObject *file_obj,LONG offset)
     }
   }
   return result;
-}
-
-/* 005d8721 auto */
-i32 __cdecl file_obj_write_bytes(FileObject *file_obj,char *buf,DWORD size)
-
-{
-  i32 result;
-  BOOL write_ok;
-  DWORD bytes_written;
-  
-  if (file_obj->handle == 0) {
-    result = 0;
-  }
-  else if (*(int *)file_obj == 0) {
-    dbg_log((const char *)&str_error_tried_to_write_to_a_read_only_file);
-    result = 0;
-  }
-  else {
-    write_ok = WriteFile((HANDLE)file_obj->handle,(LPCVOID)buf,size,&bytes_written,(LPOVERLAPPED)0x0);
-    if (write_ok == 0) {
-      result = 0;
-    }
-    else {
-      result = 1;
-    }
-  }
-  return result;
-}
-
-/* 005d881c auto */
-int __cdecl file_obj_read_line_impl(FileObject *file_obj,char *buf,int max_len)
-
-{
-  int ok;
-  int len;
-  DWORD bytes_read;
-  char *dest;
-  char ch[4];
-  
-  len = 0;
-  dest = buf;
-  *buf = '\0';
-  if (file_obj->handle == 0) {
-    ok = 0;
-  }
-  else {
-    ok = ReadFile((HANDLE)file_obj->handle,ch,1,&bytes_read,(LPOVERLAPPED)0x0);
-    if (bytes_read == 0) {
-      ok = 0;
-    }
-    else {
-      while (((((ok != 0 && (bytes_read != 0)) && (ch[0] != '\n')) &&
-              ((ch[0] != '\r' && (ch[0] != '\0')))) && (len < max_len))) {
-        if (((ch[0] != '\r') && (ch[0] != '\n')) && (ch[0] != '\0')) {
-          *dest = ch[0];
-          dest++;
-          len++;
-        }
-        ok = ReadFile((HANDLE)file_obj->handle,ch,1,&bytes_read,(LPOVERLAPPED)0x0);
-      }
-      *dest = '\0';
-      while (((ok != 0 && (bytes_read != 0)) && ((ch[0] == '\n' || (ch[0] == '\r')))))
-      {
-        ok = ReadFile((HANDLE)file_obj->handle,ch,1,&bytes_read,(LPOVERLAPPED)0x0);
-      }
-      if (bytes_read != 0) {
-        file_obj_seek_rel(file_obj,0xffffffff);
-      }
-    }
-  }
-  return ok;
 }
 
 /* 005d898e auto */
@@ -2445,14 +2365,6 @@ HMODULE __cdecl res_dll_load_library(LPCSTR filename)
   return module;
 }
 
-/* 005db1e0 auto */
-void __cdecl res_free_impl(HGLOBAL handle)
-
-{
-  FreeResource(handle);
-  return;
-}
-
 /* 005db1fa auto */
 HGLOBAL __cdecl res_load_impl(CHAR *res_type,LPCSTR res_name)
 
@@ -2501,13 +2413,6 @@ LPVOID __cdecl res_lock_impl(HGLOBAL handle)
   
   data = LockResource(handle);
   return data;
-}
-
-/* 005db54b auto */
-void __cdecl res_unlock_impl(i32 handle)
-
-{
-  return;
 }
 
 /* 005db55b auto */

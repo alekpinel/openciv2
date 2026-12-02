@@ -14,8 +14,7 @@
 
 void gamedata_init(void);
 int gamedata_check_layout(void);
-extern void (*const civ2_c_inits[])(void);
-extern void (*const civ2_cpp_inits[])(void);
+void game_statics_construct(void);   /* src/auto/statics.cpp */
 int __stdcall win_main(int inst, int prev, int cmdline, int show);   /* WinMain */
 void replay_init(void);
 void resources_init(void);
@@ -26,6 +25,8 @@ extern unsigned char plat_color_lut[256];
 
 static int window_open;
 static uint64_t last_present, present_cost;
+/* (when the whole HD frame was last given to the host: plat_present) */
+static uint64_t last_whole;
 static uint32_t shown_sig;
 
 /* What the composed screen is made of: what was drawn (plat_draw_gen), and
@@ -81,8 +82,14 @@ void plat_present(void)
         if (frame) {
             /* (only the rows that changed uploaded again; all of them
                after a popup menu drawn on the screen itself) */
-            int top, bottom;
-            hd_frame_changed(&top, &bottom, plat_overlay);
+            /* (and all of them at least twice a second: on some phones
+               (Android's Chrome, iOS's Brave) rows the frame changed
+               stayed as they were on the screen, a dialog's radio button
+               left set, until the whole frame was given again) */
+            int top, bottom, whole = plat_overlay || now - last_whole >= 500000;
+            if (whole)
+                last_whole = now;
+            hd_frame_changed(&top, &bottom, whole);
             host_present_hd(frame, screen_w * hd_density * 4, hd_density, top, bottom);
         }
         else
@@ -253,7 +260,7 @@ static void set_dirs(const char *argv0, const char *gamedir)
 int main(int argc, char **argv)
 {
     const char *scale = getenv("CIV2_SCALE");
-    int i, full = 0;
+    int full = 0;
     char cmdline[1] = "";
 #ifdef CIV2_UNITTEST
     /* The unit tests' runner (tests/unit_run.c): the game's data and
@@ -388,14 +395,11 @@ int main(int argc, char **argv)
     extras_load();
     fixes_load();
     pointer_init(screen_w / 2, screen_h / 2);      /* where the X server puts it */
-    /* The game's static data, then the C and C++ initializers the MSVC
-     * runtime ran before WinMain. */
+    /* The game's static data, then its objects in static data, which the
+     * MSVC runtime's initializers built before WinMain. */
     gamedata_init();
     gamedata_check_layout();
-    for (i = 0; civ2_c_inits[i]; i++)
-        civ2_c_inits[i]();
-    for (i = 0; civ2_cpp_inits[i]; i++)
-        civ2_cpp_inits[i]();
+    game_statics_construct();
 #ifdef CIV2_UNITTEST
     {
         int unit_run_main(int argc, char **argv);

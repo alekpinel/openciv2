@@ -246,7 +246,9 @@ T("web.install_download", "Downloading the game, its music and animated advisors
 T("web.install_unpack", "Unpacking the game, %s of %s files")
 T("web.install_keep", "Keeping the game in this browser, %s of %s files")
 T("web.install_note", "The first visit only: the game is then kept in this browser.")
-T("web.loading_hd", "Loading the HD graphics' art ...")
+T("web.loading_hd", "Loading graphics ...")
+/* (OpenCiv2's own wonder movies' captions: the wonder's effect, under its name; video.c) */
+T("wonder.effect.00", "Counts as a granary\nin each city")
 T("web.starting_title", "Starting the game ...")
 T("web.start_download", "Downloading the HD graphics and OpenCiv2's own texts and sounds: %s MB")
 T("web.start_note", "The first visit only: later visits start at once.")

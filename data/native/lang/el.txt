@@ -454,7 +454,10 @@ OpenCiv2: εγκατάσταση του παιχνιδιού
 @@openciv2.web.install_note
 Μόνο στην πρώτη επίσκεψη: έπειτα το παιχνίδι μένει σε αυτό το πρόγραμμα περιήγησης.
 @@openciv2.web.loading_hd
-Φόρτωση των σχεδίων των γραφικών HD ...
+Φόρτωση γραφικών ...
+@@openciv2.wonder.effect.00
+Λειτουργεί ως σιταποθήκη
+σε κάθε πόλη
 @@openciv2.web.starting_title
 Έναρξη του παιχνιδιού ...
 @@openciv2.web.start_download

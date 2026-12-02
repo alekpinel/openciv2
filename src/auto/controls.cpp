@@ -428,7 +428,7 @@ void ComboBox::set_font(GameFont *font)
   i32 hfont;
   
   hfont = (font)->get_hfont();
-  combo_hwnd_set_font(hwnd,hfont);
+  ctrl_hwnd_set_font(hwnd,hfont);
   return;
 }
 
@@ -526,7 +526,7 @@ void ListBox::set_font(GameFont *font)
   i32 hfont;
   
   hfont = (font)->get_hfont();
-  listbox_hwnd_set_font(hwnd,hfont);
+  ctrl_hwnd_set_font(hwnd,hfont);
   return;
 }
 
@@ -545,14 +545,6 @@ void ListBox::clear()
 {
   listbox_hwnd_clear(hwnd);
   item_count = 0;
-  return;
-}
-
-/* 00421bd0 auto */
-void __cdecl input_flush_events(void)
-
-{
-  win_drain_input_msgs();
   return;
 }
 
@@ -646,38 +638,6 @@ void Button::enable()
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl scrollbar_66c728_global_init(void)
-
-{
-  scrollbar_66c728_static_init();
-  scrollbar_66c728_reg_atexit();
-  return;
-}
-
-/* 00479dc2 auto */
-void __cdecl scrollbar_66c728_static_init(void)
-
-{
-  ((Scrollbar *)((i8 *)&static_scrollbar_1))->construct();
-  return;
-}
-
-/* 00479ddc auto */
-void __cdecl scrollbar_66c728_reg_atexit(void)
-
-{
-  _atexit(scrollbar_66c728_atexit_dtor);
-  return;
-}
-
-/* 00479df9 auto */
-void __cdecl scrollbar_66c728_atexit_dtor(void)
-
-{
-  ((Scrollbar *)((i8 *)&static_scrollbar_1))->destruct();
-  return;
-}
-
 /* 00479e13 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -686,38 +646,6 @@ void __cdecl scrollbar_66c728_atexit_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl scrollbar_66c768_global_init(void)
-
-{
-  scrollbar_66c768_static_init();
-  scrollbar_66c768_reg_atexit();
-  return;
-}
-
-/* 00479e2d auto */
-void __cdecl scrollbar_66c768_static_init(void)
-
-{
-  ((Scrollbar *)((i8 *)&static_scrollbar_2))->construct();
-  return;
-}
-
-/* 00479e47 auto */
-void __cdecl scrollbar_66c768_reg_atexit(void)
-
-{
-  _atexit(scrollbar_66c768_atexit_dtor);
-  return;
-}
-
-/* 00479e64 auto */
-void __cdecl scrollbar_66c768_atexit_dtor(void)
-
-{
-  ((Scrollbar *)((i8 *)&static_scrollbar_2))->destruct();
-  return;
-}
 
 /* 00492ab0 auto */
 i32 EditControl::get_sel_end()
@@ -823,7 +751,7 @@ void Control::set_focus()
 
 {
   if (hwnd != 0) {
-    ctrl_hwnd_set_focus(hwnd);
+    SetFocus(hwnd);
   }
   return;
 }
@@ -1361,14 +1289,6 @@ int Control::get_rect()
 
 {
   return (int)&rect_left;
-}
-
-/* 005c90b0 auto */
-void __cdecl ctrl_hwnd_set_focus(HWND hwnd)
-
-{
-  SetFocus(hwnd);
-  return;
 }
 
 /* 005c90ca auto */
@@ -1998,8 +1918,8 @@ void __cdecl button_press_animated(HWND hwnd)
       block->pressed = 1;
       wnd_redraw_client(hwnd);
       block->pressed = 0;
-      ui_pump_messages();
-      ui_wait_ticks(8);
+      win_dispatch_all_messages();
+      timer_busy_wait_ticks(8);
       wnd_redraw_client(hwnd);
       modal_wnd.active_child = self->get_parent();
       ctrl_id = self->get_id();
@@ -3242,14 +3162,14 @@ HWND __cdecl combo_create_window(int *rect,Control *ctrl,int visible)
   nWidth = rect_width((RECT *)rect);
   hwnd2 = CreateWindowExA(4,str_mscomboboxclass_2,((i8 *)&combo_wnd_title),style2,*rect,rect[1],
                             nWidth,value,parent_hwnd,menu,hinst,create_param);
-  SetWindowLongA(hwnd2,-4,(iptr)combo_subclass_wndproc);
+  SetWindowLongA(hwnd2,-4,(iptr)list_ctrl_subclass_wndproc);
   SetWindowLongA(hwnd2,default_draw_font_obj_block.combo_base_wnd_extra,(LONG)default_draw_font_obj_block.combo_base_wndproc);
   SetWindowLongA(hwnd2,default_draw_font_obj_block.combo_base_wnd_extra + 4,(LONG_PTR)ctrl);
   return hwnd2;
 }
 
 /* 005d3310 auto */
-LRESULT __stdcall combo_subclass_wndproc(HWND hwnd,uint msg,uint wparam,LPARAM lparam)
+LRESULT __stdcall list_ctrl_subclass_wndproc(HWND hwnd,uint msg,uint wparam,LPARAM lparam)
 
 {
   DWORD class_extra;
@@ -3308,13 +3228,13 @@ LRESULT __stdcall combo_subclass_wndproc(HWND hwnd,uint msg,uint wparam,LPARAM l
         if (self == (Button *)0x0) {
           return 1;
         }
-        ((ComboBox *)self)->fire_selchange();
+        ((ListControl *)self)->fire_selchange();
         return 1;
       }
       if (wparam >> 0x10 != 2) {
         return 1;
       }
-      ((ComboBox *)self)->fire_dblclick();
+      ((ListControl *)self)->fire_dblclick();
       return 1;
     }
   }
@@ -3338,7 +3258,7 @@ void __cdecl combo_hwnd_add_string(HWND hwnd,LPARAM text)
 }
 
 /* 005d35c8 auto */
-void __cdecl combo_hwnd_set_font(HWND hwnd,i32 font_handle)
+void __cdecl ctrl_hwnd_set_font(HWND hwnd,i32 font_handle)
 
 {
   WPARAM *font_ptr;
@@ -3379,7 +3299,7 @@ void __cdecl combo_hwnd_set_cur_sel(HWND hwnd,WPARAM index)
 }
 
 /* 005d3720 auto */
-void ComboBox::fire_dblclick()
+void ListControl::fire_dblclick()
 
 {
   if (on_dblclick != 0) {
@@ -3389,7 +3309,7 @@ void ComboBox::fire_dblclick()
 }
 
 /* 005d3760 auto */
-void ComboBox::fire_selchange()
+void ListControl::fire_selchange()
 
 {
   if (on_select != 0) {
@@ -3476,84 +3396,10 @@ HWND __cdecl listbox_create_hwnd(int *rect,Control *ctrl,int visible,int multi_c
   SendMessageA(hwnd2,0x30,*font_ptr,0);
   font_handle = font->get_handle();
   mem_handle_unlock(font_handle);
-  SetWindowLongA(hwnd2,-4,(iptr)listbox_subclass_wndproc);
+  SetWindowLongA(hwnd2,-4,(iptr)list_ctrl_subclass_wndproc);
   SetWindowLongA(hwnd2,default_draw_font_obj_block.listbox_base_wnd_extra,(LONG)default_draw_font_obj_block.listbox_base_wndproc);
   SetWindowLongA(hwnd2,default_draw_font_obj_block.listbox_base_wnd_extra + 4,(LONG_PTR)ctrl);
   return hwnd2;
-}
-
-/* 005d39e2 auto */
-LRESULT __stdcall listbox_subclass_wndproc(HWND hwnd,uint msg,uint wparam,LPARAM lparam)
-
-{
-  DWORD class_extra;
-  WNDPROC lpPrevWndFunc;
-  Button *self;
-  iptr parent;
-  HWND parent_hwnd;
-  WndBase *this_00;
-  NativeWindow *window;
-  LRESULT result;
-  iptr long_index;
-  
-  class_extra = GetClassLongA(hwnd,-0x12);
-  lpPrevWndFunc = (WNDPROC)GetWindowLongA(hwnd,class_extra - 8);
-  self = (Button *)GetWindowLongA(hwnd,class_extra - 4);
-  if (self == (Button *)0x0) {
-    return 1;
-  }
-  parent = self->get_parent();
-  wnd_set_active_child(parent);
-  if (msg < 0x103) {
-    if (0xff < msg) {
-      if (((wparam != 9) && (wparam != 0xd)) && (wparam != 0x1b)) {
-        result = CallWindowProcA(lpPrevWndFunc,hwnd,msg,wparam,lparam);
-        return result;
-      }
-      parent_hwnd = GetParent(hwnd);
-      SendMessageA(parent_hwnd,msg,wparam,lparam);
-      return 1;
-    }
-    if (msg == 2) {
-      if (self != (Button *)0x0) {
-        self->set_hwnd(0);
-      }
-      result = CallWindowProcA(lpPrevWndFunc,hwnd,2,wparam,lparam);
-      return result;
-    }
-  }
-  else {
-    if ((msg == 0x201) || (msg == 0x204)) {
-      long_index = 0;
-      parent_hwnd = GetParent(hwnd);
-      this_00 = (WndBase *)GetWindowLongA(parent_hwnd,long_index);
-      window = this_00->get_window();
-      if ((window->flags_bytes[1] & 2) != 0) {
-        parent_hwnd = GetParent(hwnd);
-        SetFocus(parent_hwnd);
-        parent_hwnd = GetParent(hwnd);
-        BringWindowToTop(parent_hwnd);
-      }
-      result = CallWindowProcA(lpPrevWndFunc,hwnd,msg,wparam,lparam);
-      return result;
-    }
-    if (msg == 0x4c8) {
-      if (wparam >> 0x10 == 1) {
-        if (self == (Button *)0x0) {
-          return 1;
-        }
-        ((ListBox *)self)->fire_selchange();
-        return 1;
-      }
-      if (wparam >> 0x10 != 2) {
-        return 1;
-      }
-      ((ListBox *)self)->fire_dblclick();
-      return 1;
-    }
-  }
-  result = CallWindowProcA(lpPrevWndFunc,hwnd,msg,wparam,lparam);
-  return result;
 }
 
 /* 005d3c40 auto */
@@ -3568,18 +3414,6 @@ void __cdecl listbox_hwnd_add_string(HWND hwnd,LPARAM text)
 
 {
   SendMessageA(hwnd,0x180,0,text);
-  return;
-}
-
-/* 005d3c9a auto */
-void __cdecl listbox_hwnd_set_font(HWND hwnd,i32 font_handle)
-
-{
-  WPARAM *font_ptr;
-  
-  font_ptr = (WPARAM *)mem_handle_lock(font_handle);
-  SendMessageA(hwnd,0x30,*font_ptr,0);
-  mem_handle_unlock(font_handle);
   return;
 }
 
@@ -3633,26 +3467,6 @@ void __cdecl listbox_hwnd_set_cur_sel(HWND hwnd,WPARAM index)
 
 {
   SendMessageA(hwnd,0x186,index,0);
-  return;
-}
-
-/* 005d3f30 auto */
-void ListBox::fire_dblclick()
-
-{
-  if (on_dblclick != 0) {
-    on_dblclick(ctrl_id);
-  }
-  return;
-}
-
-/* 005d3f70 auto */
-void ListBox::fire_selchange()
-
-{
-  if (on_select != 0) {
-    on_select(ctrl_id);
-  }
   return;
 }
 

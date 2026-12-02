@@ -1423,7 +1423,7 @@ i32 __cdecl unit_move_dir(int unit,uptr dir,i32 move_flags)
   }
   unit_move.in_progress = 1;
   unit_sound_editor_window_block.unit_move_flags = (byte)move_flags;
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   next = UMD_CHECKS;
   while( true ) {
     orig_unit = unit;

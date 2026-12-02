@@ -244,15 +244,6 @@ static const SealShape SEAL_RELIEF[] = {
     {'q', {24, 51.5f, 40, 51.5f, 40, 53, 24, 53}, 0, {150, 130, 98}, 0},
 };
 
-static double seal_seg2(double px, double py, const float *p, const float *q)
-{
-    double dx = q[0] - p[0], dy = q[1] - p[1], l = dx * dx + dy * dy, t = ((px - p[0]) * dx + (py - p[1]) * dy) / l;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
-    dx = p[0] + t * dx - px;
-    dy = p[1] + t * dy - py;
-    return dx * dx + dy * dy;
-}
-
 static int seal_inside(const SealShape *s, double x, double y)
 {
     const float *a = s->a;
@@ -271,7 +262,7 @@ static int seal_inside(const SealShape *s, double x, double y)
         }
         return !(pos && neg);
     default:
-        return seal_seg2(x, y, a, a + 2) <= s->w * s->w / 4;
+        return plat_seg_dist2(x, y, a[0], a[1], a[2], a[3]) <= s->w * s->w / 4;
     }
 }
 
@@ -1037,7 +1028,10 @@ typedef struct {
     double a[4], w;             /* SH_RECT l t r b; SH_DISC cx cy r; SH_LINE width w */
 } Shape;
 
-static double seg_dist2(double px, double py, double ax, double ay, double bx, double by)
+/* The squared distance from (px, py) to the segment a-b (a point when
+   they're the same); also the seal's lines above and resources.c's drawn
+   controls. */
+double plat_seg_dist2(double px, double py, double ax, double ay, double bx, double by)
 {
     double dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l > 0 ? ((px - ax) * dx + (py - ay) * dy) / l : 0;
     if (t < 0) t = 0;
@@ -1057,7 +1051,7 @@ static int inside(const Shape *s, double x, double y)
         return (x - s->a[0]) * (x - s->a[0]) + (y - s->a[1]) * (y - s->a[1]) <= s->a[2] * s->a[2];
     case SH_LINE:
         for (i = 0; i + 1 < s->n; i++)
-            if (seg_dist2(x, y, s->xy[2 * i], s->xy[2 * i + 1], s->xy[2 * i + 2], s->xy[2 * i + 3]) <= s->w * s->w / 4)
+            if (plat_seg_dist2(x, y, s->xy[2 * i], s->xy[2 * i + 1], s->xy[2 * i + 2], s->xy[2 * i + 3]) <= s->w * s->w / 4)
                 return 1;
         return 0;
     default:                    /* even-odd */

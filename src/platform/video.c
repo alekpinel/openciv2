@@ -11,8 +11,10 @@
  */
 #include <math.h>
 #include <time.h>
+#include <sys/stat.h>
 #include "plat.h"
 #include "plat_files.h"
+#include "../host/host.h"
 #include "../third_party/indeo4/iv41.h"
 #include "hd.h"
 
@@ -347,16 +349,16 @@ HRESULT WINAPI AVIFileOpenA(PAVIFILE *pf, LPCSTR name, UINT mode, LPCLSID handle
     *pf = 0;
     if ((wonder = wonder_number(name)) >= 0) {
         int installed;
+        struct stat st;
         plat_host_path(name, host, sizeof host, 0);
-        installed = (f = fopen(host, "rb")) != NULL;
-        if (f)
-            fclose(f);
+        installed = stat(host, &st) == 0;   /* (not opened: in the browser that reads it: host_file_ready) */
         if (hd_wonder_find(wonder, installed, &ww, &wh, own, sizeof own))
             return open_own_wonder(pf, name, ww, wh, own);
     }
     if (herald_code(name, code) && hd_herald_find(code, &herald, own, sizeof own))
         return open_own_herald(pf, name, &herald, own);
     plat_host_path(name, host, sizeof host, 0);
+    host_file_ready(host);              /* (the browser reads a movie from its store only now) */
     f = fopen(host, "rb");
     if (!f) {
         plat_log("AVIFileOpen(%s): cannot open %s\n", name, host);
@@ -1022,6 +1024,197 @@ static void own_sample(const unsigned char *px, int cw, int ch, double x0, doubl
     }
 }
 
+/* ---- A wonder movie's caption (hd_wonder_caption) ----
+   OpenCiv2's own wonder movies have no words in their pictures: the
+   wonder's name, then its effect, in the game's language, are drawn over
+   the frames at the picture's resolution (draw_own), as the Pyramids'
+   movie once had them set in it (openciv2-assets' assets/wonders/00
+   overlay.sh): in Uncial Antiqua (text.c: plat_text_caption), parchment
+   (F3E6C8) with a dark brown border (2A1A08, 85%, 3 pixels) and a black
+   shadow (75%, 3 pixels down and right), each size and distance for a
+   picture 720 high and scaled with it; the name 86 pixels to the em,
+   centred at 30% of the height, the effect's lines 56, round 70%, 12
+   apart; a line too wide for 92% of the width made smaller.  The name
+   shows from 8.4 s before the movie's end to 4.6 s before, the effect from
+   4.4 s to 0.6 s before (fading in and out over 0.6 s), so that the
+   movie's last 3 s, a still, carry the effect. */
+
+static struct {
+    char name[256], effect[512];
+    int w, h;                       /* (the frame size the layers were made for) */
+    unsigned char *layer[2];        /* name, effect: premultiplied RGBA over the frame, w x h */
+    unsigned char *out;             /* the frame with them */
+} caption;
+
+void hd_wonder_caption(const char *name, const char *effect)
+{
+    int i;
+    snprintf(caption.name, sizeof caption.name, "%s", name ? name : "");
+    snprintf(caption.effect, sizeof caption.effect, "%s", effect ? effect : "");
+    for (i = 0; i < 2; i++) {
+        free(caption.layer[i]);
+        caption.layer[i] = NULL;
+    }
+    caption.w = caption.h = 0;
+}
+
+/* text's lines (split at newlines) as one layer: their coverage over the
+   frame (W x H), centred across, the block's middle at y_mid (pixels) */
+static unsigned char *caption_lines(const char *text, float px, float gap, float y_mid, int W, int H)
+{
+    enum { LINES = 4 };
+    unsigned cps[LINES][128];
+    int n[LINES], lw[LINES], lh[LINES], lines = 0, i, widest, top, x, y;
+    unsigned char *m[LINES] = {0}, *cov;
+    const char *p = text;
+    while (*p && lines < LINES) {
+        const char *e = strchr(p, '\n');
+        int len = e ? (int)(e - p) : (int)strlen(p);
+        n[lines] = plat_text_unicode(p, len, cps[lines], 128);
+        lines++;
+        p += len + (e != NULL);
+    }
+    for (;;) {
+        widest = 0;
+        for (i = 0; i < lines; i++) {
+            free(m[i]);
+            m[i] = plat_text_caption(cps[i], n[i], px, &lw[i], &lh[i]);
+            if (lw[i] > widest)
+                widest = lw[i];
+        }
+        if (widest <= W * 0.92 || px < 8)
+            break;
+        gap *= (float)(W * 0.92 / widest);
+        px *= (float)(W * 0.92 / widest);
+    }
+    cov = calloc((size_t)W * H, 1);
+    {
+        int total = 0;
+        for (i = 0; i < lines; i++)
+            total += lh[i] + (i ? (int)(gap + .5f) : 0);
+        top = (int)(y_mid - total / 2.0f + .5f);
+    }
+    for (i = 0; i < lines; i++) {
+        int left = (W - lw[i]) / 2;
+        for (y = 0; m[i] && cov && y < lh[i]; y++)
+            for (x = 0; x < lw[i]; x++) {
+                int tx = left + x, ty = top + y;
+                if (tx >= 0 && tx < W && ty >= 0 && ty < H)
+                    cov[(size_t)ty * W + tx] = m[i][(size_t)y * lw[i] + x];
+            }
+        top += lh[i] + (int)(gap + .5f);
+        free(m[i]);
+    }
+    return cov;
+}
+
+/* the letters' coverage t as a layer: shadow, border, then the letters,
+   each over the last (premultiplied RGBA, W x H) */
+static unsigned char *caption_layer(const unsigned char *t, int W, int H, float k)
+{
+    int r = (int)(3 * k + .5f), d = r, x, y, i, j;
+    unsigned char *l = calloc((size_t)W * H, 4);
+    static const unsigned char text_rgb[3] = {0xf3, 0xe6, 0xc8}, border_rgb[3] = {0x2a, 0x1a, 0x08};
+    if (!l || !t)
+        return l;
+    if (r < 1)
+        r = d = 1;
+    for (y = 0; y < H; y++)
+        for (x = 0; x < W; x++) {
+            unsigned char *o = l + ((size_t)y * W + x) * 4;
+            int sh = x - d >= 0 && y - d >= 0 ? t[(size_t)(y - d) * W + x - d] : 0, bo = 0, c;
+            float a, layer[3][4];
+            for (j = -r; j <= r && bo < 255; j++)
+                for (i = -r; i <= r; i++)
+                    if (i * i + j * j <= r * r + r && x + i >= 0 && x + i < W && y + j >= 0 && y + j < H &&
+                        t[(size_t)(y + j) * W + x + i] > bo)
+                        bo = t[(size_t)(y + j) * W + x + i];
+            if (!sh && !bo)
+                continue;
+            /* (each: its colour's alpha and premultiplied colour) */
+            layer[0][3] = sh / 255.0f * 0.75f;
+            layer[0][0] = layer[0][1] = layer[0][2] = 0;
+            layer[1][3] = bo / 255.0f * 0.85f;
+            layer[2][3] = t[(size_t)y * W + x] / 255.0f;
+            for (c = 0; c < 3; c++) {
+                layer[1][c] = border_rgb[c] * layer[1][3];
+                layer[2][c] = text_rgb[c] * layer[2][3];
+            }
+            {
+                float pr = 0, pg = 0, pb = 0, pa = 0;
+                for (i = 0; i < 3; i++) {
+                    a = layer[i][3];
+                    pr = layer[i][0] + pr * (1 - a);
+                    pg = layer[i][1] + pg * (1 - a);
+                    pb = layer[i][2] + pb * (1 - a);
+                    pa = a + pa * (1 - a);
+                }
+                o[0] = (unsigned char)(pr + .5f);
+                o[1] = (unsigned char)(pg + .5f);
+                o[2] = (unsigned char)(pb + .5f);
+                o[3] = (unsigned char)(pa * 255 + .5f);
+            }
+        }
+    return l;
+}
+
+/* how far a caption shown from t0 to t1 is in at t (0..1: 0.6 s fades) */
+static float caption_alpha(float t, float t0, float t1)
+{
+    if (t < t0 || t >= t1)
+        return 0;
+    if (t < t0 + 0.6f)
+        return (t - t0) / 0.6f;
+    if (t > t1 - 0.6f)
+        return (t1 - t) / 0.6f;
+    return 1;
+}
+
+/* frame (RGBA, w x h) at t seconds of a movie len seconds long with the
+   caption over it (caption.out), or frame itself where none shows */
+static const unsigned char *caption_frame(const unsigned char *frame, int w, int h, float t, float len)
+{
+    float a[2] = {caption_alpha(t, len - 8.4f, len - 4.6f), caption_alpha(t, len - 4.4f, len - 0.6f)};
+    int i;
+    size_t p, n = (size_t)w * h;
+    if (!caption.name[0] && !caption.effect[0])
+        return frame;
+    if (caption.w != w || caption.h != h) {
+        float k = h / 720.0f;
+        unsigned char *t;
+        for (i = 0; i < 2; i++) {
+            free(caption.layer[i]);
+            t = caption_lines(i ? caption.effect : caption.name, (i ? 56 : 86) * k, 12 * k,
+                              i ? h * 0.70f + 6 * k : h * 0.30f, w, h);
+            caption.layer[i] = caption_layer(t, w, h, k);
+            free(t);
+        }
+        free(caption.out);
+        caption.out = malloc(n * 4);
+        caption.w = w;
+        caption.h = h;
+    }
+    if (!caption.out || (a[0] <= 0 && a[1] <= 0))
+        return frame;
+    memcpy(caption.out, frame, n * 4);
+    for (i = 0; i < 2; i++) {
+        const unsigned char *l = caption.layer[i];
+        if (!l || a[i] <= 0)
+            continue;
+        for (p = 0; p < n; p++) {
+            const unsigned char *q = l + p * 4;
+            unsigned char *o = caption.out + p * 4;
+            float la = q[3] / 255.0f * a[i];
+            if (!q[3])
+                continue;
+            o[0] = (unsigned char)(q[0] * a[i] + o[0] * (1 - la) + .5f);
+            o[1] = (unsigned char)(q[1] * a[i] + o[1] * (1 - la) + .5f);
+            o[2] = (unsigned char)(q[2] * a[i] + o[2] * (1 - la) + .5f);
+        }
+    }
+    return caption.out;
+}
+
 /* An own herald's frame into the destination (the game's 8-bit window over
    the room, which it has put back there before): each game pixel at least
    half covered by the figure takes the nearest palette colour of the
@@ -1040,13 +1233,20 @@ static void draw_own(Codec *c, HdAnim *anim, int frame, int movie, const ICDECOM
     clock_t t0 = clock(), t1, t2;
     const unsigned char *px = hd_anim_frame(anim, frame);
     int cw, ch, W, H, x, y, i, j, dd = hd_density, up, opaque;
+    hd_anim_size(anim, &cw, &ch);
+    /* (a wonder movie's: its caption over it) */
+    if (px && movie) {
+        long ms = hd_anim_ms(anim);
+        int frames = hd_anim_frames(anim);
+        if (ms > 0 && frames > 0)
+            px = caption_frame(px, cw, ch, (float)frame * ms / frames / 1000.0f, ms / 1000.0f);
+    }
     unsigned int *plane;
     unsigned char *near = NULL, *pm = NULL;
     int *cols = NULL, *rows = NULL, *rx, *ry;
     double kx, ky;
     if (!px || !bm || bm->bpp != 8 || bi->biBitCount != 8)
         return;
-    hd_anim_size(anim, &cw, &ch);
     W = d->dxDst ? d->dxDst : bi->biWidth;
     H = d->dyDst ? d->dyDst : abs((int)bi->biHeight);
     kx = (double)cw / W;

@@ -124,6 +124,11 @@ int HOST_API(host_restart)(int now);
  * are kept.  1 done, 0 cancelled or failed (the player told), -1 it cannot
  * be done here (the native test build). */
 int HOST_API(host_add_original)(void);
+/* The file at path (the program's path, as fopen takes it) about to be
+ * opened at hand: the browser keeps the game's movies and music in its
+ * store until they are played (src/web/wasi.js: MemFS.putLazy, ready), and
+ * this waits while it reads one; 1, 0 no such file.  Elsewhere 1 at once. */
+int HOST_API(host_file_ready)(const char *path);
 /* (port_main.c: the program's arguments, for host_restart; not an import) */
 void host_save_args(int argc, char **argv);
 

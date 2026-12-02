@@ -92,10 +92,10 @@ struct terrain_editor_ctrl_kinds_block {
     i32 terrain_editor_field_min_table[12];  /* 00631c70: by field */
     i32 terrain_editor_field_max_table[12];  /* 00631ca0 */
     i8 terrain_editor_int_fmt[4];  /* 00631cd0 */
-    i8 terrain_txt_ref_no_strs[12];  /* 00631cd4 */
-    i8 terrain_txt_ref_yes_strs[12];  /* 00631ce0 */
+    CommaWord terrain_txt_ref_no_strs;  /* 00631cd4 */
+    CommaWord terrain_txt_ref_yes_strs;  /* 00631ce0 */
     i8 terrain_txt_ref_comma_str[4];  /* 00631cec */
-    i8 terrain_txt_ref_err_strs[12];  /* 00631cf0 */
+    CommaWord terrain_txt_ref_err_strs;  /* 00631cf0 */
     i8 terrain_txt_name_sep[4];  /* 00631cfc */
     i8 terrain_txt_move_sep[4];  /* 00631d00 */
     i8 terrain_txt_defense_sep[4];  /* 00631d04 */

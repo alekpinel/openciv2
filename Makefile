@@ -40,7 +40,7 @@ HD_ART_MAKE = $(if $(filter-out 0,$(HD_ART)),python3 tools/build_hd_pack.py,@ech
 OWN_ASSETS ?= 1
 OWN_ASSETS_MAKE = $(if $(filter-out 0,$(OWN_ASSETS)),python3 tools/build_own_assets.py,@echo "(no assets of OpenCiv2's own: OWN_ASSETS=$(OWN_ASSETS))")
 
-.PHONY: all build run windows web serve web-test web-parity web-replay hd-art own-assets images hook ref native port native-suite test test-sound test-music test-wonder test-extras extras-bless test-media media-bless unit-record clean clean-run
+.PHONY: all build run windows web serve web-test web-parity web-replay hd-art own-assets images hook ref native port native-suite test test-sound test-music test-wonder test-exit test-extras extras-bless test-media media-bless unit-record clean clean-run
 
 # Build and play on this machine (no Docker): needs a C compiler, SDL2 and
 # Python 3 (README "Build and run").  On Windows: in an MSYS2 UCRT64 shell,
@@ -117,7 +117,7 @@ hd-art:                       ## the HD graphics' art in data/native/hd from the
 # openciv2/openciv2-assets pinned in data/own-assets.json (OWN_ASSETS above;
 # fetched once, about 55 MB, and copied; FORCE=1: made again, whatever is
 # there or in the cache).
-own-assets:                   ## OpenCiv2's own music, sound effects, heralds, leaders' portraits and wonder movies in data/native/music, sound, heralds, portraits, wonders, fetched from the pinned commit of openciv2/openciv2-assets and copied (tools/build_own_assets.py; at once when up to date)
+own-assets:                   ## OpenCiv2's own music, sound effects, heralds, leaders' portraits and wonder movies in data/native/music, sound, heralds, portraits, wonders, fetched from the pinned commit of openciv2/openciv2-assets and copied (tools/build_own_assets.py; at once when up to date); then Freeciv's maps as premade worlds in data/native/maps (tools/freeciv_maps.py, data/freeciv-maps.json)
 	python3 tools/build_own_assets.py $(if $(FORCE),--force)
 
 images:                       ## build the Docker images (wine/mingw/python/SDL2/wasi-sdk; Ghidra)
@@ -167,6 +167,9 @@ test-music: native            ## OpenCiv2's own music: without the game's Music 
 test-wonder: native           ## OpenCiv2's own wonder movies: the Pyramids' (data/native/wonders) played, picture and sound, with HD graphics (over the game's Video too) and with Classic graphics where the game has no Video; the game's own WONDER00.AVI with Classic graphics where it has; none in other replays (tests/wonder_movie_test.sh; skipped without data/native/wonders)
 	$(DK) sh tests/wonder_movie_test.sh
 
+test-exit:                    ## the objects in static data destroyed at exit as when a player quits (no replay does): four replays ended with exit(0) on the AddressSanitizer build (build/civ2-linux32asan), each with status 0, its destructors run and no memory error (tests/exit_test.sh)
+	$(DK) sh tests/exit_test.sh
+
 test-extras: native          ## replay harness/extras on build/civ2-linux32 and compare with harness/extras/expected
 	$(DK) python3 harness/extras_suite.py $(NAMES)
 
@@ -214,5 +217,5 @@ clean:
 # install too.  Serial, keeps going after a failure; logs and a summary in
 # run/check-all (tools/check_all.sh; ONLY="step ...": only those steps).
 .PHONY: check-all
-check-all:                    ## before every push: everything, with the install (make test, the builds, test-sound/music/wonder/extras/media, hd-portraits.sh, the browser's tests, web-parity, native-suite EXE=OpenCiv2, diff_suite.sh), serially, a summary at the end (about 75 minutes; needs the install and Docker: sg docker -c "make check-all")
+check-all:                    ## before every push: everything, with the install (make test, the builds, test-sound/music/wonder/exit/extras/media, hd-portraits.sh, the browser's tests, web-parity, native-suite EXE=OpenCiv2, diff_suite.sh), serially, a summary at the end (about 75 minutes; needs the install and Docker: sg docker -c "make check-all")
 	tools/check_all.sh

@@ -20,6 +20,7 @@ extern "C" {
 void plat_host_path(const char *win, char *host, size_t n, int for_create);
 int plat_chdir(const char *win);
 int plat_getcwd(char *win, int n);
+void plat_win_path(const char *host, char *win, size_t n);   /* a host path as the game sees it */
 int64_t plat_time(void);                /* seconds since 1970 (virtual in replay) */
 void plat_trace_rand(unsigned value, const char *caller);   /* caller: function name */
 unsigned plat_srand(unsigned seed);         /* the seed to use (CIV2_SEED forces one) */

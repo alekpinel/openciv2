@@ -53,6 +53,13 @@ the game folder lacks them) and heralds: the heralds and wonder movies under
 OpenCiv2's own licence (MIT, Copyright (c) 2026 Richard Penman: LICENSE), the
 music recordings in the public domain or under CC0; credited at the end.
 
+They carry too ten of Freeciv's maps as premade worlds (data/native/maps,
+converted by tools/freeciv_maps.py from Freeciv's data/scenarios at the
+commit pinned in data/freeciv-maps.json): their authors are listed in
+data/native/maps/README.txt; they are under the GNU General Public License,
+version 2 or later, as Freeciv is (data/native/maps/COPYING), separate works
+beside the programs.
+
 unshield, zlib (the set-up's reader of the CD's InstallShield cabinet),
 libogg and libvorbis (its Ogg Vorbis encoder of the CD's music) are in the
 program as their authors released them (tools/fetch-toolchain.sh); the

@@ -289,6 +289,14 @@ static void finish(void)
         fclose(rand_log);
     if (call_log)
         fclose(call_log);
+    /* CIV2_REPLAY_EXIT=1: ended as the game's own Quit ends it (exit(0) in
+       game_quit_or_retire), its objects in static data destroyed
+       (tests/exit_test.sh); else as the original's recordings ended,
+       without them (ExitProcess). */
+    if (getenv("CIV2_REPLAY_EXIT")) {
+        plat_log("replay: exit\n");
+        exit(0);
+    }
     crt_exit_process(0);
 }
 

@@ -30,7 +30,7 @@
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
-import {ROOT, WEB, zipFolder, serve, browser, tmpDir, clickPlay} from './cdp.mjs';
+import {ROOT, WEB, zipFolder, serve, browser, tmpDir, clickPlay, settler} from './cdp.mjs';
 import {unzip} from '../zip.js';
 import {sampleDisc, makeImage, tone} from './disc.mjs';
 
@@ -158,24 +158,9 @@ async function main() {
         }
         throw new Error('timed out: ' + what);
     };
-    const frame = () => evaluate('(() => { const c = document.getElementById("screen"); if (!c || !c.width) return 0;' +
-        ' const d = new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer);' +
-        ' let h = 0; for (let i = 0; i < d.length; i += 7) h = (h * 31 + d[i]) | 0; return h; })()');
-    // ms until the picture stopped changing for quiet ms (-1: not within most)
-    const settle = async (quiet, most) => {
-        const start = performance.now();
-        let last = await frame(), since = start;
-        while (performance.now() - start < most) {
-            await sleep(250);
-            const f = await frame();
-            if (f !== last) {
-                last = f;
-                since = performance.now();
-            } else if (performance.now() - since >= quiet)
-                return Math.round(since - start);
-        }
-        return -1;
-    };
+    // the picture settled (cdp.mjs: still for `quiet` ms, or only the
+    // active unit's blink), at most `most`: the ms it took, -1 if not
+    const settle = settler(evaluate, 250);
     // the menu's backdrop fills the screen; the first run's question is on black
     const menuShown = () => evaluate('(() => { const c = document.getElementById("screen");' +
         ' const d = c.getContext("2d").getImageData(c.width - 4, c.height >> 1, 1, 1).data; return d[0] + d[1] + d[2] > 0; })()');

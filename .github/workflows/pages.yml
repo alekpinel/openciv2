@@ -79,7 +79,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/openciv2
-          key: own-assets-${{ hashFiles('data/own-assets.json', 'tools/build_own_assets.py') }}
+          key: own-assets-${{ hashFiles('data/own-assets.json', 'tools/build_own_assets.py', 'data/freeciv-maps.json', 'tools/freeciv_maps.py') }}
           restore-keys: own-assets-
       - name: The music, sound effects, heralds, wonder movies and portraits
         run: python3 tools/build_own_assets.py
@@ -92,6 +92,7 @@ jobs:
             data/native/heralds
             data/native/wonders
             data/native/portraits
+            data/native/maps
           retention-days: 1
 
   site:
@@ -146,7 +147,7 @@ jobs:
           forbidden = ('.exe', '.dll', '.avi', '.wav', '.gif', '.bmp', '.ico', '.cur', '.fon', '.flc', '.fli',
                        '.mid', '.sav', '.net', '.scn', '.mp', '.map', '.hlp', '.cnt', '.zip', '.cab', '.hdr',
                        '.cue', '.iso', '.bin', '.img', '.ini', '.dat', '.lnk', '.log')
-          notices = {'data/fonts/OFL.txt', 'data/music/README.txt', 'hd/THIRD-PARTY.txt'}
+          notices = {'data/fonts/OFL.txt', 'data/fonts/OFL-UncialAntiqua.txt', 'data/music/README.txt', 'hd/THIRD-PARTY.txt'}
           sounds = ('data/music/', 'data/sound/', 'data/wonders/')
           count = 0
           for d, _, files in os.walk(web):
@@ -161,6 +162,11 @@ jobs:
                       if gzip.open(os.path.join(d, f)).read() != open(os.path.join(native, f[:-3]), 'rb').read():
                           bad.append(rel + ' (not OpenCiv2\'s own data/native)')
                       continue                    # (OpenCiv2's fonts, in the repository)
+                  if rel.startswith('data/maps/') and f != 'index.json':
+                      own = os.path.join(native, 'maps', f)
+                      if not os.path.exists(own) or open(os.path.join(d, f), 'rb').read() != open(own, 'rb').read():
+                          bad.append(rel + ' (not data/native/maps: Freeciv\'s maps, tools/freeciv_maps.py)')
+                      continue                    # (Freeciv's maps, converted from the pin data/freeciv-maps.json)
                   if plain.endswith(forbidden):
                       bad.append(rel)
                   elif plain.endswith('.txt'):

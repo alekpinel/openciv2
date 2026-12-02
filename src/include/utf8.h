@@ -88,6 +88,17 @@ static inline int u8_len_at(const char *s, int n, int i)
     return len;
 }
 
+/* The bytes of s's first `chars` characters (as many bytes in any other
+   code page than UTF-8): where the game cuts a name to its first letters
+   (the saved games' names), not inside a character. */
+static inline int u8_prefix(const char *s, int chars)
+{
+    int n = (int)strlen(s), at = 0;
+    while (chars-- > 0 && at < n)
+        at += u8_len_at(s, n, at);
+    return at;
+}
+
 /* The start of an escaped character that ends at s[i], or -1. */
 static inline int u8_escaped_before(const char *s, int i)
 {

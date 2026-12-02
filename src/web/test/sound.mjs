@@ -44,7 +44,7 @@
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
-import {ROOT, WEB, serve, browser, tmpDir, clickPlay} from './cdp.mjs';
+import {ROOT, WEB, serve, browser, tmpDir, clickPlay, settler} from './cdp.mjs';
 
 const OUT = join(ROOT, 'run', 'web-sound');
 const GAME = process.env.CIV2_GAME || join(homedir(), 'Civ2');
@@ -415,22 +415,7 @@ async function main() {
                 P.ahead = () => Math.max(0, ...P.sources.filter((s) => s.node.buffer && s.node.buffer.duration < 2)
                     .map((s) => s.end - s.ctx.currentTime));
             })();`}));
-        const frame = () => evaluate('(() => { const c = document.getElementById("screen"); if (!c || !c.width) return 0;' +
-            ' const d = new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer);' +
-            ' let h = 0; for (let i = 0; i < d.length; i += 7) h = (h * 31 + d[i]) | 0; return h; })()');
-        const settle = async (quiet, most) => {
-            const start = performance.now();
-            let last = await frame(), since = start;
-            while (performance.now() - start < most) {
-                await sleep(250);
-                const f = await frame();
-                if (f !== last) {
-                    last = f;
-                    since = performance.now();
-                } else if (performance.now() - since >= quiet)
-                    return;
-            }
-        };
+        const settle = settler(evaluate, 250);
         const key = async (code, vk) => {
             for (const type of ['rawKeyDown', 'keyUp'])
                 await send('Input.dispatchKeyEvent', {type, code, key: code, windowsVirtualKeyCode: vk});

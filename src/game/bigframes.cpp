@@ -742,52 +742,52 @@ int SpaceshipWindow::render_ship_load_surfaces(ShipSurfaces &sf)
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1e0)->load_gif_resource(0x1e0,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1c7)->load_gif_resource(0x1c7,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1ea)->load_gif_resource(0x1ea,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1d6)->load_gif_resource(0x1d6,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1ba)->load_gif_resource(0x1ba,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1e1)->load_gif_resource(0x1e1,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1c8)->load_gif_resource(0x1c8,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1e9)->load_gif_resource(0x1e9,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1d7)->load_gif_resource(0x1d7,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_1eb)->load_gif_resource(0x1eb,10,0xec,&ship_palette);
   if (load_ok == 0) {
     return 0;
@@ -929,9 +929,9 @@ i32 SpaceshipWindow::render_ship()
     render_ship_free_surfaces(sf,unwind_state);
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   for (row_i = 0; row_i < 7; row_i = row_i + 1) {
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     render_ship_draw_part(sf,&part_rows[row_i],sprite_core);
   }
   struct_row = 0;
@@ -941,14 +941,14 @@ i32 SpaceshipWindow::render_ship()
       struct_row = row_i;
     }
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   load_ok = ((DibSurface *)sf.surf_part)->load_gif_resource(part_rows[struct_row].v[0],10,0xec,
                        &ship_palette);
   if (load_ok == 0) {
     render_ship_free_surfaces(sf,unwind_state);
     return 0;
   }
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   ship_image_sprite.grab_from_surface((DibSurface *)sf.surf_part,9,
                part_rows[struct_row].v[1],part_rows[struct_row].v[2],
                part_rows[struct_row].v[3],part_rows[struct_row].v[4]);
@@ -956,13 +956,13 @@ i32 SpaceshipWindow::render_ship()
                part_rows[struct_row].v[1] + -0xaf,
                part_rows[struct_row].v[2] + -99);
   for (row_i = 0x1f; row_i < 0x58; row_i = row_i + 1) {
-    win_flush_pending_msgs();
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
+    win_dispatch_custom_msgs();
     render_ship_draw_part(sf,&part_rows[row_i],sprite_part);
   }
   ship_image_sprite.grab_from_surface(&ship_view_surface,9,0,0,0x1c9,
                0x130);
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if ((int)launch_state == 3) {
     surface_wnd.fill(0);
   }
@@ -1083,7 +1083,7 @@ static void net_host_ai_units_phase(void)
          (turn_resume_new_game != 0)) {
         ((MapView *)((i8 *)&map_views_block.map_views))->update_title();
         map_redraw_all_views(human_civ[0],1);
-        wnd_flush_paint();
+        win_dispatch_all_paints();
       }
       ai_process_civ_units();
     }
@@ -1143,7 +1143,7 @@ static void net_host_human_turn(Dialog &dlg)
       }
       dlg.add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
       dlg.set_image_zoom(0);
-      input_flush_events();
+      win_drain_input_msgs();
       snd_play_effect(SND_NEWONDER,0,0,0);
       dlg.show_modal(0);
       if (dlg.result_extra != 0) {
@@ -1154,7 +1154,7 @@ static void net_host_human_turn(Dialog &dlg)
       dlg.load_text_noflags((const char *)&str_game_7,(const char *)str_ourturntomove_3);
       dlg.add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
       dlg.set_image_zoom(0);
-      input_flush_events();
+      win_drain_input_msgs();
       snd_play_effect(SND_NEWONDER,0,0,0);
       dlg.show_modal(0);
     }
@@ -1323,7 +1323,7 @@ void __cdecl net_host_turn_loop(void)
     if ((net.player_has_quit == '\0') || (net.mp_turn_civ == human_civ[0])) {
       net_host_exhaust_moves(civ);
     }
-    ui_pump_messages();
+    win_dispatch_all_messages();
     if (turn_loop.active == '\0') break;
     if ((turn_loop.active != '\0') && (game_over_reason != 0)) {
       turn_loop.active = '\0';

@@ -849,7 +849,17 @@ static void destroy_storage(Window *w)
     dc_window_destroyed(w);
     obj_free(h);
     rgn_free(&w->update);
-    /* The Window struct is not freed: DCs may still point at it. */
+    /* Its surface (and HD plane), title and extra bytes go with it: each
+       closed window (an advisor, a dialog) kept its whole surface before.
+       WM_NCDESTROY has run, so the game asks for none of them again; a DC
+       still drawing on it gets a new surface (wnd_surface).  The Window
+       struct is not freed: DCs may still point at it. */
+    bmp_destroy(w->surf);
+    w->surf = NULL;
+    free(w->text);
+    w->text = NULL;
+    free(w->extra);
+    w->extra = NULL;
 }
 
 WINBOOL WINAPI DestroyWindow(HWND h)

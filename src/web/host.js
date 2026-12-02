@@ -167,6 +167,8 @@ export async function runGame(opts) {
     // (the canvas holds no HD frame: the next one put there whole, not
     // only its rows that changed)
     let stale = true;
+    // (the whole image put again after rows alone were: present)
+    let wholeTimer = 0;
     const dpr = () => window.devicePixelRatio || 1;
     const viewport = () => [Math.floor(window.innerWidth * dpr()), Math.floor(window.innerHeight * dpr())];
     // (whole device pixels for each of the canvas's: crisp; else smoothed)
@@ -358,10 +360,21 @@ export async function runGame(opts) {
         else
             for (let y = top; y < bottom; y++)
                 argbToRgba(new Uint32Array(memory.buffer, pixels + y * stride, w), dst.subarray(y * w), w);
+        clearTimeout(wholeTimer);
         if (top === 0 && bottom === h)
             ctx.putImageData(image, 0, 0);
-        else if (bottom > top)
+        else if (bottom > top) {
             ctx.putImageData(image, 0, 0, 0, top, w, bottom - top);
+            // (and the whole image again once the rows stop changing: on
+            // some phones (Android's Chrome, iOS's Brave) the screen kept
+            // the old pixels of rows put this way, a dialog's radio
+            // button left set, though the canvas had the new ones; the
+            // image already holds every row, so this converts nothing)
+            wholeTimer = setTimeout(() => {
+                if (image && !stale)
+                    ctx.putImageData(image, 0, 0);
+            }, 60);
+        }
         if (opts.stats)
             opts.stats.memoryBytes = memory.buffer.byteLength;
         if (opts.onFrame) {
@@ -762,6 +775,15 @@ export async function runGame(opts) {
         // set-up page's choice (opts.addOriginal, main.js), the game waiting
         // for it; 1 added, 0 not, -1 not here
         host_add_original: () => (opts.addOriginal ? opts.addOriginal().then((r) => () => r) : -1),
+        // A lazy file (the game's movies and music: wasi.js, putLazy) read
+        // from the store before the game opens it; 1, 0 no such file
+        host_file_ready: (path) => {
+            const p = fs.ready(cstr(path));
+            return p.then((r) => () => r, (e) => {
+                console.warn('OpenCiv2: ' + cstr(path) + ': ' + e);
+                return () => 0;
+            });
+        },
         host_message_box: (icon, title, text, n, labels, ids, enter, escape) => {
             const l = [], id = [];
             for (let i = 0; i < Math.min(n, 8); i++) {

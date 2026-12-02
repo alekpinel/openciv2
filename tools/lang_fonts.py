@@ -194,7 +194,9 @@ def main():
     from fontTools import subset, ttLib
     os.makedirs(OUT, exist_ok=True)
     for name in os.listdir(OUT):
-        if name.endswith(('.otf', '.ttf')) and name not in [f[0] for f in needed()]:
+        # (UncialAntiqua-Regular.ttf: the wonder movies' captions' font, whole, not one of these: text.c)
+        if name.endswith(('.otf', '.ttf')) and name not in [f[0] for f in needed()] and \
+                not name.startswith('UncialAntiqua'):
             os.remove(os.path.join(OUT, name))
             print('removed', name)
     for name, url, sha, fam in needed():

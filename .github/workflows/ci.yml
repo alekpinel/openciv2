@@ -80,7 +80,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/openciv2
-          key: own-assets-${{ hashFiles('data/own-assets.json', 'tools/build_own_assets.py') }}
+          key: own-assets-${{ hashFiles('data/own-assets.json', 'tools/build_own_assets.py', 'data/freeciv-maps.json', 'tools/freeciv_maps.py') }}
           restore-keys: own-assets-
       - name: The music, sound effects, heralds, wonder movies and portraits
         run: python3 tools/build_own_assets.py
@@ -93,6 +93,7 @@ jobs:
             data/native/heralds
             data/native/wonders
             data/native/portraits
+            data/native/maps
           include-hidden-files: true
           retention-days: 1
 

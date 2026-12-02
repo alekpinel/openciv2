@@ -1684,3 +1684,149 @@ WINBOOL WINAPI RemoveFontResourceA(LPCSTR file)
     (void)file;
     return FALSE;
 }
+
+/* ---- A wonder movie's caption (video.c: OpenCiv2's own wonder movies) ----
+   Drawn over the movie's frames at their resolution, in Uncial Antiqua (the
+   lettering the Pyramids' movie had set in its picture; data/native/fonts,
+   SIL OFL 1.1: OFL-UncialAntiqua.txt), the characters it lacks (Greek,
+   Chinese) in the serif font files, else the sans ones. */
+
+static TtFont caption_font = {"fonts/UncialAntiqua-Regular.ttf", 1, 0, 0, NULL, {0}, 0};
+
+/* The characters of the game's text s (n bytes, < 0: up to the NUL) as
+   Unicode, as text_draw reads them (the translation's code page, UTF-8,
+   escaped characters): up to max into out, their number. */
+int plat_text_unicode(const char *s, int n, unsigned *out, int max)
+{
+    int i = 0, k = 0, len;
+    if (n < 0)
+        n = (int)strlen(s);
+    while (i < n && k < max) {
+        unsigned char ch = (unsigned char)s[i];
+        unsigned cp;
+        if (ch == U8_ESC && (len = u8_escaped_len(s + i, n - i)) != 0) {
+            cp = u8_decode(s + i + 1, n - i - 1, &len);
+            i += len + 1;
+        } else if (ch < 0x80) {
+            cp = ch;
+            i++;
+        } else if (plat_text_utf8) {
+            cp = u8_decode(s + i, n - i, &len);
+            i += len;
+            if (cp == U8_BAD)
+                continue;
+        } else {
+            i++;
+            cp = cp_table && cp_table[ch - 0x80] ? cp_table[ch - 0x80] :
+                 codepage_1252[ch - 0x80] ? codepage_1252[ch - 0x80] : ch;
+        }
+        out[k++] = cp;
+    }
+    return k;
+}
+
+/* (whether the caption's line has a character Uncial Antiqua lacks: then
+   all of it in the serif font files, not a letter it has, such as Greek's
+   pi, beside the others in another face) */
+static int caption_fallback;
+
+/* The font file with cp for a caption, its glyph in *g (NULL: none) */
+static TtFont *caption_glyph(unsigned cp, int *g)
+{
+    size_t i;
+    if (!caption_fallback && tt_load(&caption_font) && (*g = stbtt_FindGlyphIndex(&caption_font.info, (int)cp)) != 0)
+        return &caption_font;
+    for (i = 0; i < sizeof tt_fonts / sizeof tt_fonts[0]; i++)
+        if (tt_load(&tt_fonts[i]) && (*g = stbtt_FindGlyphIndex(&tt_fonts[i].info, (int)cp)) != 0)
+            return &tt_fonts[i];
+    /* (what those lack, cut down to the translations' other characters:
+       the space, punctuation) */
+    if (caption_fallback && tt_load(&caption_font) && (*g = stbtt_FindGlyphIndex(&caption_font.info, (int)cp)) != 0)
+        return &caption_font;
+    return NULL;
+}
+
+/* One line of a caption (n characters of cp), its letters px pixels to the
+   em: its coverage (0..255, *w x *h, the line's box from Uncial Antiqua's
+   ascent to its descent, the letters on its baseline), NULL if it has
+   nothing to draw.  Free it. */
+unsigned char *plat_text_caption(const unsigned *cp, int n, float px, int *w, int *h)
+{
+    int i, asc, desc, gap, base, x, prev = -1, W = 0, H;
+    float scale, pen = 0;
+    unsigned char *out;
+    TtFont *prev_font = NULL;
+    *w = *h = 0;
+    if (n <= 0 || !tt_load(&caption_font))
+        return NULL;
+    caption_fallback = 0;
+    for (i = 0; i < n; i++)
+        if (cp[i] > ' ' && !stbtt_FindGlyphIndex(&caption_font.info, (int)cp[i]))
+            caption_fallback = 1;
+    scale = stbtt_ScaleForMappingEmToPixels(&caption_font.info, px);
+    stbtt_GetFontVMetrics(&caption_font.info, &asc, &desc, &gap);
+    base = (int)(asc * scale + 0.5f);
+    H = base + (int)(-desc * scale + 0.5f);
+    /* (the width: the advances, kerned where both letters are Uncial Antiqua's) */
+    for (i = 0; i < n; i++) {
+        int g, a, lsb;
+        TtFont *t = caption_glyph(cp[i], &g);
+        float s;
+        if (!t) {
+            prev = -1;
+            continue;
+        }
+        s = stbtt_ScaleForMappingEmToPixels(&t->info, px);
+        if (t == &caption_font && prev_font == t && prev >= 0)
+            pen += stbtt_GetGlyphKernAdvance(&t->info, prev, g) * s;
+        stbtt_GetGlyphHMetrics(&t->info, g, &a, &lsb);
+        pen += a * s;
+        prev = g;
+        prev_font = t;
+    }
+    W = (int)(pen + 1.5f);
+    if (W <= 0 || H <= 0 || !(out = calloc((size_t)W * H, 1)))
+        return NULL;
+    pen = 0;
+    prev = -1;
+    prev_font = NULL;
+    for (i = 0; i < n; i++) {
+        int g, a, lsb, x0, y0, x1, y1, gw, gh, y;
+        TtFont *t = caption_glyph(cp[i], &g);
+        float s, sx;
+        unsigned char *c;
+        if (!t) {
+            prev = -1;
+            continue;
+        }
+        s = stbtt_ScaleForMappingEmToPixels(&t->info, px);
+        if (t == &caption_font && prev_font == t && prev >= 0)
+            pen += stbtt_GetGlyphKernAdvance(&t->info, prev, g) * s;
+        sx = pen - (float)(int)pen;
+        stbtt_GetGlyphBitmapBoxSubpixel(&t->info, g, s, s, sx, 0, &x0, &y0, &x1, &y1);
+        gw = x1 - x0;
+        gh = y1 - y0;
+        if (gw > 0 && gh > 0 && (c = calloc((size_t)gw * gh, 1)) != NULL) {
+            stbtt_MakeGlyphBitmapSubpixel(&t->info, c, gw, gh, gw, s, s, sx, 0, g);
+            for (y = 0; y < gh; y++) {
+                int ty = base + y0 + y;
+                if (ty < 0 || ty >= H)
+                    continue;
+                for (x = 0; x < gw; x++) {
+                    int tx = (int)pen + x0 + x;
+                    unsigned char v = c[(size_t)y * gw + x];
+                    if (tx >= 0 && tx < W && v > out[(size_t)ty * W + tx])
+                        out[(size_t)ty * W + tx] = v;
+                }
+            }
+            free(c);
+        }
+        stbtt_GetGlyphHMetrics(&t->info, g, &a, &lsb);
+        pen += a * s;
+        prev = g;
+        prev_font = t;
+    }
+    *w = W;
+    *h = H;
+    return out;
+}

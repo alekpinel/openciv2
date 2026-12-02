@@ -1567,14 +1567,6 @@ NetMsgQueue *NetMsgQueue::construct()
   return this;
 }
 
-/* 00514254 auto */
-void NetMsgQueue::clear()
-
-{
-  reset();
-  return;
-}
-
 /* 00514272 auto */
 void NetMsgQueue::reset()
 
@@ -1659,7 +1651,7 @@ i32 NetMsgQueue::enqueue(int sender,NetMsg *msg,uint msg_size)
     if (is_priority == 0) {
       if ((main_head == main_tail) && (main_count != 0)) {
         crt_strcpy(lost_msg_text,str_message_lost_in_enqueuemessage);
-        crt_strcat(lost_msg_text,((char *)&str_nm_datagram) + (int)msg->hdr.msg_type * 0x20);
+        crt_strcat(lost_msg_text,str_nm_datagram[(int)msg->hdr.msg_type]);
         crt_strcat(lost_msg_text,str_from_d_size_d_2);
         dbg_logf_int2((const char *)lost_msg_text,sender,msg_size);
         return 0;
@@ -1694,7 +1686,7 @@ i32 NetMsgQueue::enqueue(int sender,NetMsg *msg,uint msg_size)
     else {
       if ((prio_head == prio_tail) && (prio_count != 0)) {
         crt_strcpy(lost_prio_text,str_message_lost_in_alpha_enqueuemessage);
-        crt_strcat(lost_prio_text,((char *)&str_nm_datagram) + (int)msg->hdr.msg_type * 0x20);
+        crt_strcat(lost_prio_text,str_nm_datagram[(int)msg->hdr.msg_type]);
         crt_strcat(lost_prio_text,str_from_d_size_d);
         dbg_logf_int2((const char *)lost_prio_text,sender,msg_size);
         return 0;
@@ -1827,7 +1819,7 @@ void __cdecl net_lock_wait_idle_cb(void)
 }
 
 /* 0051f17e auto */
-void __cdecl net_pump_idle_cb(void)
+void __cdecl net_modal_idle_poll(void)
 
 {
   net.process_messages(1,0);
@@ -1997,7 +1989,7 @@ void __cdecl mp_turn_timer_stop(int notify)
     city_window_close();
     intel_report_end_modal();
     throneroom_close();
-    pedia_end_modal();
+    pedia_wnd.window.window.end_modal_loop();
   }
   if (mp_timer.handle != 0) {
     game_timer_destroy(mp_timer.handle);
@@ -2022,7 +2014,7 @@ void __cdecl mp_turn_timer_start(int notify)
     city_window_close();
     intel_report_end_modal();
     throneroom_close();
-    pedia_end_modal();
+    pedia_wnd.window.window.end_modal_loop();
   }
   mp_timer.seconds_left = civ_saved_cursor_x_block.mp_turn_time_limit_ms / 1000;
   setup_picwnd_block.g_timer_blink[0] = 0;
@@ -2053,7 +2045,7 @@ void __cdecl mp_turn_timer_resume(int notify)
   city_window_close();
   intel_report_end_modal();
   throneroom_close();
-  pedia_end_modal();
+  pedia_wnd.window.window.end_modal_loop();
   if ((mp_timer.seconds_left != 0) && (map_views_block.map_view_recs[0].timer_shown != 0)) {
     if (mp_timer.handle != 0) {
       game_timer_destroy(mp_timer.handle);
@@ -2351,38 +2343,6 @@ void __cdecl net_unlock_map(int civ,int wait_reply)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl net_session_global_init(void)
-
-{
-  net_session_static_init();
-  net_session_reg_atexit();
-  return;
-}
-
-/* 0059a86a auto */
-void __cdecl net_session_static_init(void)
-
-{
-  net.construct();
-  return;
-}
-
-/* 0059a884 auto */
-void __cdecl net_session_reg_atexit(void)
-
-{
-  _atexit(net_session_static_dtor);
-  return;
-}
-
-/* 0059a8a1 auto */
-void __cdecl net_session_static_dtor(void)
-
-{
-  net.destruct();
-  return;
-}
-
 /* 0059a8bb auto */
 NetSession *NetSession::construct()
 
@@ -2500,7 +2460,7 @@ void NetSession::destruct()
   shutdown(1);
   net_reset_error_counts();
   seh_state = 0xffffffff;
-  /* inlined unwind funclet 0059adc8 */ { msg_queue.clear(); }
+  /* inlined unwind funclet 0059adc8 */ { msg_queue.reset(); }
   return;
 }
 
@@ -2893,14 +2853,6 @@ void __cdecl net_reset_error_counts(void)
   return;
 }
 
-/* 0059c301 auto */
-void __cdecl net_modal_idle_poll(void)
-
-{
-  net.process_messages(1,0);
-  return;
-}
-
 /* 0059c31f auto */
 /* WARNING: Type propagation algorithm not settling */
 
@@ -3153,7 +3105,7 @@ static int net_client_human_turn(Dialog &dialog2,i8 &turn_ok)
           dialog2.load_text_noflags((const char *)&str_game_7,(const char *)&str_ourturntomove_4);
           dialog2.add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
           dialog2.set_image_zoom(0);
-          input_flush_events();
+          win_drain_input_msgs();
           snd_play_effect(SND_NEWONDER,0,0,0);
           dialog2.show_modal(0);
         }
@@ -3169,7 +3121,7 @@ static int net_client_human_turn(Dialog &dialog2,i8 &turn_ok)
           }
           dialog2.add_sprite((Sprite *)&popup_info_icon_sprite,0,0);
           dialog2.set_image_zoom(0);
-          input_flush_events();
+          win_drain_input_msgs();
           snd_play_effect(SND_NEWONDER,0,0,0);
           dialog2.show_modal(0);
           if (dialog2.result_extra != 0) {
@@ -3377,7 +3329,7 @@ i32 __cdecl net_client_turn_loop(void)
     }
     mp_turn_timer_stop(1);
     status_redraw(1);
-    ui_pump_messages();
+    win_dispatch_all_messages();
     if (game_over_reason != 0) {
       turn_loop.active = '\0';
     }

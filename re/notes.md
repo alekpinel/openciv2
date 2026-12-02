@@ -109,7 +109,7 @@ handlers refuse input while any is set (ui_input_busy guards those).
   events (50000 bytes at 0x64b98c).
 - Diplomacy working state 0x64b0ec-0x64b148 (diplo_eval_ai_stance);
   0x64b118 is the gold the AI demands (999 = handled).
-- The game's top level: win_main -> game_main_entry -> game_main ->
+- The game's top level: win_main -> game_main ->
   game_play_loop (single player) or the host/client turn loops.
 - Possible original bug: palette_reapply_range (0x5de9e0) indexes the RGB
   table with the count instead of the loop index.

@@ -8,24 +8,11 @@
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl diffeng_global_init(void)
-
-{
-  diffeng_static_init_stub();
-  return;
-}
-
 /* 004b08f5 auto */
 /* Library Function - Single Match
     _$E1
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl diffeng_static_init_stub(void)
-
-{
-  return;
-}
 
 /* 004b0905 auto */
 i32 __cdecl diffeng_alloc_mirror(void)

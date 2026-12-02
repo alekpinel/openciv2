@@ -99,6 +99,10 @@ Dosiero ne trovita.
 - `web.*` keys are the browser page's; they may hold `<em>` and `<code>`, which the page keeps.
 - Keep a text about as long as the English: dialogs are as wide as their English (the file
   dialog's labels have little room).
+- `wonder.effect.NN` is the caption the game draws over OpenCiv2's own movie of wonder NN
+  (under the wonder's name, which is the rules' own): its effect, in two short lines (a newline
+  between them; a line too wide for the picture is drawn smaller), in Uncial Antiqua, or in
+  the Noto Serif files where it has a character Uncial Antiqua lacks.
 
 ### The template: exporting the texts
 

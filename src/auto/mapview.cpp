@@ -13,38 +13,6 @@
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl minimap_window_global_init(void)
-
-{
-  minimap_window_static_init();
-  minimap_window_reg_atexit();
-  return;
-}
-
-/* 00406a9a auto */
-void __cdecl minimap_window_static_init(void)
-
-{
-  ((FrameWindow *)((i8 *)&minimap_state.window))->FrameWindow::construct();
-  return;
-}
-
-/* 00406ab4 auto */
-void __cdecl minimap_window_reg_atexit(void)
-
-{
-  _atexit(minimap_window_atexit_dtor);
-  return;
-}
-
-/* 00406ad1 auto */
-void __cdecl minimap_window_atexit_dtor(void)
-
-{
-  ((FrameWindow *)((i8 *)&minimap_state.window))->FrameWindow::destruct();
-  return;
-}
-
 /* 00406aeb auto */
 void __cdecl minimap_on_minimize(void)
 
@@ -219,11 +187,11 @@ void __cdecl minimap_draw_view_rect(void)
     minimap_tile_to_screen(map_views_block.map_view_recs[0].origin_x,map_views_block.map_view_recs[0].origin_y,&left,&top);
     minimap_tile_to_screen(map_views_block.mapview_end_x,map_views_block.mapview_end_y,&right,&bottom);
     if (left < right) {
-      rect_set((RECT *)rect,left,top,right + 1,bottom + 1);
+      SetRect((RECT *)rect,left,top,right + 1,bottom + 1);
       gfx_target_frame_rect((RECT *)rect,0x29);
     }
     else {
-      rect_set((RECT *)rect,right,top,left + 1,bottom + 1);
+      SetRect((RECT *)rect,right,top,left + 1,bottom + 1);
       gfx_target_frame_rect((RECT *)rect,0x29);
     }
   }
@@ -278,11 +246,11 @@ void __cdecl minimap_redraw(void)
       }
       screen_y += minimap_layout.tile_height;
     }
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     minimap_draw_view_rect();
     ((FrameWindow *)((i8 *)&minimap_state.window))->FrameWindow::draw_caption();
     ((DibSurface *)((i8 *)&minimap_state.window))->wnd_blit_surface();
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
   }
   return;
 }
@@ -423,15 +391,7 @@ void __cdecl minimap_calc_rect(void)
 }
 
 /* 0040795a auto */
-void __cdecl minimap_on_size(void)
-
-{
-  ((WndBase *)((i8 *)&minimap_state.wnd))->get_rect_in_parent((RECT *)&minimap_wnd_rect_block.minimap_wnd_rect);
-  return;
-}
-
-/* 00407980 auto */
-void __cdecl minimap_on_move(void)
+void __cdecl minimap_save_rect(void)
 
 {
   ((WndBase *)((i8 *)&minimap_state.wnd))->get_rect_in_parent((RECT *)&minimap_wnd_rect_block.minimap_wnd_rect);
@@ -479,8 +439,8 @@ void __cdecl minimap_window_create(void)
   ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_minimize_handler(minimap_on_minimize);
   ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_restore_handler(minimap_on_restore);
   ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_close_handler(minimap_on_close);
-  ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_size_handler((WndSizeFn)minimap_on_size);
-  ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_move_handler((WndMouseFn)minimap_on_move);
+  ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_size_handler((WndSizeFn)minimap_save_rect);
+  ((WndHandlers *)((i8 *)&minimap_state.wnd_handlers))->set_move_handler((WndMouseFn)minimap_save_rect);
   ((SurfaceWindow *)((i8 *)&minimap_state.window))->repaint();
   if (game.multiplayer != 1) {
     ((SurfaceWindow *)((i8 *)&minimap_state.window))->SurfaceWindow::show();
@@ -927,26 +887,7 @@ bool __cdecl mapview_on_close(void)
 }
 
 /* 004133c2 auto */
-void __cdecl mapview_on_size(void)
-
-{
-  iptr child_wnd;
-  MapView *view;
-  
-  child_wnd = wnd_get_active_child();
-  if (child_wnd == 0) {
-    view = 0;
-  }
-  else {
-    view = (MapView *)(child_wnd - 0x48);
-  }
-  view->window.get_rect_in_parent(
-             (&map_view_saved_rects_block.map_view_saved_rects[(int)view->map_view_index]));
-  return;
-}
-
-/* 0041341c auto */
-void __cdecl mapview_on_move(void)
+void __cdecl mapview_save_rect(void)
 
 {
   iptr child_wnd;
@@ -1117,8 +1058,8 @@ void MapView::create()
   window.wnd_handlers.set_char_handler((WndKeyFn)map_window_ascii);
   window.wnd_handlers.set_keydown_handler(map_window_key);
   window.wnd_handlers.set_close_handler((WndCloseFn)mapview_on_close);
-  window.wnd_handlers.set_size_handler((WndSizeFn)mapview_on_size);
-  window.wnd_handlers.set_move_handler((WndMouseFn)mapview_on_move);
+  window.wnd_handlers.set_size_handler((WndSizeFn)mapview_save_rect);
+  window.wnd_handlers.set_move_handler((WndMouseFn)mapview_save_rect);
   update_title();
   if (map_view_index != 0) {
     add_caption_button((Sprite *)&caption_close_button_sprite_block.caption_close_button_sprite,1);
@@ -1313,11 +1254,11 @@ void __cdecl mapview_draw_tile_number(i32 x,i32 y,int number,i32 color)
     rect_set_xywh((RECT *)rect,screen_x,screen_y,width,height);
     __itoa(number,num_text,10);
     gfx_set_text_color_index(10);
-    rect_offset((RECT *)rect,0xffffffff,0xffffffff);
+    OffsetRect((RECT *)rect,0xffffffff,0xffffffff);
     ((DibSurface *)((i8 *)&map_views_block.map_views))->draw_text_in_rect((GameFont *)&map_views_block.tile_number_font,(const char *)num_text,(RECT *)rect,0);
-    rect_offset((RECT *)rect,3,3);
+    OffsetRect((RECT *)rect,3,3);
     ((DibSurface *)((i8 *)&map_views_block.map_views))->draw_text_in_rect((GameFont *)&map_views_block.tile_number_font,(const char *)num_text,(RECT *)rect,0);
-    rect_offset((RECT *)rect,0xfffffffe,0xfffffffe);
+    OffsetRect((RECT *)rect,0xfffffffe,0xfffffffe);
     gfx_set_text_color_index(color);
     ((DibSurface *)((i8 *)&map_views_block.map_views))->draw_text_in_rect((GameFont *)&map_views_block.tile_number_font,(const char *)num_text,(RECT *)rect,0);
     ((DibSurface *)((i8 *)&map_views_block.map_views))->wnd_blit_surface_rect((RECT *)rect);
@@ -2190,7 +2131,7 @@ void MapView::draw_tile(int x,int y,int civ)
   tile_to_screen(&screen_x,&screen_y,x,y);
   draw_tile_terrain(this,screen_x,screen_y,x,y,civ,
                      (int)(short)zoom_u,-1);
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if (2 < game.multiplayer) {
     net.process_messages(1,0);
   }
@@ -2340,7 +2281,7 @@ void MapView::tile_radius_rect(i32 tile_x,i32 tile_y,int radius,RECT *out_rect)
   left += half_tile_width_u * radius * -2;
   width2 = (radius * 2 + 1) * tile_width_u;
   rect_set_xywh((RECT *)rect,left,top,width2,(radius * 4 + 3) * half_tile_height_u);
-  rect_intersect_into(out_rect,(RECT *)rect,(RECT *)&client_rect);
+  IntersectRect(out_rect,(RECT *)rect,(RECT *)&client_rect);
   return;
 }
 
@@ -2448,12 +2389,12 @@ void MapView::blit_tile(i32 tile_x,i32 tile_y)
 void DibSurface::mapview_blit_with_net_pump()
 
 {
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if (2 < game.multiplayer) {
     net.process_messages(1,0);
   }
   wnd_blit_surface();
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   if (2 < game.multiplayer) {
     net.process_messages(1,0);
   }
@@ -2537,7 +2478,7 @@ void MapView::redraw(int viewer_civ,int do_blit)
       minimap_redraw();
     }
     if ((map_click_in_progress == 0) && (net.mp_simultaneous_moves == '\0')) {
-      input_flush_events();
+      win_drain_input_msgs();
     }
     net.map_redraw_busy = 0;
   }

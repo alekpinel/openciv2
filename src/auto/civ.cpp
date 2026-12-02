@@ -424,26 +424,7 @@ void __cdecl tech_editor_on_rename(void)
 void __cdecl tech_editor_on_help(void)
 
 {
-  i32 parent_wnd2;
-  
-  if (editor_active.wnd == 0) {
-    parent_wnd2 = 0;
-  }
-  else {
-    parent_wnd2 = (iptr)&editor_active.wnd->window;
-  }
-  dlg_set_parent_window(parent_wnd2);
-  popup_text((const char *)&str_help,(const char *)&str_advances);
-  dlg_set_parent_window(0);
-  return;
-}
-
-/* 0041618d auto */
-void __cdecl tech_editor_on_cancel(void)
-
-{
-  editor_lists.running = 0;
-  editor_active.wnd->window.end_modal_loop();
+  editor_popup_help((const char *)&str_help,(const char *)&str_advances);
   return;
 }
 
@@ -807,7 +788,7 @@ void EditorWindow::tech_editor_dialog_run()
   }
   label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_button.create((Wnd *)cancel_parent,0x66,(RECT *)rect,(const char *)label);
-  cancel_button.set_callback((CtrlNotifyFn)tech_editor_on_cancel);
+  cancel_button.set_callback((CtrlNotifyFn)editor_on_cancel);
   cancel_button.set_cancel_button();
   button_width_u = 0x55;
   pos = ((GameFont *)(*(i8 * *)(dlg_style.default_text_font_rest + 8)))->line_spacing();
@@ -835,7 +816,7 @@ void EditorWindow::tech_editor_dialog_run()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if (editor_ui.bg_surface != (DibSurface *)0x0) {
     editor_ui.bg_surface->surface_delete(1);
@@ -1713,40 +1694,7 @@ void __cdecl rules_load(i32 load_civ_data)
   }
   rules_parse_sections(load_civ_data);
   __chdir(((i8 *)&game_dirs.home));
-  input_flush_events();
-  return;
-}
-
-/* 0042a542 auto */
-void __cdecl civ_rating_title_font_global_init(void)
-
-{
-  civ_rating_title_font_static_init();
-  civ_rating_title_font_reg_atexit();
-  return;
-}
-
-/* 0042a55c auto */
-void __cdecl civ_rating_title_font_static_init(void)
-
-{
-  ((GameFont *)((i8 *)&civ_rating_title_font_block.civ_rating_title_font))->init_styled(0,0xc,1);
-  return;
-}
-
-/* 0042a57c auto */
-void __cdecl civ_rating_title_font_reg_atexit(void)
-
-{
-  _atexit(civ_rating_title_font_static_dtor);
-  return;
-}
-
-/* 0042a599 auto */
-void __cdecl civ_rating_title_font_static_dtor(void)
-
-{
-  ((GameFont *)((i8 *)&civ_rating_title_font_block.civ_rating_title_font))->destroy();
+  win_drain_input_msgs();
   return;
 }
 
@@ -1859,7 +1807,7 @@ void __cdecl science_advisor_draw(void)
                        (int)civs[civ].research_progress,max_value,bar_height,value,bar_flag);
     box_bottom = cur_y + 0x20;
     cur_y = box_bottom;
-    rect_set((RECT *)frame_rect2,advisor_state.client_rect + 2,box_top,advisor_state.client_right - 2,box_bottom);
+    SetRect((RECT *)frame_rect2,advisor_state.client_rect + 2,box_top,advisor_state.client_right - 2,box_bottom);
     gfx_draw_rect_frame(&advisor_state.window,(RECT *)frame_rect2,0x29);
     cur_y += 6;
   }
@@ -1940,7 +1888,7 @@ void __cdecl science_advisor_draw(void)
     item_index = value;
   }
   if (advisor_state.controls_created == 0) {
-    rect_set((RECT *)frame_rect2,list_left,list_bottom,list_right,list_bottom + scrollbar_height);
+    SetRect((RECT *)frame_rect2,list_left,list_bottom,list_right,list_bottom + scrollbar_height);
     ((Scrollbar *)((i8 *)&advisor_state.scrollbar))->create((Wnd *)&advisor_state.wnd,200,(RECT *)frame_rect2,0);
     max_value = int_clamp((rows_per_page - 1 + known_count) / rows_per_page - 1,0,999);
     ((Scrollbar *)((i8 *)&advisor_state.scrollbar))->set_range(0,max_value);
@@ -2018,14 +1966,14 @@ void __cdecl science_advisor_show(int civ)
   rect_set_xywh((RECT *)button_rect,2,0,0x129,0x18);
   client_y = advisor_state.client_y;
   rect_h = rect_height((RECT *)button_rect);
-  rect_offset((RECT *)button_rect,advisor_state.client_x,(client_y - rect_h) + 0x18e);
-  rect_offset((RECT *)button_rect,299,0);
+  OffsetRect((RECT *)button_rect,advisor_state.client_x,(client_y - rect_h) + 0x18e);
+  OffsetRect((RECT *)button_rect,299,0);
   label = (iptr)label_string(label_table.string_ids[0x147]);
   ((Button *)((i8 *)&advisor_state.close_button))->create((Wnd *)&advisor_state.wnd,100,(RECT *)button_rect,(const char *)label);
   ((Button *)((i8 *)&advisor_state.close_button))->set_callback((CtrlNotifyFn)advisor_on_close_clicked);
   ((Button *)((i8 *)&advisor_state.close_button))->set_default_button();
   ((Button *)((i8 *)&advisor_state.close_button))->set_cancel_button();
-  rect_offset((RECT *)button_rect,0xfffffed5,0);
+  OffsetRect((RECT *)button_rect,0xfffffed5,0);
   label = (iptr)label_string(label_table.string_ids[0x173]);
   ((Button *)((i8 *)&advisor_state.toggle_button))->create((Wnd *)&advisor_state.wnd,0x65,(RECT *)button_rect,(const char *)label);
   ((Button *)((i8 *)&advisor_state.toggle_button))->set_callback((CtrlNotifyFn)science_advisor_on_goal_clicked);
@@ -2724,204 +2672,6 @@ void __cdecl civ_reset_city_production(uptr civ,int landmass)
       }
     }
   }
-  return;
-}
-
-/* 004481f0 auto */
-void __cdecl civ_flag_sprites_global_init(void)
-
-{
-  civ_flag_sprites_static_init();
-  civ_flag_sprites_reg_atexit();
-  return;
-}
-
-/* 0044820a auto */
-void __cdecl civ_flag_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&editor_tile_backdrop_sprite_block.civ_flag_sprites[0][0],0x3c,0x10,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448232 auto */
-void __cdecl civ_flag_sprites_reg_atexit(void)
-
-{
-  _atexit(civ_flag_sprites_static_dtor);
-  return;
-}
-
-/* 0044824f auto */
-void __cdecl civ_flag_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&editor_tile_backdrop_sprite_block.civ_flag_sprites[0][0],0x3c,0x10,sprite_destroy);
-  return;
-}
-
-/* 00448758 auto */
-void __cdecl research_flask_sprites_global_init(void)
-
-{
-  research_flask_sprites_static_init();
-  research_flask_sprites_reg_atexit();
-  return;
-}
-
-/* 00448772 auto */
-void __cdecl research_flask_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&city_down_arrow_sprite_block.research_flask_sprites[0],0x3c,4,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044879a auto */
-void __cdecl research_flask_sprites_reg_atexit(void)
-
-{
-  _atexit(research_flask_sprites_static_dtor);
-  return;
-}
-
-/* 004487b7 auto */
-void __cdecl research_flask_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&city_down_arrow_sprite_block.research_flask_sprites[0],0x3c,4,sprite_destroy);
-  return;
-}
-
-/* 004487da auto */
-void __cdecl global_warming_sprites_global_init(void)
-
-{
-  global_warming_sprites_static_init();
-  global_warming_sprites_reg_atexit();
-  return;
-}
-
-/* 004487f4 auto */
-void __cdecl global_warming_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&city_down_arrow_sprite_block.global_warming_sprites[0],0x3c,4,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 0044881c auto */
-void __cdecl global_warming_sprites_reg_atexit(void)
-
-{
-  _atexit(global_warming_sprites_static_dtor);
-  return;
-}
-
-/* 00448839 auto */
-void __cdecl global_warming_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&city_down_arrow_sprite_block.global_warming_sprites[0],0x3c,4,sprite_destroy);
-  return;
-}
-
-/* 004489cb auto */
-void __cdecl advance_cat_icon_sprites_global_init(void)
-
-{
-  advance_category_icon_sprites_static_init();
-  advance_category_icon_sprites_reg_atexit();
-  return;
-}
-
-/* 004489e5 auto */
-void __cdecl advance_category_icon_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&government_sprites_block.advance_category_icon_sprites[0][0],0x3c,0x14,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448a0d auto */
-void __cdecl advance_category_icon_sprites_reg_atexit(void)
-
-{
-  _atexit(advance_cat_icon_sprites_static_dtor);
-  return;
-}
-
-/* 00448a2a auto */
-void __cdecl advance_cat_icon_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&government_sprites_block.advance_category_icon_sprites[0][0],0x3c,0x14,sprite_destroy);
-  return;
-}
-
-/* 00448bbc auto */
-void __cdecl government_sprites_global_init(void)
-
-{
-  government_sprites_static_init();
-  government_sprites_reg_atexit();
-  return;
-}
-
-/* 00448bd6 auto */
-void __cdecl government_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&government_sprites_block.government_sprites[0],0x3c,7,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448bfe auto */
-void __cdecl government_sprites_reg_atexit(void)
-
-{
-  _atexit(government_sprites_static_dtor);
-  return;
-}
-
-/* 00448c1b auto */
-void __cdecl government_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&government_sprites_block.government_sprites[0],0x3c,7,sprite_destroy);
-  return;
-}
-
-/* 00448c3e auto */
-void __cdecl civ_portrait_sprites_global_init(void)
-
-{
-  civ_portrait_sprites_static_init();
-  civ_portrait_sprites_reg_atexit();
-  return;
-}
-
-/* 00448c58 auto */
-void __cdecl civ_portrait_sprites_static_init(void)
-
-{
-  crt_vector_ctor_iterator(&road_sprites_block.civ_portrait_sprites[0],0x3c,8,sprite_init,sprite_destroy);
-  return;
-}
-
-/* 00448c80 auto */
-void __cdecl civ_portrait_sprites_reg_atexit(void)
-
-{
-  _atexit(civ_portrait_sprites_static_dtor);
-  return;
-}
-
-/* 00448c9d auto */
-void __cdecl civ_portrait_sprites_static_dtor(void)
-
-{
-  crt_vector_dtor_iterator(&road_sprites_block.civ_portrait_sprites[0],0x3c,8,sprite_destroy);
   return;
 }
 
@@ -4057,7 +3807,7 @@ i32 __cdecl civ_password_prompt(int civ)
   dialog2.load_text_section((const char *)&str_game_7,(const char *)&str_password1_4,0x1f,(const char*)&str_empty_113,0,0,0,1);
   password_dialog_set_title(&dialog2,civ,0x26b);
   entered[0] = '\0';
-  dlg_style.pending_idle_callback = net_pump_idle_cb;
+  dlg_style.pending_idle_callback = net_modal_idle_poll;
   result = dialog2.run_modal(entered,0);
   if (result < 0) {
     status = 2;
@@ -4070,7 +3820,7 @@ i32 __cdecl civ_password_prompt(int civ)
       status = 0;
     }
     else {
-      dlg_style.pending_idle_callback = net_pump_idle_cb;
+      dlg_style.pending_idle_callback = net_modal_idle_poll;
       popup_game((const char *)&str_password0_2);
       status = 1;
     }
@@ -7859,15 +7609,6 @@ void __cdecl cosmic_editor_help_clicked(void)
   return;
 }
 
-/* 00586e88 auto */
-void __cdecl cosmic_editor_cancel_clicked(void)
-
-{
-  editor_lists.running = 0;
-  editor_active.wnd->window.end_modal_loop();
-  return;
-}
-
 /* 00586eb0 auto */
 void EditorWindow::cosmic_editor_draw_bg()
 
@@ -8007,7 +7748,7 @@ void EditorWindow::cosmic_editor_dialog()
   }
   label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_button.create((Wnd *)cancel_parent,0x66,(RECT *)rect,(const char *)label);
-  cancel_button.set_callback((CtrlNotifyFn)cosmic_editor_cancel_clicked);
+  cancel_button.set_callback((CtrlNotifyFn)editor_on_cancel);
   cancel_button.set_cancel_button();
   window.set_keyboard_nav(0);
   set_redraw_callback(cosmic_editor_focus_redraw);
@@ -8015,7 +7756,7 @@ void EditorWindow::cosmic_editor_dialog()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if (editor_ui.bg_surface != (DibSurface *)0x0) {
     editor_ui.bg_surface->surface_delete(1);

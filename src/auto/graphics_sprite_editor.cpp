@@ -11,38 +11,6 @@
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl sprite_sheet_surface_global_init(void)
-
-{
-  sprite_sheet_surface_static_init();
-  sprite_sheet_surface_reg_atexit();
-  return;
-}
-
-/* 0056f92a auto */
-void __cdecl sprite_sheet_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&sprite_editor.sprite_sheet_surface));
-  return;
-}
-
-/* 0056f944 auto */
-void __cdecl sprite_sheet_surface_reg_atexit(void)
-
-{
-  _atexit(sprite_sheet_surface_static_dtor);
-  return;
-}
-
-/* 0056f961 auto */
-void __cdecl sprite_sheet_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&sprite_editor.sprite_sheet_surface));
-  return;
-}
-
 /* 0056f97b auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -51,38 +19,6 @@ void __cdecl sprite_sheet_surface_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl sprite_editor_orig_sprite_global_init(void)
-
-{
-  sprite_editor_orig_sprite_static_init();
-  sprite_editor_orig_sprite_reg_atexit();
-  return;
-}
-
-/* 0056f995 auto */
-void __cdecl sprite_editor_orig_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&sprite_editor.orig_sprite));
-  return;
-}
-
-/* 0056f9af auto */
-void __cdecl sprite_editor_orig_sprite_reg_atexit(void)
-
-{
-  _atexit(sprite_editor_orig_sprite_static_dtor);
-  return;
-}
-
-/* 0056f9cc auto */
-void __cdecl sprite_editor_orig_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&sprite_editor.orig_sprite));
-  return;
-}
 
 /* 0056f9e6 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -93,38 +29,6 @@ void __cdecl sprite_editor_orig_sprite_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl sprite_editor_result_global_init(void)
-
-{
-  sprite_editor_result_static_init();
-  sprite_editor_result_reg_atexit();
-  return;
-}
-
-/* 0056fa00 auto */
-void __cdecl sprite_editor_result_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&sprite_editor.result_sprite));
-  return;
-}
-
-/* 0056fa1a auto */
-void __cdecl sprite_editor_result_reg_atexit(void)
-
-{
-  _atexit(sprite_editor_result_static_dtor);
-  return;
-}
-
-/* 0056fa37 auto */
-void __cdecl sprite_editor_result_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&sprite_editor.result_sprite));
-  return;
-}
-
 /* 0056fa51 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -133,38 +37,6 @@ void __cdecl sprite_editor_result_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl sprite_picker_sprite_global_init(void)
-
-{
-  sprite_picker_sprite_static_init();
-  sprite_picker_sprite_reg_atexit();
-  return;
-}
-
-/* 0056fa6b auto */
-void __cdecl sprite_picker_sprite_static_init(void)
-
-{
-  sprite_init((Sprite *)((i8 *)&sprite_picker_sprite_block.sprite_picker_sprite));
-  return;
-}
-
-/* 0056fa85 auto */
-void __cdecl sprite_picker_sprite_reg_atexit(void)
-
-{
-  _atexit(sprite_picker_sprite_static_dtor);
-  return;
-}
-
-/* 0056faa2 auto */
-void __cdecl sprite_picker_sprite_static_dtor(void)
-
-{
-  sprite_destroy((Sprite *)((i8 *)&sprite_picker_sprite_block.sprite_picker_sprite));
-  return;
-}
 
 /* 0056fabc auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -175,38 +47,6 @@ void __cdecl sprite_picker_sprite_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl sprite_editor_surface_global_init(void)
-
-{
-  sprite_editor_surface_static_init();
-  sprite_editor_surface_reg_atexit();
-  return;
-}
-
-/* 0056fad6 auto */
-void __cdecl sprite_editor_surface_static_init(void)
-
-{
-  surface_ctor((DibSurface *)((i8 *)&sprite_editor.surface));
-  return;
-}
-
-/* 0056faf0 auto */
-void __cdecl sprite_editor_surface_reg_atexit(void)
-
-{
-  _atexit(sprite_editor_surface_static_dtor);
-  return;
-}
-
-/* 0056fb0d auto */
-void __cdecl sprite_editor_surface_static_dtor(void)
-
-{
-  surface_dtor((DibSurface *)((i8 *)&sprite_editor.surface));
-  return;
-}
-
 /* 0056fb27 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -216,38 +56,6 @@ void __cdecl sprite_editor_surface_static_dtor(void)
    
    Library: Visual Studio 1998 Debug */
 
-void __cdecl sprite_editor_window_global_init(void)
-
-{
-  sprite_editor_window_static_init();
-  sprite_editor_window_reg_atexit();
-  return;
-}
-
-/* 0056fb41 auto */
-void __cdecl sprite_editor_window_static_init(void)
-
-{
-  ((FrameWindow *)((i8 *)&sprite_editor.window))->FrameWindow::construct();
-  return;
-}
-
-/* 0056fb5b auto */
-void __cdecl sprite_editor_window_reg_atexit(void)
-
-{
-  _atexit(sprite_editor_window_static_dtor);
-  return;
-}
-
-/* 0056fb78 auto */
-void __cdecl sprite_editor_window_static_dtor(void)
-
-{
-  ((FrameWindow *)((i8 *)&sprite_editor.window))->FrameWindow::destruct();
-  return;
-}
-
 /* 0056fb92 auto */
 /* Library Function - Multiple Matches With Different Base Names
     _$E26
@@ -256,38 +64,6 @@ void __cdecl sprite_editor_window_static_dtor(void)
     _$E354
    
    Library: Visual Studio 1998 Debug */
-
-void __cdecl sprite_picker_window_global_init(void)
-
-{
-  sprite_picker_window_static_init();
-  sprite_picker_window_reg_atexit();
-  return;
-}
-
-/* 0056fbac auto */
-void __cdecl sprite_picker_window_static_init(void)
-
-{
-  new (&sprite_editor.sprite_picker_window, GameNewAt()) SpritePicker;
-  return;
-}
-
-/* 0056fbc6 auto */
-void __cdecl sprite_picker_window_reg_atexit(void)
-
-{
-  _atexit(sprite_picker_window_static_dtor);
-  return;
-}
-
-/* 0056fbe3 auto */
-void __cdecl sprite_picker_window_static_dtor(void)
-
-{
-  ((SpritePicker *)((i8 *)&sprite_editor.sprite_picker_window))->~SpritePicker();
-  return;
-}
 
 /* 0056fbfd auto */
 void __cdecl sprite_sheet_draw_shield_marks(int unit_type,int x,int y)
@@ -1921,7 +1697,7 @@ void __cdecl sprite_editor_run(Sprite *sprite,const char *title,i32 sheet_mode,S
   ((SurfaceWindow *)((i8 *)&sprite_editor.window))->SurfaceWindow::show();
   ((ModalMenuWindow *)((i8 *)&sprite_editor.wnd))->run_modal_loop();
   while (sprite_editor.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   dlg_set_parent_window(0);
   ((FrameWindow *)((i8 *)&sprite_editor.window))->FrameWindow::close();
@@ -2632,7 +2408,7 @@ void SpritePicker::run()
   show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (sprite_editor.sprite_picker_running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   close();
   return;

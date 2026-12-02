@@ -137,7 +137,7 @@ void __cdecl spaceship_wnd_draw_title(int civ)
   SetRect(&rect,0,0,0x27f,0x28);
   spaceship_launch_sprite_xs_block.spaceship_wnd->surface_wnd.draw_text_in_rect(&spaceship_launch_sprite_xs_block.spaceship_wnd->large_font,(const char *)&textbuf.buf,&rect,
              0);
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   return;
 }
 
@@ -249,7 +249,7 @@ i32 SpaceshipWindow::init()
   i8 dll_path[128];
   
   str_clear((char *)dll_path);
-  str_append((char *)dll_path,(const char *)&str_ss_dll);
+  crt_strcat((char *)dll_path,(const char *)&str_ss_dll);
   status = file_resolve_path((const char *)dll_path);
   if (status == 0) {
     result = 0;
@@ -299,7 +299,7 @@ uint SpaceshipWindow::create()
 {
   int loaded;
   
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   create_with_handlers((const char *)&str_empty_125,0x800,frame_left,frame_top,
              frame_right - frame_left,(frame_bottom - frame_top) + 5,(GamePalette *)&game_palette_block.game_palette,
              &main_frame_wnd_block.main_frame_wnd);
@@ -371,10 +371,10 @@ void SpaceshipWindow::run_modal()
       anim_timer = timer;
     }
     handle_show_raise();
-    wnd_flush_paint();
+    win_dispatch_all_paints();
     set_palette(&ship_palette);
     surface_wnd.SurfaceWindow::show();
-    wnd_flush_paint();
+    win_dispatch_all_paints();
     main_frame_wnd_block.main_frame_wnd.set_palette(&ship_palette);
     setup_hotspots();
     draw_buttons();
@@ -386,7 +386,7 @@ void SpaceshipWindow::run_modal()
     }
     typing_label_part = 1;
     surface_wnd.window.set_capture();
-    input_flush_events();
+    win_drain_input_msgs();
     if (2 < game.multiplayer) {
       surface_wnd.window.set_modal_idle_callback(spaceship_wnd_net_idle);
     }
@@ -414,12 +414,12 @@ void SpaceshipWindow::run_modal()
     }
     else {
       surface_wnd.window.hide();
-      wnd_flush_paint();
+      win_dispatch_all_paints();
     }
     main_frame_wnd_block.main_frame_wnd.set_palette((GamePalette *)&game_palette_block.game_palette);
     set_palette((GamePalette *)&game_palette_block.game_palette);
     hide();
-    wnd_flush_paint();
+    win_dispatch_all_paints();
   }
   return;
 }
@@ -443,10 +443,10 @@ void SpaceshipWindow::present()
       draw_launch_btn(0,1);
       typing_label_part = 1;
       handle_show_raise();
-      wnd_flush_paint();
+      win_dispatch_all_paints();
       set_palette(&ship_palette);
       surface_wnd.SurfaceWindow::show();
-      wnd_flush_paint();
+      win_dispatch_all_paints();
       main_frame_wnd_block.main_frame_wnd.set_palette(&ship_palette)
       ;
       setup_hotspots();
@@ -471,7 +471,7 @@ void SpaceshipWindow::present()
         launched = 0;
         typing_label_part = 1;
         surface_wnd.window.set_capture();
-        input_flush_events();
+        win_drain_input_msgs();
         if (2 < game.multiplayer) {
           surface_wnd.window.set_modal_idle_callback(spaceship_wnd_net_idle);
         }
@@ -500,11 +500,11 @@ void SpaceshipWindow::present()
         }
         else {
           surface_wnd.window.hide();
-          wnd_flush_paint();
+          win_dispatch_all_paints();
         }
         set_palette((GamePalette *)&game_palette_block.game_palette);
         hide();
-        wnd_flush_paint();
+        win_dispatch_all_paints();
       }
     }
   }
@@ -516,7 +516,7 @@ void SpaceshipWindow::launch_sequence()
 
 {
   handle_show_raise();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   main_frame_wnd_block.main_frame_wnd.set_palette(&ship_palette);
   set_palette(&ship_palette);
   launch_state = 2;
@@ -526,7 +526,7 @@ void SpaceshipWindow::launch_sequence()
   main_frame_wnd_block.main_frame_wnd.set_palette((GamePalette *)&game_palette_block.game_palette);
   set_palette((GamePalette *)&game_palette_block.game_palette);
   hide();
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -560,33 +560,33 @@ void SpaceshipWindow::build_stats_text()
     str_append_int(text,
                        (int)civs[(ship_civ)].spaceship_parts[part_index]);
     if ((over_limit) && (part_index == 0)) {
-      str_append((char *)text,(const char *)&str_empty_127);
+      crt_strcat((char *)text,(const char *)&str_empty_127);
     }
-    str_append((char *)text,(const char *)&str_empty_128);
+    crt_strcat((char *)text,(const char *)&str_empty_128);
   }
   str_append_label(text,0x22);
   str_append_colon((char *)text);
   str_append_int(text,(int)civs[ship_civ].spaceship_parts[3]);
-  str_append((char *)text,(const char *)&str_0_000_6);
-  str_append((char *)text,(const char *)&str_empty_129);
+  crt_strcat((char *)text,(const char *)&str_0_000_6);
+  crt_strcat((char *)text,(const char *)&str_empty_129);
   str_append_label(text,0x42);
   str_append_colon((char *)text);
   str_append_int(text,spaceship_stats.support_pct);
   str_append_percent(text);
-  str_append((char *)text,(const char *)&str_empty_130);
+  crt_strcat((char *)text,(const char *)&str_empty_130);
   str_append_label(text,0xcd);
   str_append_colon((char *)text);
   str_append_int(text,spaceship_stats.energy_pct);
   str_append_percent(text);
-  str_append((char *)text,(const char *)&str_empty_131);
+  crt_strcat((char *)text,(const char *)&str_empty_131);
   str_append_label(text,0xce);
   str_append_colon((char *)text);
   str_append_int(text,spaceship_stats.mass / 10);
-  str_append((char *)text,(const char *)&str_empty_132);
+  crt_strcat((char *)text,(const char *)&str_empty_132);
   str_append_int(text,spaceship_stats.mass % 10);
-  str_append((char *)text,(const char *)&str_00);
+  crt_strcat((char *)text,(const char *)&str_00);
   str_append_label(text,0xd1);
-  str_append((char *)text,(const char *)&str_empty_133);
+  crt_strcat((char *)text,(const char *)&str_empty_133);
   str_append_label(text,200);
   str_append_colon((char *)text);
   str_append_int(text,spaceship_stats.fuel_pct);
@@ -597,11 +597,11 @@ void SpaceshipWindow::build_stats_text()
     str_append_label(text,0xeb);
     str_append_rparen(text);
   }
-  str_append((char *)text,(const char *)&str_empty_134);
+  crt_strcat((char *)text,(const char *)&str_empty_134);
   str_append_label(text,0xcf);
   str_append_colon((char *)text);
   str_append_int(text,spaceship_stats.flight_time / 10);
-  str_append((char *)text,(const char *)&str_empty_135);
+  crt_strcat((char *)text,(const char *)&str_empty_135);
   str_append_int(text,spaceship_stats.flight_time % 10);
   str_append_space(text);
   str_append_label(text,0xd2);
@@ -616,7 +616,7 @@ void SpaceshipWindow::build_stats_text()
      (the original appended the labels in place without a bound) */
   str_copy_max((char *)stats_text,text,(size_t)(success_text - stats_text));
   str_copy_max((char *)success_text,text2,sizeof success_text);
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   return;
 }
 
@@ -637,7 +637,7 @@ uint SpaceshipWindow::type_char(int allow_skip)
   if ((allow_skip == 0) || (metric = rand_range(0,1), metric == 0)) {
     font_handle = typing_font.get_handle();
     metric = font_measure_height(font_handle);
-    win_flush_pending_msgs();
+    win_dispatch_custom_msgs();
     char_buf[0] = stats_text[type_index];
     char_buf[1] = 0;
     gfx_set_text_color_index(0xf9);
@@ -677,11 +677,11 @@ uint SpaceshipWindow::type_char(int allow_skip)
       }
       if (launch_state != 3) {
         SetRect((LPRECT)(status_line_rect),0,0x1c1,0x27f,0x1df);
-        rect_offset(((RECT *)status_line_rect),1,1);
+        OffsetRect(((RECT *)status_line_rect),1,1);
         gfx_set_text_color_index(10);
         surface_wnd.draw_text_in_rect(&medium_font,
                    (const char *)success_text,(RECT *)(iptr)(status_line_rect),0);
-        rect_offset(((RECT *)status_line_rect),0xffffffff,0xffffffff);
+        OffsetRect(((RECT *)status_line_rect),0xffffffff,0xffffffff);
         if (spaceship_stats.success_pct < 0x28) {
           gfx_set_text_color_index(0xf9);
         }
@@ -694,7 +694,7 @@ uint SpaceshipWindow::type_char(int allow_skip)
         surface_wnd.draw_text_in_rect(&medium_font,
                    (const char *)success_text,(RECT *)(iptr)(status_line_rect),0);
         surface_wnd.wnd_blit_surface_rect(((RECT *)status_line_rect));
-        wnd_flush_paint();
+        win_dispatch_all_paints();
       }
       if (launch_state == 1) {
         timer = game_timer_create((TimerFn)spaceship_wnd_blink_launch_btn,500,0xffffffff);
@@ -770,18 +770,18 @@ void SpaceshipWindow::init_starfield()
 
     str_clear(text);
     label = (iptr)label_string(label_table.string_ids[0x1c6]);
-    str_append(text,(const char *)label);
+    crt_strcat(text,(const char *)label);
     str_append_colon(text);
     str_append_space(text);
     str_append_year(text,(int)civs[ship_civ].spaceship_arrival_year);
     str_copy_max((char *)success_text,text,sizeof success_text);
   }
   SetRect((LPRECT)(status_line_rect),0,0x1c1,0x27f,0x1df);
-  rect_offset(((RECT *)status_line_rect),1,1);
+  OffsetRect(((RECT *)status_line_rect),1,1);
   gfx_set_text_color_index(10);
   surface_wnd.draw_text_in_rect(&medium_font,
              (const char *)success_text,(RECT *)(iptr)(status_line_rect),0);
-  rect_offset(((RECT *)status_line_rect),0xffffffff,0xffffffff);
+  OffsetRect(((RECT *)status_line_rect),0xffffffff,0xffffffff);
   gfx_set_text_color_index(0xfa);
   surface_wnd.draw_text_in_rect(&medium_font,
              (const char *)success_text,(RECT *)(iptr)(status_line_rect),0);
@@ -814,7 +814,7 @@ void SpaceshipWindow::play_launch_video()
   }
   launch_video_player = (AviPlayer *)player;
   str_clear((char *)video_path);
-  str_append((char *)video_path,(const char *)&str_civ2_video_launch_avi);
+  crt_strcat((char *)video_path,(const char *)&str_civ2_video_launch_avi);
   found = file_resolve_path((const char *)video_path);
   if (found != 0) {
     launch_video_player->create((const char*)&str_empty_136,0x800,0,0);
@@ -827,7 +827,7 @@ void SpaceshipWindow::play_launch_video()
       return;
     }
     surface_wnd.window.hide();
-    wnd_flush_paint();
+    win_dispatch_all_paints();
     ((DibSurface *)launch_video_player)->fill(0);
     launch_video_player->window.wnd_handlers.set_lbuttonup_handler(spaceship_video_on_lbuttonup);
     launch_video_player->window.wnd_handlers.set_keydown_handler(spaceship_wnd_on_key);
@@ -835,9 +835,9 @@ void SpaceshipWindow::play_launch_video()
     launch_video_player->window.center();
     ((DibSurface *)launch_video_player)->wnd_blit_surface();
     ((SurfaceWindow *)launch_video_player)->SurfaceWindow::show();
-    wnd_flush_paint();
+    win_dispatch_all_paints();
     launch_video_player->play();
-    input_flush_events();
+    win_drain_input_msgs();
     launch_video_player->window.set_capture();
     if (2 < game.multiplayer) {
       launch_video_player->window.set_modal_idle_callback(net_modal_idle_poll);
@@ -846,7 +846,7 @@ void SpaceshipWindow::play_launch_video()
     launch_video_player->window.set_modal_idle_callback(0);
     launch_video_player->window.release_capture();
     launch_video_player->window.hide();
-    wnd_flush_paint();
+    win_dispatch_all_paints();
   }
   if (launch_video_player != (AviPlayer *)0x0) {
     launch_video_player->scalar_destruct(1);
@@ -914,7 +914,7 @@ void SpaceshipWindow::draw_close_btn(int enabled,int raised)
                btn_rect.left,btn_rect.top);
   }
   surface_wnd.wnd_blit_surface_rect(&btn_rect);
-  wnd_flush_paint();
+  win_dispatch_all_paints();
   return;
 }
 
@@ -943,7 +943,7 @@ void SpaceshipWindow::draw_launch_btn(int enabled,int raised)
                  btn_rect.left,btn_rect.top);
     }
     surface_wnd.wnd_blit_surface_rect(&btn_rect);
-    wnd_flush_paint();
+    win_dispatch_all_paints();
   }
   return;
 }
@@ -1042,7 +1042,7 @@ void __cdecl spaceship_wnd_starfield_tick(void)
   int new_x;
   
   ship_wnd = spaceship_launch_sprite_xs_block.spaceship_wnd;
-  win_flush_pending_msgs();
+  win_dispatch_custom_msgs();
   for (star = 0; star < 0x50; star++) {
     old_x = ship_wnd->stars[star].x / ship_wnd->stars[star].depth +
             0x140;

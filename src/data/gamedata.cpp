@@ -705,8 +705,74 @@ GAMEDATA(16) char str_labels_5[8] = "LABELS";  /* 00628440 */
 GAMEDATA(8) char str_error_labels_txt[32] = "[ERROR:LABELS.TXT]";  /* 00628448 */
 GAMEDATA(8) int net_send_sequence = {0};  /* 00628468 */
 GAMEDATA(1) u8 net_send_sequence_rest[4] = {0};  /* what follows it, named by nothing */
-GAMEDATA(16) char str_nm_datagram[5408] = "NM_DATAGRAM\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_GET_SERVERS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_INFO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CLIENT_SERVER\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PLAYER_LIST\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_REJECT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_PATH\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_FULL_GAMESTATE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DIFF_GAMESTATE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_JOIN_GAMESTATE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_MAP_STRUCT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_CANCELED_START\0\0\0\0\0\0\0\0NM_LOST_SERVER_ON_JOIN\0\0\0\0\0\0\0\0\0\0NM_CLIENT_QUIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_QUIT_REQUEST\0\0\0\0\0\0\0\0\0\0NM_SERVER_QUIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_QUIT_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_FULL\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_QUERY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SERVER_ANSWER\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CIVILIZATION_PING\0\0\0\0\0\0\0\0\0\0\0\0NM_DIFFERENCE_ENGINE\0\0\0\0\0\0\0\0\0\0\0\0NM_START_CIVILIZATION\0\0\0\0\0\0\0\0\0\0\0NM_COSMIC\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CIVILIZE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_IMPROVE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_ENDWONDER\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNITS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_TERRAIN\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_GOVT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_GOVT_TITLE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_LEADERS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_KINGS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CARAVAN\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_ORDERS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DIFFICULTY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_ATTITUDES\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_EVENTSLOADED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_NATION_ACCEPT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_NATION_REJECT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_GAME_GOING\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_BEFORE_PRIORITY_ALPHA\0\0\0\0\0\0\0\0NM_LOCK_DATA\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_HEART_BEAT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_HEART_BEAT_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_QUIT_REQUEST\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PLAYER_INFO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PLAYER_LIST_NODE\0\0\0\0\0\0\0\0\0\0\0\0\0NM_LOCK_NATION\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNLOCK_NATION\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CLIENT_CANCELED_START\0\0\0\0\0\0\0\0NM_MULTIOPTIONS_CHANGE\0\0\0\0\0\0\0\0\0\0NM_KILL_OR_QUIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_KILL_OR_QUIT_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0NM_BEFORE_ALLOCATION\0\0\0\0\0\0\0\0\0\0\0\0NM_DELETE_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNIT_DELETED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DELETE_CITY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CITY_DELETED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CREATE_CITY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CITY_CREATED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CREATE_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNIT_CREATED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PICK_UP_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNIT_PICKED_UP\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PUT_DOWN_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNIT_PUT_DOWN\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_MOVE_TO_BOTTOM\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_BOTTOMED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_RELOCATE_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNIT_RELOCATED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_ACQUIRE_WONDER\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_WONDER_ACQUIRED\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_STACK_SHIP\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SHIP_STACKED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_STACK_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNIT_STACKED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DELETE_SAFELY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SAFELY_DELETED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DELETE_VISIBLY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_VISIBLY_DELETED\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_LOCK_MAP\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNLOCK_MAP\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_LOCK_MAP_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_UNLOCK_MAP_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_LOCK_MAP_SYNC\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_NEWTURNTIMER_REPLY\0\0\0\0\0\0\0\0\0\0\0NM_PMCHANGE_REPLY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DO_APOLLO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_MAP_PACKETS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_REALTIME_STACKER\0\0\0\0\0\0\0\0\0\0\0\0\0NM_REALTIME_STACKER_ACKER\0\0\0\0\0\0\0NM_ALPHA_DIFFERENCE_ENGINE\0\0\0\0\0\0NM_DRAG_HOLD_ON\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DRAG_HOLD_OFF\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_NEW_CIV\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_KILL_CIV\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_NEW_CIV_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_KILL_CIV_ACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_BRIBED_UNIT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DEATH_STACK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_HOLD_FOR_JOIN\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CONTINUE_AFTER_JOIN\0\0\0\0\0\0\0\0\0\0NM_AFTER_PRIORITY_ALPHA\0\0\0\0\0\0\0\0\0NM_CHAT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_START_WHOSE_TURN\0\0\0\0\0\0\0\0\0\0\0\0\0NM_POPUP\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_END_SEQUENCE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_TIMER_CHANGE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_START_TURN_TIMER\0\0\0\0\0\0\0\0\0\0\0\0\0NM_STOP_TURN_TIMER\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_RESTART_TURN_TIMER\0\0\0\0\0\0\0\0\0\0\0NM_SLIDE_PIECE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_POSSIBLY_CENTER\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DRAW_SQUARE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DRAW_TWO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DRAW_MAP\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DRAW_AREA\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DRAW_MAP_REGION\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CANESCAPE_REPLY\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_INFO_STATUS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_INFO_UPDATE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SOUND_PLAY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DESERT_REPLY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_KABOOM\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SHOW_NUKE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_ASK_ALLY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_REPORTS_UPDATE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PARLEYREQUEST_REPLY\0\0\0\0\0\0\0\0\0\0NM_PARLEYREQUEST_CANCEL\0\0\0\0\0\0\0\0\0NM_PARLEY_TRANSACTION\0\0\0\0\0\0\0\0\0\0\0NM_PARLEY_ACCEPT_OFFER\0\0\0\0\0\0\0\0\0\0NM_PARLEY_NO_THANKS\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PARLEY_COUNTER_OFFER\0\0\0\0\0\0\0\0\0NM_PARLEY_EXECUTE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CITYWIN_CHECK_UNIT\0\0\0\0\0\0\0\0\0\0\0NM_CITYWIN_CHECK_CITY\0\0\0\0\0\0\0\0\0\0\0NM_CITYWIN_DELETED\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CITYWIN_REDRAW\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PRODUCTION_BEGIN\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PRODUCTION_COMPLETE\0\0\0\0\0\0\0\0\0\0NM_AI_MOVEMENT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_HUMAN_MOVEMENT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_HUMAN_MOVE_COMPLETE\0\0\0\0\0\0\0\0\0\0NM_FEATURE_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_TERRAIN_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SEEN_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SITE_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_OWNER_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_REGION_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_CITY_USING_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_FEAT_LOC_SET\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SET_ATTITUDE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_DO_AIPARLEY\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SET_SLIDE_SOUND\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_SET_CIV\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_READY_TO_START\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_KINGDOM_RATES\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_TAX_CHECK\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PICK_GOVT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_POLITICAL_VIOLATIONS\0\0\0\0\0\0\0\0\0NM_POLITICAL_ATTITUDE\0\0\0\0\0\0\0\0\0\0\0NM_TURN_FINISHED\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_ABORT_KABOOM\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_PRETEXT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_REVEAL_CITY_INFO\0\0\0\0\0\0\0\0\0\0\0\0\0NM_HIDE_CITY_INFO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0NM_REVEAL_CITY_ORIGIN\0\0\0\0\0\0\0\0\0\0\0NM_HIDE_CITY_ORIGIN";  /* 00628470 */
-GAMEDATA(16) char str_nm_pop_retiredie[3272] = "(NM_POP_RETIREDIE)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_RETIREAI)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BARBARIANS)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_GLOBALWARMING)\0\0\0\0\0\0\0\0\0\0(NM_POP_FEARWARMING)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_HISTORY)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_EAGLEHASLANDED)\0\0\0\0\0\0\0\0\0(NM_POP_SCENARIOENDS)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SCENARIOEND)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_PLANRETIRE)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_DORETIRE)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SPACELAUNCHED)\0\0\0\0\0\0\0\0\0\0(NM_POP_SPACERETURNS)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SPACEDESTROYED)\0\0\0\0\0\0\0\0\0(NM_POP_DESTROYED)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CARAVAN)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_FOODCARAVAN)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CARAVANOTHER)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_STARTWONDER)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SWITCHWONDER)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_ABANDONWONDER)\0\0\0\0\0\0\0\0\0\0(NM_POP_PARADROP)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SCHISM)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CANESCAPE)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_ESCAPE)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CAPTUREWONDER)\0\0\0\0\0\0\0\0\0\0(NM_POP_LOSTWONDER)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CITYCAPTURE)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CITYWINALLY)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CITYLOSEALLY)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_CITYCAPTURE2)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_PARTISANS)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_PROMOTED)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_INCORRUPTIBLE)\0\0\0\0\0\0\0\0\0\0(NM_POP_DESERTED)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_DESERT)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_DESERT2)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BLEWITUP)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BOND007)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BOND)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BONDGLORY)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_USEWEAPONS)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SDI)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_CHANGED)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_OVERTHROWN)\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_BREAKCEASE)\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_SNEAK)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_MISSILEATTACK)\0\0\0\0\0\0\0\0(NM_POPUP_PEARLHARBOR)\0\0\0\0\0\0\0\0\0\0(NM_POPUP_BATTERY2)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_BATTERY)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_SCRAMBLE)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_AMPHIBMOTIZE)\0\0\0\0\0\0\0\0\0(NM_POPUP_MULTIPLELOSE)\0\0\0\0\0\0\0\0\0(NM_POPUP_MULTIPLEWIN)\0\0\0\0\0\0\0\0\0\0(NM_POPUP_RANSOM)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_ACTIVATEALLY)\0\0\0\0\0\0\0\0\0(NM_POPUP_ALLYHELPS)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_CANCELPEACE)\0\0\0\0\0\0\0\0\0\0(NM_POPUP_ALLYUNDERATTACK)\0\0\0\0\0\0(NM_POPUP_ALLYATTACKING)\0\0\0\0\0\0\0\0(NM_POPUP_PARLEYREQUEST)\0\0\0\0\0\0\0\0(NM_POPUP_UPGRADE)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_NEWPLAYER)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_NEWTURNTIMERCLIENT)\0\0\0\0\0(NM_POP_NEWTURNTIMERNO)\0\0\0\0\0\0\0\0\0(NM_POP_NEWTURNTIMERYES)\0\0\0\0\0\0\0\0(NM_POP_PMCHANGECLIENT)\0\0\0\0\0\0\0\0\0(NM_POP_PMCHANGENO)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_PMCHANGEYES)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_MANHATTAN)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BUILT2)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_MOVECAPITAL)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_ASTRONAUTS)\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_ALMOSTWONDER)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_STILLWONDER1)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_STILLWONDER2)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_ENDWONDER)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_BARBARIANSLAND)\0\0\0\0\0\0\0\0\0(NM_POP_SCENARIO_TEXT)\0\0\0\0\0\0\0\0\0\0(NM_POPUP_WARENDS)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POPUP_MILITARYAID1)\0\0\0\0\0\0\0\0\0(NM_POPUP_MILITARYAID2)\0\0\0\0\0\0\0\0\0(NM_POP_PLAYER_LOST)\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_GOLDENAGE)\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_SPY_ESTABLISHEMBASSY)\0\0\0(NM_POP_SPY_ENEMYINVESTIGATE)\0\0\0(NM_POP_SPY_STOLENCIV)\0\0\0\0\0\0\0\0\0\0(NM_POP_SPY_STOLENCIV_FOILED)\0\0\0(NM_POP_SPY_SABOTAGE1)\0\0\0\0\0\0\0\0\0\0(NM_POP_SPY_SABOTAGE2)\0\0\0\0\0\0\0\0\0\0(NM_POP_SPY_WATERSUPPLY)\0\0\0\0\0\0\0\0(NM_POP_SPY_PLANTNUKE)\0\0\0\0\0\0\0\0\0\0(NM_POP_SPY_PLANTNUKE2)\0\0\0\0\0\0\0\0\0(NM_POP_SPY_CIVILWAR)\0\0\0\0\0\0\0\0\0\0\0(NM_POP_EXPELL_DIPLOMAT)\0\0\0\0\0\0\0\0(NM_POP_UPYOURS_DIPLOMAT)\0\0\0\0\0\0\0(NM_POP_UPYOURSTOO_DIPLOMAT)\0\0\0\0(NM_POPUP_MERCDECLARE)\0\0\0\0\0\0\0\0\0\0(NM_POP_TOOKCIV)\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0(NM_POP_REVEAL_CITY_ORIGINS)\0\0\0\0(NM_POP_REVEAL_CITY_INFO)";  /* 00629990 */
+GAMEDATA(16) char str_nm_datagram[169][32] = {
+    "NM_DATAGRAM", "NM_GET_SERVERS", "NM_SERVER_INFO", "NM_CLIENT_SERVER", "NM_PLAYER_LIST",
+    "NM_SERVER_REJECT", "NM_SERVER_PATH", "NM_FULL_GAMESTATE", "NM_DIFF_GAMESTATE",
+    "NM_JOIN_GAMESTATE", "NM_MAP_STRUCT", "NM_SERVER_CANCELED_START", "NM_LOST_SERVER_ON_JOIN",
+    "NM_CLIENT_QUIT", "NM_SERVER_QUIT_REQUEST", "NM_SERVER_QUIT", "NM_SERVER_QUIT_ACK",
+    "NM_SERVER_FULL", "NM_SERVER_QUERY", "NM_SERVER_ANSWER", "NM_CIVILIZATION_PING",
+    "NM_DIFFERENCE_ENGINE", "NM_START_CIVILIZATION", "NM_COSMIC", "NM_CIVILIZE", "NM_IMPROVE",
+    "NM_ENDWONDER", "NM_UNITS", "NM_TERRAIN", "NM_GOVT", "NM_GOVT_TITLE", "NM_LEADERS", "NM_KINGS",
+    "NM_CARAVAN", "NM_ORDERS", "NM_DIFFICULTY", "NM_ATTITUDES", "NM_EVENTSLOADED", "NM_NATION_ACCEPT",
+    "NM_NATION_REJECT", "NM_GAME_GOING", "NM_BEFORE_PRIORITY_ALPHA", "NM_LOCK_DATA", "NM_HEART_BEAT",
+    "NM_HEART_BEAT_ACK", "NM_QUIT_REQUEST", "NM_PLAYER_INFO", "NM_PLAYER_LIST_NODE", "NM_LOCK_NATION",
+    "NM_UNLOCK_NATION", "NM_CLIENT_CANCELED_START", "NM_MULTIOPTIONS_CHANGE", "NM_KILL_OR_QUIT",
+    "NM_KILL_OR_QUIT_ACK", "NM_BEFORE_ALLOCATION", "NM_DELETE_UNIT", "NM_UNIT_DELETED",
+    "NM_DELETE_CITY", "NM_CITY_DELETED", "NM_CREATE_CITY", "NM_CITY_CREATED", "NM_CREATE_UNIT",
+    "NM_UNIT_CREATED", "NM_PICK_UP_UNIT", "NM_UNIT_PICKED_UP", "NM_PUT_DOWN_UNIT", "NM_UNIT_PUT_DOWN",
+    "NM_MOVE_TO_BOTTOM", "NM_BOTTOMED", "NM_RELOCATE_UNIT", "NM_UNIT_RELOCATED", "NM_ACQUIRE_WONDER",
+    "NM_WONDER_ACQUIRED", "NM_STACK_SHIP", "NM_SHIP_STACKED", "NM_STACK_UNIT", "NM_UNIT_STACKED",
+    "NM_DELETE_SAFELY", "NM_SAFELY_DELETED", "NM_DELETE_VISIBLY", "NM_VISIBLY_DELETED", "NM_LOCK_MAP",
+    "NM_UNLOCK_MAP", "NM_LOCK_MAP_ACK", "NM_UNLOCK_MAP_ACK", "NM_LOCK_MAP_SYNC",
+    "NM_NEWTURNTIMER_REPLY", "NM_PMCHANGE_REPLY", "NM_DO_APOLLO", "NM_MAP_PACKETS",
+    "NM_REALTIME_STACKER", "NM_REALTIME_STACKER_ACKER", "NM_ALPHA_DIFFERENCE_ENGINE",
+    "NM_DRAG_HOLD_ON", "NM_DRAG_HOLD_OFF", "NM_NEW_CIV", "NM_KILL_CIV", "NM_NEW_CIV_ACK",
+    "NM_KILL_CIV_ACK", "NM_BRIBED_UNIT", "NM_DEATH_STACK", "NM_HOLD_FOR_JOIN",
+    "NM_CONTINUE_AFTER_JOIN", "NM_AFTER_PRIORITY_ALPHA", "NM_CHAT", "NM_START_WHOSE_TURN", "NM_POPUP",
+    "NM_END_SEQUENCE", "NM_TIMER_CHANGE", "NM_START_TURN_TIMER", "NM_STOP_TURN_TIMER",
+    "NM_RESTART_TURN_TIMER", "NM_SLIDE_PIECE", "NM_POSSIBLY_CENTER", "NM_DRAW_SQUARE", "NM_DRAW_TWO",
+    "NM_DRAW_MAP", "NM_DRAW_AREA", "NM_DRAW_MAP_REGION", "NM_CANESCAPE_REPLY", "NM_INFO_STATUS",
+    "NM_INFO_UPDATE", "NM_SOUND_PLAY", "NM_DESERT_REPLY", "NM_KABOOM", "NM_SHOW_NUKE", "NM_ASK_ALLY",
+    "NM_REPORTS_UPDATE", "NM_PARLEYREQUEST_REPLY", "NM_PARLEYREQUEST_CANCEL", "NM_PARLEY_TRANSACTION",
+    "NM_PARLEY_ACCEPT_OFFER", "NM_PARLEY_NO_THANKS", "NM_PARLEY_COUNTER_OFFER", "NM_PARLEY_EXECUTE",
+    "NM_CITYWIN_CHECK_UNIT", "NM_CITYWIN_CHECK_CITY", "NM_CITYWIN_DELETED", "NM_CITYWIN_REDRAW",
+    "NM_PRODUCTION_BEGIN", "NM_PRODUCTION_COMPLETE", "NM_AI_MOVEMENT", "NM_HUMAN_MOVEMENT",
+    "NM_HUMAN_MOVE_COMPLETE", "NM_FEATURE_SET", "NM_TERRAIN_SET", "NM_SEEN_SET", "NM_SITE_SET",
+    "NM_OWNER_SET", "NM_REGION_SET", "NM_CITY_USING_SET", "NM_FEAT_LOC_SET", "NM_SET_ATTITUDE",
+    "NM_DO_AIPARLEY", "NM_SET_SLIDE_SOUND", "NM_SET_CIV", "NM_READY_TO_START", "NM_KINGDOM_RATES",
+    "NM_TAX_CHECK", "NM_PICK_GOVT", "NM_POLITICAL_VIOLATIONS", "NM_POLITICAL_ATTITUDE",
+    "NM_TURN_FINISHED", "NM_ABORT_KABOOM", "NM_PRETEXT", "NM_REVEAL_CITY_INFO", "NM_HIDE_CITY_INFO",
+    "NM_REVEAL_CITY_ORIGIN", "NM_HIDE_CITY_ORIGIN"};  /* 00628470 */
+GAMEDATA(16) char str_nm_pop_retiredie[102][32] = {
+    "(NM_POP_RETIREDIE)", "(NM_POP_RETIREAI)", "(NM_POP_BARBARIANS)", "(NM_POP_GLOBALWARMING)",
+    "(NM_POP_FEARWARMING)", "(NM_POP_HISTORY)", "(NM_POP_EAGLEHASLANDED)", "(NM_POP_SCENARIOENDS)",
+    "(NM_POP_SCENARIOEND)", "(NM_POP_PLANRETIRE)", "(NM_POP_DORETIRE)", "(NM_POP_SPACELAUNCHED)",
+    "(NM_POP_SPACERETURNS)", "(NM_POP_SPACEDESTROYED)", "(NM_POP_DESTROYED)", "(NM_POP_CARAVAN)",
+    "(NM_POP_FOODCARAVAN)", "(NM_POP_CARAVANOTHER)", "(NM_POP_STARTWONDER)", "(NM_POP_SWITCHWONDER)",
+    "(NM_POP_ABANDONWONDER)", "(NM_POP_PARADROP)", "(NM_POP_SCHISM)", "(NM_POP_CANESCAPE)",
+    "(NM_POP_ESCAPE)", "(NM_POP_CAPTUREWONDER)", "(NM_POP_LOSTWONDER)", "(NM_POP_CITYCAPTURE)",
+    "(NM_POP_CITYWINALLY)", "(NM_POP_CITYLOSEALLY)", "(NM_POP_CITYCAPTURE2)", "(NM_POP_PARTISANS)",
+    "(NM_POP_PROMOTED)", "(NM_POP_INCORRUPTIBLE)", "(NM_POP_DESERTED)", "(NM_POP_DESERT)",
+    "(NM_POP_DESERT2)", "(NM_POP_BLEWITUP)", "(NM_POP_BOND007)", "(NM_POP_BOND)", "(NM_POP_BONDGLORY)",
+    "(NM_POP_USEWEAPONS)", "(NM_POP_SDI)", "(NM_POPUP_CHANGED)", "(NM_POPUP_OVERTHROWN)",
+    "(NM_POPUP_BREAKCEASE)", "(NM_POPUP_SNEAK)", "(NM_POPUP_MISSILEATTACK)", "(NM_POPUP_PEARLHARBOR)",
+    "(NM_POPUP_BATTERY2)", "(NM_POPUP_BATTERY)", "(NM_POPUP_SCRAMBLE)", "(NM_POPUP_AMPHIBMOTIZE)",
+    "(NM_POPUP_MULTIPLELOSE)", "(NM_POPUP_MULTIPLEWIN)", "(NM_POPUP_RANSOM)",
+    "(NM_POPUP_ACTIVATEALLY)", "(NM_POPUP_ALLYHELPS)", "(NM_POPUP_CANCELPEACE)",
+    "(NM_POPUP_ALLYUNDERATTACK)", "(NM_POPUP_ALLYATTACKING)", "(NM_POPUP_PARLEYREQUEST)",
+    "(NM_POPUP_UPGRADE)", "(NM_POPUP_NEWPLAYER)", "(NM_POP_NEWTURNTIMERCLIENT)",
+    "(NM_POP_NEWTURNTIMERNO)", "(NM_POP_NEWTURNTIMERYES)", "(NM_POP_PMCHANGECLIENT)",
+    "(NM_POP_PMCHANGENO)", "(NM_POP_PMCHANGEYES)", "(NM_POP_MANHATTAN)", "(NM_POP_BUILT2)",
+    "(NM_POP_MOVECAPITAL)", "(NM_POP_ASTRONAUTS)", "(NM_POP_ALMOSTWONDER)", "(NM_POP_STILLWONDER1)",
+    "(NM_POP_STILLWONDER2)", "(NM_POP_ENDWONDER)", "(NM_POP_BARBARIANSLAND)", "(NM_POP_SCENARIO_TEXT)",
+    "(NM_POPUP_WARENDS)", "(NM_POPUP_MILITARYAID1)", "(NM_POPUP_MILITARYAID2)", "(NM_POP_PLAYER_LOST)",
+    "(NM_POP_GOLDENAGE)", "(NM_POP_SPY_ESTABLISHEMBASSY)", "(NM_POP_SPY_ENEMYINVESTIGATE)",
+    "(NM_POP_SPY_STOLENCIV)", "(NM_POP_SPY_STOLENCIV_FOILED)", "(NM_POP_SPY_SABOTAGE1)",
+    "(NM_POP_SPY_SABOTAGE2)", "(NM_POP_SPY_WATERSUPPLY)", "(NM_POP_SPY_PLANTNUKE)",
+    "(NM_POP_SPY_PLANTNUKE2)", "(NM_POP_SPY_CIVILWAR)", "(NM_POP_EXPELL_DIPLOMAT)",
+    "(NM_POP_UPYOURS_DIPLOMAT)", "(NM_POP_UPYOURSTOO_DIPLOMAT)", "(NM_POPUP_MERCDECLARE)",
+    "(NM_POP_TOOKCIV)", "(NM_POP_REVEAL_CITY_ORIGINS)", "(NM_POP_REVEAL_CITY_INFO)"};  /* 00629990 */
+GAMEDATA(8) char str_nm_pop_retiredie_rest[8] = {0};  /* 0062a650 */
 GAMEDATA(8) char str_d_ss_franklinton_netmgr_send_cpp[36] = "D:\\Ss\\Franklinton\\NetMgr Send.cpp";  /* 0062a658 */
 GAMEDATA(4) char str_sock_0_sock_max_net_players_sock_broadca[84] = "(sock >= 0 && sock <= MAX_NET_PLAYERS) || sock == BROADCAST_ID || sock == SERVER_ID";  /* 0062a67c */
 GAMEDATA(16) char str_d_ss_franklinton_netmgr_send_cpp_2[36] = "D:\\Ss\\Franklinton\\NetMgr Send.cpp";  /* 0062a6d0 */
@@ -726,7 +792,23 @@ GAMEDATA(4) char str_civ2_video_opening_avi[24] = "civ2\\video\\opening.avi";  /
 GAMEDATA(4) u8 str_empty_82[4] = {0};  /* 0062af44 */
 GAMEDATA(8) u8 str_empty_83[4] = {0};  /* 0062af48 */
 GAMEDATA(4) char str_vfwnotregistered[36] = "VFWNOTREGISTERED";  /* 0062af4c */
-GAMEDATA(16) char str_aircombt[1200] = "AIRCOMBT\0AIRPLANE\0CHEERS\0\0\0CRWDBUGL\0AQUEDUCT\0BARRACKS\0BIGGUN\0\0\0BLDCITY\0\0BLDSPCSH\0BOATSINK\0CATAPULT\0CATHEDRL\0CAVALRY\0\0CHEERS\0\0\0CIVDISOR\0CHEERS\0\0\0CHEERS\0\0\0NEWGOVT\0\0CHEERS\0\0\0CRWDBUGL\0NEWGOVT\0\0NEWGOVT\0\0DIESEL\0\0\0DIVCRASH\0DIVEBOMB\0ELEPHANT\0ENGNSPUT\0CHEERS\0\0\0FIRE---\0\0NEWGOVT\0\0CHEERS\0\0\0CHEERS\0\0\0HELICPTR\0HELISHOT\0INFANTRY\0LARGEXPL\0CHEERS\0\0\0CHEERS\0\0\0MCHNGUNS\0MEDEXPL\0\0MEDGUN\0\0\0MISSILE\0\0MRKTPLCE\0NEWGOVT\0\0CHEERS\0\0\0CHEERS\0\0\0NAVBTTLE\0NEWBANK\0\0NEWONDER\0CHEERS\0\0\0NUKEXPLO\0CHEERS\0\0\0CHEERS\0\0\0CRWDBUGL\0CHEERS\0\0\0CHEERS\0\0\0CHEERS\0\0\0CHEERS\0\0\0CHEERS\0\0\0CHEERS\0\0\0CHEERS\0\0\0NEWGOVT\0\0REVOLT\0\0\0RIFLE\0\0\0\0CHEERS\0\0\0CHEERS\0\0\0CHEERS\0\0\0SMALLEXP\0SPYSOUND\0STKMARKT\0SUBMRINE\0CHEERS\0\0\0CHEERS\0\0\0SWORDFGT\0SWRDHORS\0TANKMOTR\0CHEERS\0\0\0TORPEDOS\0JETSPUTR\0JETCRASH\0JETBOMB\0\0JETPLANE\0JETCOMBT\0FANFARE1\0FANFARE2\0FANFARE3\0FANFARE4\0FANFARE5\0FANFARE6\0FANFARE7\0FANFARE8\0FEEDBK01\0FEEDBK02\0FEEDBK03\0FEEDBK04\0FEEDBK05\0FEEDBK06\0FEEDBK07\0FEEDBK08\0MOVPIECE\0ENDOTURN\0CUSTOM1\0\0CUSTOM2\0\0CUSTOM3\0\0POS1\0\0\0\0\0NEG1\0\0\0\0\0MENUOK\0\0\0MENULOOP\0MENUEND\0\0BUY\0\0\0\0\0\0SELL\0\0\0\0\0GUILLOTN\0DRUMAL\0\0\0DRUMAY\0\0\0DRUMA0\0\0\0DRUMAN\0\0\0DRUMBL\0\0\0DRUMBY\0\0\0DRUMB0\0\0\0DRUMBN\0\0\0DRUMCL\0\0\0DRUMCY\0\0\0DRUMC0\0\0\0DRUMCN\0\0\0LETTER\0\0\0EXTRA1\0\0\0EXTRA2\0\0\0EXTRA3\0\0\0EXTRA4\0\0\0EXTRA5\0\0\0EXTRA6\0\0\0EXTRA7\0\0\0EXTRA8";  /* 0062af70 */
+GAMEDATA(16) char str_aircombt[133][9] = {
+    "AIRCOMBT", "AIRPLANE", "CHEERS", "CRWDBUGL", "AQUEDUCT", "BARRACKS", "BIGGUN", "BLDCITY",
+    "BLDSPCSH", "BOATSINK", "CATAPULT", "CATHEDRL", "CAVALRY", "CHEERS", "CIVDISOR", "CHEERS",
+    "CHEERS", "NEWGOVT", "CHEERS", "CRWDBUGL", "NEWGOVT", "NEWGOVT", "DIESEL", "DIVCRASH", "DIVEBOMB",
+    "ELEPHANT", "ENGNSPUT", "CHEERS", "FIRE---", "NEWGOVT", "CHEERS", "CHEERS", "HELICPTR", "HELISHOT",
+    "INFANTRY", "LARGEXPL", "CHEERS", "CHEERS", "MCHNGUNS", "MEDEXPL", "MEDGUN", "MISSILE", "MRKTPLCE",
+    "NEWGOVT", "CHEERS", "CHEERS", "NAVBTTLE", "NEWBANK", "NEWONDER", "CHEERS", "NUKEXPLO", "CHEERS",
+    "CHEERS", "CRWDBUGL", "CHEERS", "CHEERS", "CHEERS", "CHEERS", "CHEERS", "CHEERS", "CHEERS",
+    "NEWGOVT", "REVOLT", "RIFLE", "CHEERS", "CHEERS", "CHEERS", "SMALLEXP", "SPYSOUND", "STKMARKT",
+    "SUBMRINE", "CHEERS", "CHEERS", "SWORDFGT", "SWRDHORS", "TANKMOTR", "CHEERS", "TORPEDOS",
+    "JETSPUTR", "JETCRASH", "JETBOMB", "JETPLANE", "JETCOMBT", "FANFARE1", "FANFARE2", "FANFARE3",
+    "FANFARE4", "FANFARE5", "FANFARE6", "FANFARE7", "FANFARE8", "FEEDBK01", "FEEDBK02", "FEEDBK03",
+    "FEEDBK04", "FEEDBK05", "FEEDBK06", "FEEDBK07", "FEEDBK08", "MOVPIECE", "ENDOTURN", "CUSTOM1",
+    "CUSTOM2", "CUSTOM3", "POS1", "NEG1", "MENUOK", "MENULOOP", "MENUEND", "BUY", "SELL", "GUILLOTN",
+    "DRUMAL", "DRUMAY", "DRUMA0", "DRUMAN", "DRUMBL", "DRUMBY", "DRUMB0", "DRUMBN", "DRUMCL", "DRUMCY",
+    "DRUMC0", "DRUMCN", "LETTER", "EXTRA1", "EXTRA2", "EXTRA3", "EXTRA4", "EXTRA5", "EXTRA6", "EXTRA7",
+    "EXTRA8"};  /* 0062af70 */
 GAMEDATA(16) CdMusic cd_music = {1, {0}, 0xffffffff, 1};  /* 0062b420 */
 GAMEDATA(16) char str_cheers[8] = "CHEERS";  /* 0062b430 */
 GAMEDATA(8) i8 snd_wav_ext_str[8] = {0x2e, 0x57, 0x41, 0x56};  /* 0062b438 */
@@ -1255,10 +1337,10 @@ GAMEDATA(4) char str_paradrop[144] = "PARADROP";  /* 0062df84 */
 GAMEDATA(4) EditorUi editor_ui = {0};  /* 0062e014 */
 GAMEDATA(4) iptr editor_font_size = 0x10;  /* 0062e01c */
 GAMEDATA(16) i8 int_2d_fmt[4] = {0x25, 0x32, 0x64};  /* 0062e020 */
-GAMEDATA(4) i8 advance_abbrev_no_strs[12] = {0x6e, 0x6f, 0x2c, 0x20, 0, 0, 0, 0, 0x6e, 0x6f, 0x20};  /* 0062e024 */
-GAMEDATA(16) i8 advance_abbrev_nil_strs[12] = {0x6e, 0x69, 0x6c, 0x2c, 0, 0, 0, 0, 0x6e, 0x69, 0x6c};  /* 0062e030 */
+GAMEDATA(4) CommaWord advance_abbrev_no_strs = {"no, ", "no "};  /* 0062e024 */
+GAMEDATA(16) CommaWord advance_abbrev_nil_strs = {"nil,", "nil"};  /* 0062e030 */
 GAMEDATA(4) i8 advance_abbrev_comma_str[4] = {0x2c};  /* 0062e03c */
-GAMEDATA(16) i8 advance_abbrev_err_strs[12] = {0x65, 0x72, 0x72, 0x2c, 0, 0, 0, 0, 0x65, 0x72, 0x72};  /* 0062e040 */
+GAMEDATA(16) CommaWord advance_abbrev_err_strs = {"err,", "err"};  /* 0062e040 */
 GAMEDATA(4) char str_rules_5[8] = "RULES.";  /* 0062e04c */
 GAMEDATA(4) char str_rules_bak[12] = "RULES.BAK";  /* 0062e054 */
 GAMEDATA(16) char str_rules_bak_2[12] = "RULES.BAK";  /* 0062e060 */
@@ -2088,7 +2170,7 @@ GAMEDATA(16) char str_numbertomove_d[20] = "numbertomove=%d\n";  /* 00632600 */
 GAMEDATA(4) char str_createunit_2[12] = "CREATEUNIT\n";  /* 00632614 */
 GAMEDATA(16) char str_unit_s_2[12] = "unit=%s\n";  /* 00632620 */
 GAMEDATA(4) char str_owner_s_2[12] = "owner=%s\n";  /* 0063262c */
-GAMEDATA(8) i8 events_veteran_yes_no_strs[8] = {0x79, 0x65, 0x73, 0, 0x6e, 0x6f};  /* 00632638 */
+GAMEDATA(8) char events_veteran_yes_no_strs[2][4] = {"yes", "no"};  /* 00632638 */
 GAMEDATA(16) char str_veteran_s[12] = "veteran=%s\n";  /* 00632640 */
 GAMEDATA(4) char str_homecity_s[16] = "homecity=%s\n";  /* 0063264c */
 GAMEDATA(4) char str_locations_2[12] = "locations\n";  /* 0063265c */
@@ -2231,7 +2313,7 @@ GAMEDATA(16) char str_text_s[12] = "TEXT (%s)";  /* 00632eb0 */
 GAMEDATA(4) i8 events_editor_text_caption[8] = {0x54, 0x45, 0x58, 0x54};  /* 00632ebc */
 GAMEDATA(4) char str_moveunit_s_owner_s[24] = "MOVEUNIT (%s owner=%s)";  /* 00632ec4 */
 GAMEDATA(4) char str_moveunit_3[12] = "MOVEUNIT";  /* 00632edc */
-GAMEDATA(8) i8 events_editor_yes_no_strs[8] = {0x79, 0x65, 0x73, 0, 0x6e, 0x6f};  /* 00632ee8 */
+GAMEDATA(8) char events_editor_yes_no_strs[2][4] = {"yes", "no"};  /* 00632ee8 */
 GAMEDATA(16) char str_createunit_s_owner_s_veteran_s_homecity[48] = "CREATEUNIT (%s owner=%s veteran=%s homecity=%s)";  /* 00632ef0 */
 GAMEDATA(16) char str_createunit_3[12] = "CREATEUNIT";  /* 00632f20 */
 GAMEDATA(4) char str_changemoney_receiver_s_amount_d[36] = "CHANGEMONEY (receiver=%s amount=%d)";  /* 00632f2c */
@@ -4710,141 +4792,6 @@ void gamedata_init(void)
     *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 19256) = (uptr)((u8 *)&str_r6002_floating_point_not_loaded + 19280);
     *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 19296) = (uptr)((u8 *)&str_r6002_floating_point_not_loaded + 19320);
     *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 19336) = (uptr)((u8 *)&str_r6002_floating_point_not_loaded + 19360);
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22312) = (uptr)&minimap_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22316) = (uptr)&setup_backdrop_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22320) = (uptr)&strpool_block_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22324) = (uptr)&credits_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22328) = (uptr)&advisor_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22332) = (uptr)&hall_of_fame_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22336) = (uptr)&advisor_bold_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22340) = (uptr)&civ_rating_title_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22344) = (uptr)&advisor_button_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22348) = (uptr)&advisor_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22352) = (uptr)&casualty_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22356) = (uptr)&tiles_dll_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22360) = (uptr)&credits_text_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22372) = (uptr)&terrain_base_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22376) = (uptr)&terrain_dither_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22380) = (uptr)&river_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22384) = (uptr)&forest_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22388) = (uptr)&mountain_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22392) = (uptr)&hill_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22396) = (uptr)&hut_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22400) = (uptr)&unused_sprite_pair_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22404) = (uptr)&tile_pick_mask_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22408) = (uptr)&tile_direction_mask_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22412) = (uptr)&unexplored_tile_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22416) = (uptr)&coast_quarter_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22420) = (uptr)&river_mouth_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22424) = (uptr)&road_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22428) = (uptr)&land_improvement_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22432) = (uptr)&pollution_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22436) = (uptr)&grassland_shield_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22440) = (uptr)&terrain_resource_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22444) = (uptr)&airbase_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22448) = (uptr)&caption_close_button_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22452) = (uptr)&caption_zoom_out_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22456) = (uptr)&caption_zoom_out_btn_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22460) = (uptr)&caption_view_mode_btn_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22464) = (uptr)&scroll_up_button_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22468) = (uptr)&city_down_arrow_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22472) = (uptr)&nuke_anim_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22476) = (uptr)&sprite_editor_tool_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22480) = (uptr)&editor_unit_backdrop_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22484) = (uptr)&editor_tile_backdrop_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22488) = (uptr)&map_cursor_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22492) = (uptr)&unit_shield_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22496) = (uptr)&city_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22500) = (uptr)&civ_flag_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22504) = (uptr)&unit_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22508) = (uptr)&fortify_overlay_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22512) = (uptr)&citizen_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22516) = (uptr)&small_citizen_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22520) = (uptr)&resource_shortage_icon_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22524) = (uptr)&tax_rate_icon_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22528) = (uptr)&small_resource_icon_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22532) = (uptr)&lux_tax_sci_icon_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22536) = (uptr)&small_unhappy_icon_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22540) = (uptr)&unhappy_suppressed_icon_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22544) = (uptr)&research_flask_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22548) = (uptr)&global_warming_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22552) = (uptr)&icon_misc_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22556) = (uptr)&icons_unused_tall_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22560) = (uptr)&improvement_icon_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22564) = (uptr)&advance_cat_icon_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22568) = (uptr)&explosion_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22572) = (uptr)&map_grid_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22576) = (uptr)&icons_pair_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22580) = (uptr)&government_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22584) = (uptr)&civ_portrait_sprites_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22588) = (uptr)&diplo_status_icons_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22592) = (uptr)&popup_info_icon_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22596) = (uptr)&tutorial_icon_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22600) = (uptr)&window_border_tile_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22604) = (uptr)&panel_texture_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22608) = (uptr)&gfx_sheet_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22660) = (uptr)&scenario_events_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22664) = (uptr)&main_frame_wnd_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22668) = (uptr)&menu_handle_654fd4_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22676) = (uptr)&grey_palette_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22680) = (uptr)&scenario_title_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22684) = (uptr)&map_views_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22688) = (uptr)&scrollbar_66c728_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22692) = (uptr)&scrollbar_66c768_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22700) = (uptr)&diffeng_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22704) = (uptr)&font_size16_bold_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22708) = (uptr)&font_size20_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22712) = (uptr)&font_size14_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22716) = (uptr)&font_size16_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22720) = (uptr)&font_size24_bold_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22724) = (uptr)&font_size30_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22728) = (uptr)&font_size21_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22732) = (uptr)&font_size24_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22736) = (uptr)&parley_wnd_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22740) = (uptr)&chat_wnd_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22752) = (uptr)&editor_text_dlg_wnd_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22756) = (uptr)&editor_text_edit_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22760) = (uptr)&editor_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22768) = (uptr)&text_section_index_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22772) = (uptr)&main_menu_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22776) = (uptr)&pedia_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22780) = (uptr)&game_palette_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22784) = (uptr)&city_window_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22788) = (uptr)&city_window_small_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22792) = (uptr)&city_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22796) = (uptr)&city_window_bg_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22800) = (uptr)&city_tile_pick_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22808) = (uptr)&destroyed_civs_text_bg_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22812) = (uptr)&notice_dlg_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22816) = (uptr)&caption_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22820) = (uptr)&caption_small_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22824) = (uptr)&ui_text_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22832) = (uptr)&setup_picwnd_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22836) = (uptr)&setup_picwnd_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22844) = (uptr)&shared_palette_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22848) = (uptr)&frame_texture_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22856) = (uptr)&status_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22860) = (uptr)&status_info_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22864) = (uptr)&status_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22872) = (uptr)&map_label_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22876) = (uptr)&sprite_sheet_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22880) = (uptr)&sprite_editor_orig_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22884) = (uptr)&sprite_editor_result_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22888) = (uptr)&sprite_picker_sprite_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22892) = (uptr)&sprite_editor_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22896) = (uptr)&sprite_editor_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22900) = (uptr)&sprite_picker_window_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22912) = (uptr)&main_frame_bg_surface_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22916) = (uptr)&unit_sound_editor_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22920) = (uptr)&net_session_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22924) = (uptr)&dialog_text_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22928) = (uptr)&dialog_title_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22932) = (uptr)&dialog_list_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22936) = (uptr)&dialog_plain_font_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22940) = (uptr)&active_dialog_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22948) = (uptr)&default_draw_font_static_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22952) = (uptr)&dbg_log_file_global_init;
-    *(uptr *)((u8 *)str_r6002_floating_point_not_loaded + 22956) = (uptr)&err_report_ctx_global_init;
     memcpy(&tech_editor_combo_x_table_block, tech_editor_combo_x_table_block_init, sizeof tech_editor_combo_x_table_block_init - 1);
     memcpy(&tech_editor_edit_x_table_block, tech_editor_edit_x_table_block_init, sizeof tech_editor_edit_x_table_block_init - 1);
     memcpy(&tech_editor_ctrl_kinds_block, tech_editor_ctrl_kinds_block_init, sizeof tech_editor_ctrl_kinds_block_init - 1);

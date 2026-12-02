@@ -24,26 +24,7 @@ void __cdecl city_editor_on_ok(void)
 void __cdecl city_editor_on_help(void)
 
 {
-  i32 parent_wnd2;
-  
-  if (editor_active.wnd == 0) {
-    parent_wnd2 = 0;
-  }
-  else {
-    parent_wnd2 = (iptr)&editor_active.wnd->window;
-  }
-  dlg_set_parent_window(parent_wnd2);
-  popup_text((const char *)&str_help_2,(const char *)&str_cities);
-  dlg_set_parent_window(0);
-  return;
-}
-
-/* 00428da7 auto */
-void __cdecl city_editor_on_cancel(void)
-
-{
-  editor_lists.running = 0;
-  editor_active.wnd->window.end_modal_loop();
+  editor_popup_help((const char *)&str_help_2,(const char *)&str_cities);
   return;
 }
 
@@ -345,7 +326,7 @@ void EditorWindow::city_editor_open_window()
   }
   label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_button.create((Wnd *)parent_wnd_cancel,0x66,(RECT *)rect,(const char *)label);
-  cancel_button.set_callback((CtrlNotifyFn)city_editor_on_cancel);
+  cancel_button.set_callback((CtrlNotifyFn)editor_on_cancel);
   cancel_button.set_cancel_button();
   button_width_u = 0x4d;
   button_x = ((GameFont *)(*(i8 * *)(dlg_style.default_text_font_rest + 8)))->line_spacing();
@@ -387,7 +368,7 @@ void EditorWindow::city_editor_open_window()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if (editor_ui.bg_surface != (DibSurface *)0x0) {
     editor_ui.bg_surface->surface_delete(1);
@@ -679,26 +660,7 @@ void __cdecl impr_editor_on_rename(void)
 void __cdecl impr_editor_on_help(void)
 
 {
-  i32 parent_wnd2;
-  
-  if (editor_active.wnd == 0) {
-    parent_wnd2 = 0;
-  }
-  else {
-    parent_wnd2 = (iptr)&editor_active.wnd->window;
-  }
-  dlg_set_parent_window(parent_wnd2);
-  popup_text((const char *)&str_help_4,(const char *)&str_improvements);
-  dlg_set_parent_window(0);
-  return;
-}
-
-/* 004d959e auto */
-void __cdecl impr_editor_on_cancel(void)
-
-{
-  editor_lists.running = 0;
-  editor_active.wnd->window.end_modal_loop();
+  editor_popup_help((const char *)&str_help_4,(const char *)&str_improvements);
   return;
 }
 
@@ -1103,7 +1065,7 @@ void EditorWindow::impr_editor_window_run()
   }
   label = (iptr)label_string(label_table.string_ids[0xff]);
   cancel_button.create((Wnd *)cancel_parent,0x66,(RECT *)button_rect,(const char *)label);
-  cancel_button.set_callback((CtrlNotifyFn)impr_editor_on_cancel);
+  cancel_button.set_callback((CtrlNotifyFn)editor_on_cancel);
   cancel_button.set_cancel_button();
   button_width_u = 0x55;
   btn_x = ((GameFont *)(*(i8 * *)(dlg_style.default_text_font_rest + 8)))->line_spacing();
@@ -1143,7 +1105,7 @@ void EditorWindow::impr_editor_window_run()
   this->SurfaceWindow::show();
   ((ModalMenuWindow *)&window)->run_modal_loop();
   while (editor_lists.running != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if (editor_ui.bg_surface != (DibSurface *)0x0) {
     editor_ui.bg_surface->surface_delete(1);

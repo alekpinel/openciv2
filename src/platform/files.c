@@ -179,6 +179,12 @@ static void win_path_of_host(const char *host, char *win, size_t n)
         snprintf(win, n, "Z:\\");
 }
 
+/* A host path as the game sees it (Z:\..., or C:\... inside a deep game folder). */
+void plat_win_path(const char *host, char *win, size_t n)
+{
+    win_path_of_host(host, win, n);
+}
+
 int plat_chdir(const char *win)
 {
     char host[1024];

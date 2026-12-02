@@ -565,7 +565,7 @@ void TaxRateDialog::run(uptr civ)
   ((ModalMenuWindow *)&window)->run_modal_loop();
   ((ModalMenuWindow *)&window)->set_modal_idle_callback(0);
   while (taxrate_wnd.active != 0) {
-    win_pump_one_message();
+    win_dispatch_one_message();
   }
   if ((*(DibSurface * *)&taxrate_state.bg_surface) != (DibSurface *)0x0) {
     (*(DibSurface * *)&taxrate_state.bg_surface)->surface_delete(1);
@@ -1093,7 +1093,7 @@ void __cdecl trade_advisor_draw(void)
   do {
     if ((int)(first_row2 + rows_per_page) <= (int)row) {
       if (advisor_state.controls_created == 0) {
-        rect_set((RECT *)scroll_rect,(advisor_state.client_right - advisor_state.vscroll_width) - 2,top_y,
+        SetRect((RECT *)scroll_rect,(advisor_state.client_right - advisor_state.vscroll_width) - 2,top_y,
                            advisor_state.client_right - 2,list_bottom);
         ((Scrollbar *)((i8 *)&advisor_state.scrollbar))->create((Wnd *)&advisor_state.wnd,200,(RECT *)scroll_rect,1);
         max_row = int_clamp(total_rows - 1,0,999);
@@ -1170,14 +1170,14 @@ void __cdecl trade_advisor_show(int civ)
   rect_set_xywh((RECT *)rect,2,0,0x129,0x18);
   client_y = advisor_state.client_y;
   rect_h = rect_height((RECT *)rect);
-  rect_offset((RECT *)rect,advisor_state.client_x,(client_y - rect_h) + 0x18e);
-  rect_offset((RECT *)rect,299,0);
+  OffsetRect((RECT *)rect,advisor_state.client_x,(client_y - rect_h) + 0x18e);
+  OffsetRect((RECT *)rect,299,0);
   label = (iptr)label_string(label_table.string_ids[0x147]);
   ((Button *)((i8 *)&advisor_state.close_button))->create((Wnd *)&advisor_state.wnd,100,(RECT *)rect,(const char *)label);
   ((Button *)((i8 *)&advisor_state.close_button))->set_callback((CtrlNotifyFn)advisor_on_close_clicked);
   ((Button *)((i8 *)&advisor_state.close_button))->set_default_button();
   ((Button *)((i8 *)&advisor_state.close_button))->set_cancel_button();
-  rect_offset((RECT *)rect,0xfffffed5,0);
+  OffsetRect((RECT *)rect,0xfffffed5,0);
   label = (iptr)label_string(label_table.string_ids[0x16f]);
   ((Button *)((i8 *)&advisor_state.toggle_button))->create((Wnd *)&advisor_state.wnd,0x65,(RECT *)rect,(const char *)label);
   ((Button *)((i8 *)&advisor_state.toggle_button))->set_callback((CtrlNotifyFn)trade_advisor_on_supply_clicked);
@@ -1343,7 +1343,7 @@ void __cdecl city_status_draw(void)
     row = next_row;
   }
   if (advisor_state.controls_created == 0) {
-    rect_set((RECT *)scroll_rect,(advisor_state.client_right - advisor_state.vscroll_width) - 2,top_y,advisor_state.client_right - 2,
+    SetRect((RECT *)scroll_rect,(advisor_state.client_right - advisor_state.vscroll_width) - 2,top_y,advisor_state.client_right - 2,
                        list_bottom);
     ((Scrollbar *)((i8 *)&advisor_state.scrollbar))->create((Wnd *)&advisor_state.wnd,200,(RECT *)scroll_rect,1);
     max_row = int_clamp(city_count - 1,0,999);
@@ -1569,7 +1569,7 @@ void __cdecl wonders_report_draw(void)
         gfx_draw_text((const char *)&textbuf.buf,draw_x,text_y2);
         row_y += line_height;
         box_bottom = row_y - 2;
-        rect_set((RECT *)rect,advisor_state.client_x + 2,box_top,
+        SetRect((RECT *)rect,advisor_state.client_x + 2,box_top,
                            ((advisor_state.client_width + advisor_state.client_x) - advisor_state.vscroll_width) - 4,box_bottom);
         value = civ_color_primary(civ);
         gfx_draw_rect_frame(&advisor_state.window,(RECT *)rect,value);
@@ -1578,7 +1578,7 @@ void __cdecl wonders_report_draw(void)
     }
   }
   if (advisor_state.controls_created == 0) {
-    rect_set((RECT *)rect,(advisor_state.client_right - advisor_state.vscroll_width) - 2,top_y,advisor_state.client_right - 2,
+    SetRect((RECT *)rect,(advisor_state.client_right - advisor_state.vscroll_width) - 2,top_y,advisor_state.client_right - 2,
                        list_bottom);
     ((Scrollbar *)((i8 *)&advisor_state.scrollbar))->create((Wnd *)&advisor_state.wnd,200,(RECT *)rect,1);
     value = int_clamp(total_rows - 1,0,999);

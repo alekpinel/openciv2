@@ -103,7 +103,7 @@ SRC = os.path.join(ROOT, 'src', 'web')
 BINARYEN = os.environ.get('BINARYEN') or os.path.join(ROOT, 'tools', 'toolchain', 'binaryen')
 # The imports that may wait (src/web/host.js: blocking)
 ASYNC_IMPORTS = ['host.host_wait_event', 'host.host_poll_event', 'host.host_delay_ms', 'host.host_message_box',
-                 'host.host_restart', 'host.host_add_original']
+                 'host.host_restart', 'host.host_add_original', 'host.host_file_ready']
 PAGE = ['index.html', 'main.js', 'host.js', 'wasi.js', 'store.js', 'zip.js', 'saves.js', 'setup_run.js',
         'setup_worker.js', 'net.js', 'options.js', 'i18n.js']
 FONTS = ['fonts_win.bin', 'fonts_win_aa.bin']
@@ -173,7 +173,8 @@ def write_languages():
     names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, 'data', 'native', 'fonts', '*.[ot]tf')))
     with open(os.path.join(fonts, 'index.json'), 'w') as f:
         json.dump(names, f)
-    shutil.copy(os.path.join(ROOT, 'data', 'native', 'fonts', 'OFL.txt'), os.path.join(fonts, 'OFL.txt'))
+    for n in glob.glob(os.path.join(ROOT, 'data', 'native', 'fonts', 'OFL*.txt')):
+        shutil.copy(n, os.path.join(fonts, os.path.basename(n)))
     # (the serifs as they are, for the page's own texts too: index.html's
     # @font-face, fetched only where the system has no font for a character)
     for n in names:
@@ -283,6 +284,32 @@ def write_wonders():
             os.remove(os.path.join(out, f))
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(movies, f)
+
+
+def write_maps():
+    """data/maps/NAME.MP, README.txt, COPYING and data/maps/index.json (the maps'
+    names; none with OWN_ASSETS= or 0): Freeciv's maps, the premade worlds
+    (data/native/maps: tools/freeciv_maps.py, which make own-assets runs)."""
+    src = os.path.join(ROOT, 'data', 'native', 'maps')
+    out = os.path.join(OUT, 'data', 'maps')
+    os.makedirs(out, exist_ok=True)
+    names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(src, '*.MP')))
+    if not own_assets():
+        names = []
+        print('(no premade worlds: OWN_ASSETS=%s)' % os.environ.get('OWN_ASSETS'), flush=True)
+    elif not names:
+        print('warning: no maps in data/native/maps (make own-assets): the site is without them', flush=True)
+    notices = ('README.txt', 'COPYING') if names else ()
+    for name in names + list(notices):
+        s, d = os.path.join(src, name), os.path.join(out, name)
+        if newer(s, d):
+            shutil.copy(s, d)
+    keep = set(names) | set(notices) | {'index.json'}
+    for f in os.listdir(out):
+        if f not in keep:
+            os.remove(os.path.join(out, f))
+    with open(os.path.join(out, 'index.json'), 'w') as f:
+        json.dump(names, f)
 
 
 TITLE = 'resource_tiles.dll_gifs_90.webp'
@@ -516,6 +543,7 @@ def main():
     write_sounds()
     write_music()
     write_wonders()
+    write_maps()
     for f in glob.glob(os.path.join(OUT, 'data', 'fonts_*.bin.gz')):
         if os.path.basename(f)[:-3] not in FONTS:
             os.remove(f)        # (the code pages' glyphs of before: text.c makes them)

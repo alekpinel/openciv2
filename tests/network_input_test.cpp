@@ -74,7 +74,7 @@ LOG_TEXT(str_offset_s_bytes);
 LOG_TEXT(str_type_s);
 LOG_TEXT(str_size_s_bytes);
 LOG_TEXT(str_sequence_number_s_2);
-static char str_nm_datagram[5408], net_hexdump_space_str[] = " ";
+static char str_nm_datagram[169][32], net_hexdump_space_str[] = " ";
 static std::string diagnostic_type;
 static void dbg_log(const char *) {}
 static int refused;
@@ -581,7 +581,7 @@ int main() {
             secure(p, p.size(), 0);
         }
     // Invalid-magic diagnostics: a full header at an unaligned offset may be logged.
-    strcpy(str_nm_datagram + 32, "HELLO");
+    strcpy(str_nm_datagram[1], "HELLO");
     p.assign(48, 0);
     put(p, 1, 0x66606660);
     put(p, 5, 1);

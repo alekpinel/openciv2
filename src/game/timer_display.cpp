@@ -27,7 +27,7 @@ void __cdecl mp_turn_timer_tick(void)
             city_window_close();
             intel_report_end_modal();
             throneroom_close();
-            pedia_end_modal();
+            pedia_wnd.window.window.end_modal_loop();
             player_turn_active = 0;
             status_draw_timer_bar(100, 0xffffffff);
             return;

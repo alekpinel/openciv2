@@ -829,22 +829,22 @@ void __cdecl game_save_dialog(int is_scenario)
       str_append_label(filter_text,(-(uint)(is_scenario == 0) & 0xffffff4f) + 0x19f);
       str_append_space(filter_text);
       str_append_lparen(filter_text);
-      str_append((char *)filter_text,(const char *)&str_empty_94);
-      str_append((char *)filter_text,(const char *)&grey_palette_block.save_file_ext_bare);
+      crt_strcat((char *)filter_text,(const char *)&str_empty_94);
+      crt_strcat((char *)filter_text,(const char *)&grey_palette_block.save_file_ext_bare);
       str_append_rparen(filter_text);
       desc_len = _strlen(filter_text);
       str_ptr = (filter_text + 1) + desc_len;
       str_clear(str_ptr);
-      str_append(str_ptr,(const char *)&str_empty_95);
-      str_append(str_ptr,(const char *)&grey_palette_block.save_file_ext_bare);
+      crt_strcat(str_ptr,(const char *)&str_empty_95);
+      crt_strcat(str_ptr,(const char *)&grey_palette_block.save_file_ext_bare);
       pattern_len = _strlen(str_ptr);
       str_ptr = str_ptr + pattern_len + 1;
       str_clear(str_ptr);
       str_clear((file_name_buf + 1));
       leader_name = (i32)(civ_leader_name(human_civ[0]));
       crt_strcat(file_name_buf + 1,(const char *)((const void *)leader_name));
-      file_name_buf[3] = 0;
-      str_append((file_name_buf + 1),(const char *)&str_empty_96);
+      file_name_buf[1 + u8_prefix(file_name_buf + 1, 2)] = 0;   /* (port) whole characters: UTF-8 */
+      crt_strcat((file_name_buf + 1),(const char *)&str_empty_96);
       str_ptr = file_name_buf;
       while (str_ptr = str_ptr + 1, *str_ptr != '\0') {
         if ((31 < *str_ptr) && (*str_ptr < 'A')) {
@@ -1025,14 +1025,14 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
   str_append_label(filter_text,(-(uint)(is_scenario == 0) & 0xffffff4f) + 0x19f);
   str_append_space(filter_text);
   str_append_lparen(filter_text);
-  str_append((char *)filter_text,(const char *)&str_empty_97);
-  str_append((char *)filter_text,(const char *)&grey_palette_block.save_file_ext_bare);
+  crt_strcat((char *)filter_text,(const char *)&str_empty_97);
+  crt_strcat((char *)filter_text,(const char *)&grey_palette_block.save_file_ext_bare);
   str_append_rparen(filter_text);
   str_len = _strlen(filter_text);
   str_ptr = (filter_text + 1) + str_len;
   str_clear(str_ptr);
-  str_append(str_ptr,(const char *)&str_empty_98);
-  str_append(str_ptr,(const char *)&grey_palette_block.save_file_ext_bare);
+  crt_strcat(str_ptr,(const char *)&str_empty_98);
+  crt_strcat(str_ptr,(const char *)&grey_palette_block.save_file_ext_bare);
   str_len = _strlen(str_ptr);
   str_ptr = str_ptr + str_len + 1;
   str_clear(str_ptr);
@@ -1140,8 +1140,8 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
           main_frame_wnd_block.main_frame_wnd.set_bg_surface((DibSurface *)&scenario_title_surface_block.scenario_title_surface);
           main_frame_wnd_block.main_frame_wnd.set_bg_color(0x9e);
           main_frame_wnd_block.main_frame_wnd.maximize();
-          wnd_flush_paint();
-          input_flush_events();
+          win_dispatch_all_paints();
+          win_drain_input_msgs();
         }
       }
       __chdir(((i8 *)&game_dirs.home));
