@@ -2762,6 +2762,19 @@ void __cdecl civ_set_attitude(int civ,int other_civ,int attitude)
 }
 
 /* 004853e7 auto */
+/* B42: the power graph's turns per sample: the original's 4, or in a scenario
+   that ends within 150 samples of 1 to 3 turns (scenario.max_turns, its last
+   turn), so that a short scenario has a sample each turn or two */
+int power_graph_stride(void)
+{
+    int s;
+    if (!bugfix_state(42) || (game.game_flags & GAME_SCENARIO) == 0 || (scenario.flags[0] & 2) != 0 ||
+        scenario.max_turns <= 0)
+        return 4;
+    s = (scenario.max_turns + 149) / 150;
+    return s < 1 ? 1 : s > 4 ? 4 : s;
+}
+
 void __cdecl civ_update_power_ranks(void)
 
 {
@@ -2821,7 +2834,7 @@ void __cdecl civ_update_power_ranks(void)
       }
     }
     if (((game.game_flags & GAME_SCENARIO) == 0) || ((scenario.flags[0] & 2) == 0)) {
-      if (game.turn < 600) {
+      if (!bugfix_state(42) && game.turn < 600) {  /* B42: recorded below */
         clamped = int_clamp(power[civ] >> 3,0,0xff);
         power_graph_history_block.power_graph_history[((int)game.turn >> 2) % 0x96][civ] =
              (char)clamped;
@@ -2831,6 +2844,22 @@ void __cdecl civ_update_power_ranks(void)
       clamped = int_clamp(power[civ],0,0xff);
       power_graph_history_block.power_graph_history[((int)game.turn >> 1) % 0x96][civ] =
            (char)clamped;
+    }
+  }
+  if (bugfix_state(42) && ((game.game_flags & GAME_SCENARIO) == 0 || (scenario.flags[0] & 2) == 0)) {
+    /* B42: a sample each power_graph_stride() turns, at a scale of its own:
+       power >> shift, the smallest shift from 3 (the original's) at which
+       the strongest civilization's is at most 255, kept in the sample's
+       column 0 (the barbarians', which the graph does not show) as
+       shift - 2.  The original's flattens the large empires at 255. */
+    int row = (int)game.turn / power_graph_stride(), shift = 3, c;
+    for (c = 1; c < 8; c++)
+      while ((power[c] >> shift) > 0xff)
+        shift++;
+    if (row < 0x96) {
+      power_graph_history_block.power_graph_history[row][0] = (char)(shift - 2);
+      for (c = 1; c < 8; c++)
+        power_graph_history_block.power_graph_history[row][c] = (char)int_clamp(power[c] >> shift,0,0xff);
     }
   }
   for (rank = 1; rank < 8; rank++) {

@@ -38,6 +38,8 @@ Kept in CIV.INI, under [OpenCiv2].
 Bug fixes
 @@openciv2.options.graphics
 Graphics and screen
+@@openciv2.options.scale
+Screen scale
 @@openciv2.options.rules
 Rule changes
 @@openciv2.options.limits
@@ -80,6 +82,22 @@ Classic graphics
 Sharp text and interface
 @@openciv2.graphics.fullscreen
 Full screen
+@@openciv2.scale.title
+Screen Scale
+@@openciv2.scale.note
+On a high-resolution screen the game is drawn larger, so that it stays sharp: each of its pixels 2x2, 3x3 or 4x4 of the screen's.
+@@openciv2.scale.auto_note
+Automatic: on Windows by its display scale (Settings > Display), elsewhere by the screen's size. The game is drawn at %d now.
+@@openciv2.scale.auto
+Automatic
+@@openciv2.scale.one
+1: the original's size
+@@openciv2.scale.two
+2: twice as large
+@@openciv2.scale.three
+3: three times as large
+@@openciv2.scale.four
+4: four times as large
 @@openciv2.locate.title
 Classic Graphics
 @@openciv2.locate.intro

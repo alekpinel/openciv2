@@ -69,6 +69,11 @@ typedef struct mmtime_tag mmtime_tag;
 EXTERN_C uint64_t plat_fixes;
 static inline int bugfix_ui(int n) { return (int)((plat_fixes >> n) & 1); }
 static inline int bugfix_state(int n) { return bugfix_ui(n) && game.multiplayer < 3; }
+/* B42: the power graph's turns per sample (the original's 4; a scenario's
+ * last turn within 150 samples: 1 to 3) and the scale a sample keeps in its
+ * column 0, which the original neither writes nor reads (src/auto/civ.cpp:
+ * civ_update_power_ranks, reports.cpp: powergraph_show) */
+int power_graph_stride(void);
 /* B32: a rules editor's new name written over a name in the string pool, at
  * the editor's width (_strncpy pads it with NULs).  A pool entry can be longer
  * than that width (a scenario's RULES.TXT); a shorter new name then leaves the

@@ -40,6 +40,8 @@ utf-8
 Διορθώσεις σφαλμάτων
 @@openciv2.options.graphics
 Γραφικά και οθόνη
+@@openciv2.options.scale
+Κλίμακα οθόνης
 @@openciv2.options.rules
 Αλλαγές κανόνων
 @@openciv2.options.limits
@@ -82,6 +84,22 @@ utf-8
 Ευκρινές κείμενο και περιβάλλον
 @@openciv2.graphics.fullscreen
 Πλήρης οθόνη
+@@openciv2.scale.title
+Κλίμακα Οθόνης
+@@openciv2.scale.note
+Σε οθόνη υψηλής ανάλυσης το παιχνίδι σχεδιάζεται μεγαλύτερο, ώστε να μένει ευκρινές: κάθε εικονοστοιχείο του 2x2, 3x3 ή 4x4 της οθόνης.
+@@openciv2.scale.auto_note
+Αυτόματα: στα Windows κατά την κλίμακα οθόνης τους (Ρυθμίσεις > Οθόνη), αλλού κατά το μέγεθος της οθόνης. Το παιχνίδι σχεδιάζεται τώρα στο %d.
+@@openciv2.scale.auto
+Αυτόματα
+@@openciv2.scale.one
+1: το αρχικό μέγεθος
+@@openciv2.scale.two
+2: διπλάσιο
+@@openciv2.scale.three
+3: τριπλάσιο
+@@openciv2.scale.four
+4: τετραπλάσιο
 @@openciv2.locate.title
 Κλασικά Γραφικά
 @@openciv2.locate.intro

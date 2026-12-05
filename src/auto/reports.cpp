@@ -1657,6 +1657,40 @@ void __cdecl foreign_minister_show(int civ)
 }
 
 /* 00431d22 auto */
+/* B42: the power graph's samples as recorded with the fix (src/auto/civ.cpp:
+   civ_update_power_ranks): each at its own scale (column 0: shift - 2), one
+   each power_graph_stride() turns; a short scenario's drawn across the whole
+   graph, from its first sample to its last turn. */
+static struct {
+  int on, stride, first, t0, span;
+} pg;
+
+static uint pg_value(int sample, int civ)
+{
+  uint v = (byte)power_graph_history_block.power_graph_history[sample][civ];
+  int shift;
+  if (!pg.on)
+    return v;
+  shift = (byte)power_graph_history_block.power_graph_history[sample][0];
+  return v << (shift ? shift + 2 : 3);
+}
+
+static int pg_empty(int sample)
+{
+  int c;
+  for (c = 0; c < 8; c++)
+    if (power_graph_history_block.power_graph_history[sample][c] != 0)
+      return 0;
+  return 1;
+}
+
+static int pg_x(int sample)
+{
+  if (!pg.on || pg.stride == 4)
+    return sample * 4;
+  return (sample * pg.stride - pg.t0) * 0x240 / pg.span;
+}
+
 void __cdecl powergraph_show(void)
 
 {
@@ -1765,20 +1799,52 @@ void __cdecl powergraph_show(void)
       sample_count = (int)game.turn / 2;
     }
     sample_count = int_clamp(sample_count,0,0x96);
+    /* B42 */
+    pg.on = bugfix_state(42) && (((game.game_flags & GAME_SCENARIO) == 0) || ((scenario.flags[0] & 2) == 0));
+    pg.first = 0;
+    if (pg.on) {
+      pg.stride = power_graph_stride();
+      sample_count = int_clamp((int)game.turn / pg.stride,0,0x96);
+      /* (the samples before the game's first turn empty: a scenario that
+         starts later than turn 0) */
+      while (pg.first + 1 < sample_count && pg_empty(pg.first))
+        pg.first++;
+      pg.t0 = pg.first * pg.stride;
+      pg.span = (game.turn > scenario.max_turns ? (int)game.turn : (int)scenario.max_turns) - pg.t0;
+      if (pg.span < 1)
+        pg.span = 1;
+    }
     if (((game.game_flags & GAME_SCENARIO) == 0) || ((scenario.flags[0] & 2) == 0)) {
       grid_step = 0x32;
     }
     else {
       grid_step = 0x19;
     }
-    max_power = 0x32;
+    max_power = pg.on ? 0x32 << 3 : 0x32;
     for (civ = 1; civ < 8; civ++) {
-      for (sample = 0; sample < sample_count; sample++) {
-        if (max_power < (byte)power_graph_history_block.power_graph_history[sample][civ]) {
-          max_power = (uint)(byte)power_graph_history_block.power_graph_history[sample][civ];
+      for (sample = pg.first; sample < sample_count; sample++) {
+        if (max_power < pg_value(sample,civ)) {
+          max_power = pg_value(sample,civ);
         }
       }
     }
+    if (pg.on && pg.stride != 4) {
+      /* B42: a line at least each 50 pixels, a year under every other */
+      int step = (50 * pg.span + 0x23f) / 0x240, t;
+      for (t = pg.t0; t <= pg.t0 + pg.span; t += step) {
+        grid_x = (t - pg.t0) * 0x240 / pg.span;
+        gfx_draw_line_color(&graph_wnd,grid_x + origin_x2 + 8,origin_y2 + 2,
+                           grid_x + origin_x2 + 8,origin_y2 + 0x170,10);
+        if ((t - pg.t0) % (step * 2) == 0) {
+          year2 = game_turn_to_year(t < 1 ? 1 : t);
+          text_clear();
+          text_append_year(year2);
+          text_set_colors(0x25,10,2,1);
+          gfx_draw_text((const char *)&textbuf.buf,grid_x + origin_x2,origin_y2 + 0x172);
+        }
+      }
+    }
+    else
     for (sample = 0; (sample <= game.turn && (sample < 0x259)); sample += grid_step)
     {
       if (((game.game_flags & GAME_SCENARIO) == 0) || ((scenario.flags[0] & 2) == 0)) {
@@ -1803,10 +1869,13 @@ void __cdecl powergraph_show(void)
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_at_start) != 0)) {
         prev_x = 0;
         prev_y = 0;
-        for (sample = 0; (sample < sample_count && (sample < 0x96)); sample++) {
-          point_x = sample * 4;
-          point_y = (int)((uint)(byte)power_graph_history_block.power_graph_history[sample][civ] * 0x168) /
-                     (int)max_power;
+        for (sample = pg.first; (sample < sample_count && (sample < 0x96)); sample++) {
+          point_x = pg_x(sample);
+          point_y = (int)(pg_value(sample,civ) * 0x168) / (int)max_power;
+          if (pg.on && sample == pg.first) {
+            prev_x = point_x;       /* B42: from the first sample, not 0 */
+            prev_y = point_y;
+          }
           gfx_draw_line_color(&graph_wnd,prev_x + origin_x2 + 9,(origin_y2 - prev_y) + 0x171,
                              point_x + origin_x2 + 9,(origin_y2 - point_y) + 0x171,0x12);
           prev_x = point_x;
@@ -1829,11 +1898,14 @@ void __cdecl powergraph_show(void)
         gfx_draw_text((const char *)civ_name,text_x,text_y);
         prev_x = 0;
         prev_y = 0;
-        for (sample = 0; (legend_row = next_row, sample < sample_count && (sample < 0x96));
+        for (sample = pg.first; (legend_row = next_row, sample < sample_count && (sample < 0x96));
             sample = sample + 1) {
-          point_x = sample * 4;
-          point_y = (int)((uint)(byte)power_graph_history_block.power_graph_history[sample][civ] * 0x168) /
-                     (int)max_power;
+          point_x = pg_x(sample);
+          point_y = (int)(pg_value(sample,civ) * 0x168) / (int)max_power;
+          if (pg.on && sample == pg.first) {
+            prev_x = point_x;       /* B42 */
+            prev_y = point_y;
+          }
           gfx_draw_line_color(&graph_wnd,prev_x + origin_x2 + 8,(origin_y2 + 0x170) - prev_y,
                              point_x + origin_x2 + 8,(origin_y2 + 0x170) - point_y,civ_color);
           prev_x = point_x;

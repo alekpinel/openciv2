@@ -22,7 +22,7 @@ key Down Down Down Down Down Down Down Down
 key Return
 wait 2000
 shot xz-b-options
-key Down Down Down Down Down Down          # 語言 (Language)
+key Down Down Down Down Down Down Down     # 語言 (Language)
 key Return
 wait 1000
 shot xz-c-language

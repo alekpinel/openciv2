@@ -19,7 +19,7 @@ key Down Down Down Down Down Down Down Down
 key Return
 wait 2000
 shot xla-b-options
-key Down Down Down Down Down Down          # Lingua (Language)
+key Down Down Down Down Down Down Down     # Lingua (Language)
 key Return
 wait 1000
 shot xla-c-language

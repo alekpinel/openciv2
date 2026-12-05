@@ -38,6 +38,8 @@ Servantur in CIV.INI, sub [OpenCiv2].
 Menda corrigenda
 @@openciv2.options.graphics
 Graphica et album
+@@openciv2.options.scale
+Magnitudo alvei
 @@openciv2.options.rules
 Regulae mutatae
 @@openciv2.options.limits
@@ -80,6 +82,22 @@ Graphica classica
 Textus et interfacies nitidi
 @@openciv2.graphics.fullscreen
 Album plenum
+@@openciv2.scale.title
+Magnitudo Alvei
+@@openciv2.scale.note
+In album subtilis resolutionis ludus maior pingitur, ut acutus maneat: quodque eius punctum 2x2, 3x3 aut 4x4 albi.
+@@openciv2.scale.auto_note
+Sua sponte: in Windows secundum eius magnitudinem (Settings > Display), alibi secundum albi magnitudinem. Ludus nunc ad %d pingitur.
+@@openciv2.scale.auto
+Sua sponte
+@@openciv2.scale.one
+1: magnitudo originalis
+@@openciv2.scale.two
+2: duplo maior
+@@openciv2.scale.three
+3: triplo maior
+@@openciv2.scale.four
+4: quadruplo maior
 @@openciv2.locate.title
 Graphica Classica
 @@openciv2.locate.intro

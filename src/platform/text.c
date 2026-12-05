@@ -299,6 +299,76 @@ const char *plat_text_codepage_name(void)
     return codepage[0] ? codepage : "windows-1252";
 }
 
+/* Whether s is all ASCII, or UTF-8 with whole characters only. */
+static int name_is_utf8(const char *s)
+{
+    int i = 0, n = (int)strlen(s), len;
+    while (i < n) {
+        if ((unsigned char)s[i] >= 0x80 && u8_decode(s + i, n - i, &len) == U8_BAD)
+            return 0;
+        i += (unsigned char)s[i] >= 0x80 ? len : 1;
+    }
+    return 1;
+}
+
+void plat_name_to_host(const char *in, char *out, size_t n)
+{
+    const unsigned short *table = cp_table ? cp_table : codepage_1252;
+    size_t o = 0;
+    if (!n)
+        return;
+    if (plat_text_utf8 || name_is_utf8(in)) {
+        snprintf(out, n, "%s", in);
+        return;
+    }
+    for (; *in && o + 4 < n; in++) {
+        unsigned u = codepage_to_unicode(table, (unsigned char)*in);
+        if (!u)
+            u = (unsigned char)*in;   /* a byte the code page leaves undefined: as Latin-1 */
+        if (u < 0x80)
+            out[o++] = (char)u;
+        else if (u < 0x800) {
+            out[o++] = (char)(0xc0 | u >> 6);
+            out[o++] = (char)(0x80 | (u & 0x3f));
+        } else {
+            out[o++] = (char)(0xe0 | u >> 12);
+            out[o++] = (char)(0x80 | (u >> 6 & 0x3f));
+            out[o++] = (char)(0x80 | (u & 0x3f));
+        }
+    }
+    out[o] = 0;
+}
+
+void plat_name_from_host(const char *in, char *out, size_t n)
+{
+    const unsigned short *table = cp_table ? cp_table : codepage_1252;
+    int i = 0, len, size = (int)strlen(in);
+    size_t o = 0;
+    if (!n)
+        return;
+    if (plat_text_utf8 || !name_is_utf8(in)) {
+        snprintf(out, n, "%s", in);
+        return;
+    }
+    while (i < size && o + 1 < n) {
+        unsigned u = (unsigned char)in[i];
+        unsigned char b;
+        len = 1;
+        if (u >= 0x80)
+            u = u8_decode(in + i, size - i, &len);
+        b = codepage_from_unicode(table, u);
+        if (!b && u >= 0x80 && u < 0x100 && !table[u - 0x80])
+            b = (unsigned char)u;     /* back to a byte the code page leaves undefined */
+        if (!b) {                     /* no byte for it: the host's name as it is */
+            snprintf(out, n, "%s", in);
+            return;
+        }
+        out[o++] = (char)b;
+        i += len;
+    }
+    out[o] = 0;
+}
+
 /* -- glyphs as coverage (0..16) in the cell's coordinates, for building -- */
 
 typedef struct {

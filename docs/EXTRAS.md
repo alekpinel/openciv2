@@ -110,8 +110,8 @@ display's Scale in Settings > Display, as the original is enlarged there, to the
 step: 100% 1 (the original's look), 150% and 200% 2, 300% 3. Elsewhere it is the step that
 brings the game nearest the original's 1024×768 (in area), leaving it at least 800×560: a
 MacBook Air's window 3 (the game at 980×594), a 4K screen 3 (1280×720), 2560×1440 2
-(1280×720), 1920×1080 1. `Scale=` in `CIV.INI` sets the step instead (0: by the screen's size); it takes
-effect the next time the game starts. The game is never made smaller than 640×480.
+(1280×720), 1920×1080 1. Settings' *Screen scale* chooses the step instead (Automatic, 1, 2, 3 or
+4; `Scale=` in `CIV.INI`, 0 automatic); it takes effect the next time the game starts. The game is never made smaller than 640×480.
 
 Text is drawn with fonts that have the widths of Windows' Times New Roman, Arial and Courier
 New (the Liberation fonts, `data/native/fonts_win.bin`), so it is laid out as the original's on
@@ -140,6 +140,8 @@ what can be chosen, each opening a dialog of its own (OK writes the choices, Can
   original's pictures, Classic graphics are unticked with the note "Classic graphics need the
   original Civilization II files"; ticking them then opens a dialog that offers to find those
   files ([below](#classic-graphics-without-the-original-files)).
+- **Screen scale**: Automatic (`Scale=0`, the default) or 1 to 4 of the screen's pixels each way
+  per pixel of the game ([above](#screen-scale)); the dialog says the step the game has now.
 - **Rule changes** and **Limits**: the [rule changes](#rule-changes) and the limits.
 - **Interface additions**: the additions above.
 - **Colours and messages**: the colour correction (`Gamma=`, `Brightness=`, `Contrast=`) and

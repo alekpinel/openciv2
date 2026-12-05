@@ -43,6 +43,8 @@ Konservitaj en CIV.INI, sub [OpenCiv2].
 Korektoj de eraroj
 @@openciv2.options.graphics
 Grafiko kaj ekrano
+@@openciv2.options.scale
+Ekrana skalo
 @@openciv2.options.rules
 Regulþanøoj
 @@openciv2.options.limits
@@ -85,6 +87,22 @@ Klasika grafiko
 Akra teksto kaj interfaco
 @@openciv2.graphics.fullscreen
 Plena ekrano
+@@openciv2.scale.title
+Ekrana Skalo
+@@openciv2.scale.note
+Sur alt-distingiva ekrano la ludo estas desegnata pli granda, por ke øi restu akra: æiu el øiaj bilderoj 2x2, 3x3 aý 4x4 de la ekrano.
+@@openciv2.scale.auto_note
+Aýtomate: en Windows laý øia ekrana skalo (Agordoj > Ekrano), aliloke laý la grando de la ekrano. La ludo nun estas desegnata je %d.
+@@openciv2.scale.auto
+Aýtomate
+@@openciv2.scale.one
+1: la originala grando
+@@openciv2.scale.two
+2: duoble pli granda
+@@openciv2.scale.three
+3: trioble pli granda
+@@openciv2.scale.four
+4: kvaroble pli granda
 @@openciv2.locate.title
 Klasika grafiko
 @@openciv2.locate.intro

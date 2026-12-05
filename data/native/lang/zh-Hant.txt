@@ -39,6 +39,8 @@ utf-8
 錯誤修正
 @@openciv2.options.graphics
 圖形與螢幕
+@@openciv2.options.scale
+螢幕縮放
 @@openciv2.options.rules
 規則變更
 @@openciv2.options.limits
@@ -81,6 +83,22 @@ OpenCiv2 會修正原版遊戲的錯誤：包括其規則、電腦玩家與介�
 清晰的文字與介面
 @@openciv2.graphics.fullscreen
 全螢幕
+@@openciv2.scale.title
+螢幕縮放
+@@openciv2.scale.note
+在高解析度螢幕上，遊戲會畫得更大，以保持清晰：每個像素為螢幕的 2x2、3x3 或 4x4。
+@@openciv2.scale.auto_note
+自動：在 Windows 上依其顯示縮放（設定 > 顯示），其他系統依螢幕大小。目前遊戲以 %d 繪製。
+@@openciv2.scale.auto
+自動
+@@openciv2.scale.one
+1：原始大小
+@@openciv2.scale.two
+2：兩倍大
+@@openciv2.scale.three
+3：三倍大
+@@openciv2.scale.four
+4：四倍大
 @@openciv2.locate.title
 經典圖形
 @@openciv2.locate.intro

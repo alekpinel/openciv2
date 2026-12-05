@@ -71,6 +71,7 @@ match anyway, or a crash. A **state** fix stays off in network games whatever it
 | `Fix.B38` | UI only | [A Civilopedia description does not take the keyboard](#b38-a-civilopedia-description-does-not-take-the-keyboard) |
 | `Fix.B40` | state | [A popup closes by itself after 20 seconds, also in a single-player game](#b40-a-popup-closes-by-itself-after-20-seconds-also-in-a-single-player-game) |
 | `Fix.B41` | UI only | [Music and Sound Effects off, the menus' theme and the videos still play](#b41-music-and-sound-effects-off-the-menus-theme-and-the-videos-still-play) |
+| `Fix.B42` | state | [The power graph is empty in a short scenario, and flat at its top for a large empire](#b42-the-power-graph-is-empty-in-a-short-scenario-and-flat-at-its-top-for-a-large-empire) |
 
 An earlier version's `Mode=Classic` (Settings' Mode page, now gone) becomes `FixBugs=0`
 at the next start, with Classic graphics and the additions off ([EXTRAS.md](EXTRAS.md#what-classic-mode-was)).
@@ -877,6 +878,33 @@ games: the state fixes are on there (MGE has no play by e-mail: docs/STATUS.md).
   (`harness/sound/nomusic.txt`, `nosound.txt`, `music-on.txt`: a `CIV2.DAT` with *Music* or
   both off, `CIV2_TEST_FIXES=1`) check that the theme and the opening video's sound are not
   mixed, and that with both on they are, as before.
+
+### B42. The power graph is empty in a short scenario, and flat at its top for a large empire
+- **Where:** `src/auto/civ.cpp`, `civ_update_power_ranks` (004853e7), and `src/auto/reports.cpp`,
+  `powergraph_show` (00431d22). Each turn every civilization's power (its advances, citizens,
+  gold and units) is kept for the graph as `power / 8`, at most 255, one sample each 4 turns
+  (150 samples, `power_graph_history`, in the save); the graph draws one pixel a turn.
+- **What goes wrong:** a scenario of a few dozen turns (Europe 1914's 33 turns of two months)
+  has a sample only each 4 turns, drawn across the first 30 of the graph's 576 pixels: after a
+  few turns it shows nothing, and at the end a short squiggle at its left edge. And a civilization
+  whose power passes 2,040, a large empire (in Europe 1914 the Central Powers, Russia and the
+  Western Powers from the first turn), is kept at 255: its line runs flat along the top, level
+  with every other large one, whatever happens to it.
+- **Source:** our code (a user's play-test: the power graph empty after a few turns of a scenario).
+- **Fix:** in a scenario whose last turn (its *Maximum turns*) comes within 150 samples of fewer
+  turns, a sample each turn (each 2 or 3 turns up to 450), drawn across the whole graph from its
+  first sample to that last turn, with a line each 50 pixels or more and a year under every
+  other. Each sample is kept at a scale of its own: `power >> shift`, from the original's
+  shift 3 up to the first at which the strongest civilization's is at most 255, the shift kept
+  in the sample's column 0 (the barbarians', which the graph does not draw) as `shift - 2`; the
+  graph scales each sample back. A civilization's line starts at its first sample, not at 0
+  (and the samples from before a scenario's first turn are left out). A normal game keeps a
+  sample each 4 turns, one pixel a turn; there the fix changes only the scale, and only once an
+  empire passes 2,040. Objective scenarios (*Use objective victory*: their own power, a sample
+  each 2 turns) are as before. **State** (the samples are in the save).
+- **Saves:** the original reads them as before: its graph draws the samples (column 0 unread),
+  those of a large empire smaller than they were (at their own scale).
+- **Status: fixed** (`bugfix_state(42)`).
 
 ## Memory errors of the original (fixed in every mode)
 

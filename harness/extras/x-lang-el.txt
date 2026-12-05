@@ -20,7 +20,7 @@ key Down Down Down Down Down Down Down Down
 key Return
 wait 2000
 shot xe-b-options
-key Down Down Down Down Down Down          # Γλώσσα (Language)
+key Down Down Down Down Down Down Down     # Γλώσσα (Language)
 key Return
 wait 1000
 shot xe-c-language

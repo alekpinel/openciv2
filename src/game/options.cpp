@@ -88,6 +88,7 @@ static const struct { const char *key; int def; } colours[NCOLOR] = {
 typedef struct {
     int fix;                        /* FixBugs=: the original's bugs fixed */
     int hd, fullscreen;             /* hd: Classic graphics unticked */
+    int scale;                      /* Scale=: pixels per game pixel, 0 by the screen */
     int sharp, sharp_set;           /* sharp text and interface; SharpText= set (else: on) */
     int rule[NRULES], extra[NEXTRAS];
     char limit[NLIMITS][16], colour[NCOLOR][256];
@@ -164,6 +165,9 @@ static void read_choices(Choices *c)
     c->sharp_set = v[0] != 0;
     c->sharp = c->sharp_set ? atoi(v) != 0 : 1;
     c->fullscreen = get_int("FullScreen", 0) != 0;
+    c->scale = get_int("Scale", 0);
+    if (c->scale < 0 || c->scale > 4)
+        c->scale = 0;
     get("Language", c->language, sizeof c->language);
     if (!__strcmpi(c->language, "Auto"))
         c->language[0] = 0;
@@ -200,6 +204,8 @@ static void write_choices(const Choices *c, const Choices *old)
         put_int("SharpText", c->sharp);
     if (c->fullscreen != old->fullscreen)
         put_int("FullScreen", c->fullscreen);
+    if (c->scale != old->scale)
+        put_int("Scale", c->scale);
     if (strcmp(c->language, old->language))
         put("Language", c->language[0] ? c->language : "Auto");
     for (i = 0; i < NRULES; i++)
@@ -398,6 +404,29 @@ static int page_graphics(Choices *c)
     return memcmp(&was, c, sizeof was) != 0;
 }
 
+/* Screen scale: Automatic (Scale=0) or 1 to 4 pixels of the screen per
+   pixel of the game (src/platform/main.c).  1 if changed. */
+static int page_scale(Choices *c)
+{
+    static const char *const steps[] = {"scale.auto", "scale.one", "scale.two", "scale.three", "scale.four"};
+    char note[256];
+    int i, choice;
+    Dialog d(0x4000);
+    dialog_begin(d, extras_text("scale.title"), 480);
+    paragraph(d, extras_text("scale.note"), 1);
+    snprintf(note, sizeof note, extras_text("scale.auto_note"), plat_scale < 1 ? 1 : plat_scale);
+    paragraph(d, note, 0);
+    paragraph(d, extras_text("options.next_start"), 0);
+    for (i = 0; i < 5; i++)
+        d.add_option(extras_text(steps[i]), i, 0);
+    d.set_default_choice(c->scale);
+    choice = d.show_modal(0);
+    if (choice < 0 || choice > 4 || choice == c->scale)
+        return 0;
+    c->scale = choice;
+    return 1;
+}
+
 /* Rule changes. */
 static void page_rules(Choices *c)
 {
@@ -514,7 +543,7 @@ static void offer_restart(const Choices *c)
 {
     int how, choice;
     if (c->hd == at_start.hd && c->sharp == at_start.sharp &&
-        c->fullscreen == at_start.fullscreen && !strcmp(c->language, at_start.language))
+        c->fullscreen == at_start.fullscreen && c->scale == at_start.scale && !strcmp(c->language, at_start.language))
         return;
     how = plat_restart(0);
     if (!how) {
@@ -533,7 +562,7 @@ static void offer_restart(const Choices *c)
         message(extras_text("restart.title"), extras_text("restart.failed"));
 }
 
-enum { P_FIXES, P_GRAPHICS, P_RULES, P_LIMITS, P_INTERFACE, P_COLOURS, P_LANGUAGE };
+enum { P_FIXES, P_GRAPHICS, P_SCALE, P_RULES, P_LIMITS, P_INTERFACE, P_COLOURS, P_LANGUAGE };
 
 void options_dialog(void)
 {
@@ -552,6 +581,7 @@ void options_dialog(void)
             d.add_line(extras_text("options.kept"), -1, -1, -1, 0);
             d.add_option(extras_text("options.fixes"), P_FIXES, 0);
             d.add_option(extras_text("options.graphics"), P_GRAPHICS, 0);
+            d.add_option(extras_text("options.scale"), P_SCALE, 0);
             d.add_option(extras_text("options.rules"), P_RULES, 0);
             d.add_option(extras_text("options.limits"), P_LIMITS, 0);
             d.add_option(extras_text("options.interface"), P_INTERFACE, 0);
@@ -571,6 +601,12 @@ void options_dialog(void)
             break;
         case P_GRAPHICS:
             if (page_graphics(&now)) {
+                write_choices(&now, &was);
+                offer_restart(&now);
+            }
+            break;
+        case P_SCALE:
+            if (page_scale(&now)) {
                 write_choices(&now, &was);
                 offer_restart(&now);
             }

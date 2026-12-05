@@ -4,7 +4,10 @@
  * file system's root is the module's one preopened directory, so the paths
  * the module uses are the host's (as in the native builds).  On Windows the
  * module sees MSYS-style paths: /c/Users/... is C:/Users/... (port_main.c
- * converts the paths it hands over).
+ * converts the paths it hands over).  Paths and names are UTF-8, as WASI
+ * has them: on Windows they go to its wide (UTF-16) functions, the narrow
+ * ones would take them in the ANSI code page (a save named C\xc3\xa9_Auto.SAV
+ * for the game's Cé_Auto.SAV, a folder under C:\Users\Jos\xe9 not found).
  */
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -22,10 +25,9 @@
 #ifdef _WIN32
 #include <direct.h>
 #include <io.h>
-#define lstat stat
-#define mkdir(p, mode) _mkdir(p)
+#include <wchar.h>
+#include <windows.h>        /* (MultiByteToWideChar) */
 #define lseek _lseeki64
-#define environ _environ
 #ifndef S_ISLNK
 #define S_ISLNK(m) 0
 #endif
@@ -51,9 +53,112 @@ static long iov_io(int fd, const struct iovec *v, int n, int writing)
 }
 #define readv(fd, v, n) iov_io(fd, v, n, 0)
 #define writev(fd, v, n) iov_io(fd, v, n, 1)
+/* A UTF-8 path as Windows' wide functions take it (malloc'd; NULL if it
+   is not UTF-8) */
+static wchar_t *wide_path(const char *p)
+{
+    int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, p, -1, NULL, 0);
+    wchar_t *w = n > 0 ? malloc((size_t)n * sizeof *w) : NULL;
+    if (w && !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, p, -1, w, n)) {
+        free(w);
+        w = NULL;
+    }
+    if (!w)
+        errno = ENOENT;
+    return w;
+}
+
+static int host_stat(const char *p, struct stat *st)
+{
+    struct _stat64 s;
+    wchar_t *w = wide_path(p);
+    int r = w ? _wstat64(w, &s) : -1;
+    free(w);
+    if (!r) {
+        memset(st, 0, sizeof *st);
+        st->st_dev = s.st_dev;
+        st->st_ino = s.st_ino;
+        st->st_mode = s.st_mode;
+        st->st_nlink = s.st_nlink;
+        st->st_size = s.st_size;
+        st->st_atime = (time_t)s.st_atime;
+        st->st_mtime = (time_t)s.st_mtime;
+        st->st_ctime = (time_t)s.st_ctime;
+    }
+    return r;
+}
+#define host_lstat host_stat
+
+static int host_open(const char *p, int flags, int mode)
+{
+    wchar_t *w = wide_path(p);
+    int r = w ? _wopen(w, flags, mode) : -1;
+    free(w);
+    return r;
+}
+
+#define WIDE_OP(name, call) \
+    static int name(const char *p) { wchar_t *w = wide_path(p); int r = w ? call(w) : -1; free(w); return r; }
+WIDE_OP(host_mkdir, _wmkdir)
+WIDE_OP(host_rmdir, _wrmdir)
+WIDE_OP(host_unlink, _wunlink)
+
+static int host_rename(const char *a, const char *b)
+{
+    wchar_t *wa = wide_path(a), *wb = wa ? wide_path(b) : NULL;
+    int r = wb ? _wrename(wa, wb) : -1;
+    free(wa);
+    free(wb);
+    return r;
+}
+
+/* A directory's entries, their names in UTF-8 */
+typedef _WDIR HostDir;
+static HostDir *host_opendir(const char *p)
+{
+    wchar_t *w = wide_path(p);
+    HostDir *d = w ? _wopendir(w) : NULL;
+    free(w);
+    return d;
+}
+static const char *host_readdir(HostDir *d, char *name, size_t n, u64 *ino, u8 *type)
+{
+    struct _wdirent *e;
+    while ((e = _wreaddir(d))) {
+        if (WideCharToMultiByte(CP_UTF8, 0, e->d_name, -1, name, (int)n, NULL, NULL) <= 0)
+            continue;                                /* (too long for the module) */
+        *ino = 0;
+        *type = 0;                                   /* unknown: the reader stats it */
+        return name;
+    }
+    return NULL;
+}
+#define host_closedir _wclosedir
 #else
 #include <sys/uio.h>
 #define O_BINARY 0
+#define host_stat stat
+#define host_lstat lstat
+#define host_open open
+#define host_rmdir rmdir
+#define host_unlink unlink
+#define host_rename rename
+static int host_mkdir(const char *p) { return mkdir(p, 0777); }
+
+typedef DIR HostDir;
+#define host_opendir opendir
+#define host_closedir closedir
+static const char *host_readdir(HostDir *d, char *name, size_t n, u64 *ino, u8 *type)
+{
+    struct dirent *e = readdir(d);
+    (void)name;
+    (void)n;
+    if (!e)
+        return NULL;
+    *ino = (u64)e->d_ino;
+    *type = e->d_type == DT_DIR ? 3 : e->d_type == DT_REG ? 4 : e->d_type == DT_LNK ? 7 : 0;
+    return e->d_name;
+}
 #endif
 
 /* WASI error numbers */
@@ -100,12 +205,43 @@ typedef struct { int used, host, is_dir; char *path; } Fd;
 static Fd fds[MAX_FD];
 static int argc_;
 static char **argv_;
+static char **env_;         /* the environment the module sees */
+
+#ifdef _WIN32
+/* Windows' environment in UTF-8 (its own, wide: the narrow one is in the
+   ANSI code page), without the hidden "=C:=C:\..." entries */
+static char **utf8_environment(void)
+{
+    wchar_t *block = GetEnvironmentStringsW(), *e;
+    char **env;
+    size_t count = 0, i = 0;
+    for (e = block; e && *e; e += wcslen(e) + 1)
+        count++;
+    env = calloc(count + 1, sizeof *env);
+    for (e = block; e && *e; e += wcslen(e) + 1) {
+        int n = *e == L'=' ? 0 : WideCharToMultiByte(CP_UTF8, 0, e, -1, NULL, 0, NULL, NULL);
+        if (n > 0 && (env[i] = malloc((size_t)n)))
+            WideCharToMultiByte(CP_UTF8, 0, e, -1, env[i++], n, NULL, NULL);
+    }
+    if (block)
+        FreeEnvironmentStringsW(block);
+    return env;
+}
+#endif
 
 void wasi_init(int argc, char **argv)
 {
     int i;
     argc_ = argc;
     argv_ = argv;
+#ifdef _WIN32
+    env_ = utf8_environment();
+#else
+    {
+        extern char **environ;
+        env_ = environ;
+    }
+#endif
     for (i = 0; i < 3; i++) {
         fds[i].used = 1;
         fds[i].host = i;
@@ -203,16 +339,12 @@ u32 WASI(args_get)(Wasi *w, u32 argv, u32 buf)
     return 0;
 }
 
-#ifndef _WIN32
-extern char **environ;
-#endif
-
 u32 WASI(environ_sizes_get)(Wasi *w, u32 count, u32 size)
 {
     u32 n = 0, c = 0;
     char **e;
     (void)w;
-    for (e = environ; *e; e++, c++)
+    for (e = env_; *e; e++, c++)
         n += (u32)strlen(*e) + 1;
     PUT32(count, c);
     PUT32(size, n);
@@ -224,7 +356,7 @@ u32 WASI(environ_get)(Wasi *w, u32 env, u32 buf)
     char **e;
     u32 i = 0;
     (void)w;
-    for (e = environ; *e; e++, i++) {
+    for (e = env_; *e; e++, i++) {
         size_t n = strlen(*e) + 1;
         PUT32(env + 4 * i, buf);
         memcpy(MEM(buf), *e, n);
@@ -307,7 +439,7 @@ u32 WASI(fd_filestat_get)(Wasi *w, u32 fd, u32 buf)
     (void)w;
     if (!f)
         return W_BADF;
-    if (f->is_dir ? stat(f->path, &st) : fstat(f->host, &st))
+    if (f->is_dir ? host_stat(f->path, &st) : fstat(f->host, &st))
         return werr(errno);
     put_filestat(buf, &st);
     return 0;
@@ -323,7 +455,7 @@ u32 WASI(path_filestat_get)(Wasi *w, u32 fd, u32 flags, u32 path, u32 len, u32 b
     if (!d || !d->is_dir)
         return W_BADF;
     p = resolve(d, path, len);
-    r = (flags & 1) ? stat(p, &st) : lstat(p, &st);
+    r = (flags & 1) ? host_stat(p, &st) : host_lstat(p, &st);
     free(p);
     if (r)
         return werr(errno);
@@ -344,10 +476,10 @@ u32 WASI(path_open)(Wasi *w, u32 dirfd, u32 dirflags, u32 path, u32 len, u32 ofl
     if (!d || !d->is_dir)
         return W_BADF;
     p = resolve(d, path, len);
-    if ((oflags & 2) || (!(oflags & 1) && !stat(p, &st) && S_ISDIR(st.st_mode))) {
+    if ((oflags & 2) || (!(oflags & 1) && !host_stat(p, &st) && S_ISDIR(st.st_mode))) {
         /* a directory: kept as its path */
-        if (stat(p, &st) || !S_ISDIR(st.st_mode)) {
-            u32 e = stat(p, &st) ? werr(errno) : W_NOTDIR;
+        if (host_stat(p, &st) || !S_ISDIR(st.st_mode)) {
+            u32 e = host_stat(p, &st) ? werr(errno) : W_NOTDIR;
             free(p);
             return e;
         }
@@ -365,7 +497,7 @@ u32 WASI(path_open)(Wasi *w, u32 dirfd, u32 dirflags, u32 path, u32 len, u32 ofl
     if (oflags & 4) flags |= O_EXCL;
     if (oflags & 8) flags |= O_TRUNC;
     if (fdflags & 1) flags |= O_APPEND;
-    h = open(p, flags | O_BINARY, 0666);
+    h = host_open(p, flags | O_BINARY, 0666);
     free(p);
     if (h < 0)
         return werr(errno);
@@ -444,40 +576,35 @@ u32 WASI(fd_seek)(Wasi *w, u32 fd, u64 offset, u32 whence, u32 out)
 u32 WASI(fd_readdir)(Wasi *w, u32 fd, u32 buf, u32 len, u64 cookie, u32 used)
 {
     Fd *f = fd_get(fd);
-    DIR *dir;
-    struct dirent *e;
-    u64 k = 0;
+    HostDir *dir;
+    const char *name;
+    char buf8[1024];
+    u64 k = 0, ino;
     u32 pos = 0;
+    u8 type;
     (void)w;
     if (!f || !f->is_dir)
         return W_BADF;
-    if (!(dir = opendir(f->path)))
+    if (!(dir = host_opendir(f->path)))
         return werr(errno);
-    while (pos < len && (e = readdir(dir))) {
+    while (pos < len && (name = host_readdir(dir, buf8, sizeof buf8, &ino, &type))) {
         u8 hdr[24];
-        u32 n = (u32)strlen(e->d_name), m;
+        u32 n = (u32)strlen(name), m;
         if (k++ < cookie)
             continue;
         memset(hdr, 0, sizeof hdr);
         memcpy(hdr, &k, 8);                          /* d_next */
-        {
-            u64 ino = (u64)e->d_ino;
-            memcpy(hdr + 8, &ino, 8);
-        }
+        memcpy(hdr + 8, &ino, 8);
         memcpy(hdr + 16, &n, 4);
-#ifdef _WIN32
-        hdr[20] = 0;                                 /* unknown: the reader stats it */
-#else
-        hdr[20] = e->d_type == DT_DIR ? 3 : e->d_type == DT_REG ? 4 : e->d_type == DT_LNK ? 7 : 0;
-#endif
+        hdr[20] = type;
         m = len - pos < 24 ? len - pos : 24;
         memcpy(MEM(buf + pos), hdr, m);
         pos += m;
         m = len - pos < n ? len - pos : n;
-        memcpy(MEM(buf + pos), e->d_name, m);
+        memcpy(MEM(buf + pos), name, m);
         pos += m;
     }
-    closedir(dir);
+    host_closedir(dir);
     PUT32(used, pos);
     return 0;
 }
@@ -497,24 +624,22 @@ static u32 path_op(u32 fd, u32 path, u32 len, int (*op)(const char *))
     return r ? werr(errno) : 0;
 }
 
-static int make_dir(const char *p) { return mkdir(p, 0777); }
-
 u32 WASI(path_create_directory)(Wasi *w, u32 fd, u32 path, u32 len)
 {
     (void)w;
-    return path_op(fd, path, len, make_dir);
+    return path_op(fd, path, len, host_mkdir);
 }
 
 u32 WASI(path_remove_directory)(Wasi *w, u32 fd, u32 path, u32 len)
 {
     (void)w;
-    return path_op(fd, path, len, rmdir);
+    return path_op(fd, path, len, host_rmdir);
 }
 
 u32 WASI(path_unlink_file)(Wasi *w, u32 fd, u32 path, u32 len)
 {
     (void)w;
-    return path_op(fd, path, len, unlink);
+    return path_op(fd, path, len, host_unlink);
 }
 
 u32 WASI(path_rename)(Wasi *w, u32 fd, u32 old, u32 old_len, u32 fd2, u32 new, u32 new_len)
@@ -527,7 +652,7 @@ u32 WASI(path_rename)(Wasi *w, u32 fd, u32 old, u32 old_len, u32 fd2, u32 new, u
         return W_BADF;
     a = resolve(d, old, old_len);
     b = resolve(d2, new, new_len);
-    r = rename(a, b);
+    r = host_rename(a, b);
     free(a);
     free(b);
     return r ? werr(errno) : 0;

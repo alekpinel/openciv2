@@ -37,6 +37,8 @@ Gespeichert in CIV.INI, unter [OpenCiv2].
 Fehlerbehebungen
 @@openciv2.options.graphics
 Grafik und Bildschirm
+@@openciv2.options.scale
+Bildschirmskalierung
 @@openciv2.options.rules
 Regel‰nderungen
 @@openciv2.options.limits
@@ -79,6 +81,22 @@ Klassische Grafik
 Scharfe Schrift und Oberfl‰che
 @@openciv2.graphics.fullscreen
 Vollbild
+@@openciv2.scale.title
+Bildschirmskalierung
+@@openciv2.scale.note
+Auf einem hochauflˆsenden Bildschirm wird das Spiel grˆﬂer gezeichnet und bleibt scharf: jeder seiner Pixel 2x2, 3x3 oder 4x4 Pixel des Bildschirms.
+@@openciv2.scale.auto_note
+Automatisch: unter Windows nach seiner Anzeigeskalierung (Einstellungen > Anzeige), sonst nach der Grˆﬂe des Bildschirms. Derzeit wird das Spiel mit %d gezeichnet.
+@@openciv2.scale.auto
+Automatisch
+@@openciv2.scale.one
+1: Originalgrˆﬂe
+@@openciv2.scale.two
+2: doppelt so groﬂ
+@@openciv2.scale.three
+3: dreimal so groﬂ
+@@openciv2.scale.four
+4: viermal so groﬂ
 @@openciv2.locate.title
 Klassische Grafik
 @@openciv2.locate.intro

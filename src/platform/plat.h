@@ -253,6 +253,14 @@ void input_key(int vk, int down);
    of the text (text.c: plat_text_codepage), or nothing if it has none. */
 void input_char(unsigned code);
 const char *plat_text_codepage_name(void);
+/* (port) A file or folder name of the game's (in the code page of its text)
+   as the host's file system has it, UTF-8, and back: the host refuses a name
+   that is not UTF-8 (macOS: a save named for Cesar with an accent, Windows-1252's
+   0xe9, could not be written).  A name already in UTF-8 (the host's own
+   paths, as getcwd gives them) is kept as it is; so is one from the host
+   that the code page cannot write. */
+void plat_name_to_host(const char *in, char *out, size_t n);
+void plat_name_from_host(const char *in, char *out, size_t n);
 void input_mouse_move(int x, int y);
 void input_mouse_button(int button, int down);
 void input_mouse_wheel(int notches);       /* WM_MOUSEWHEEL to the focus window */

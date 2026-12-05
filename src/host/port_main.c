@@ -18,11 +18,32 @@
 
 wasm_rt_memory_t *port_memory;
 
+#ifdef _WIN32
+#include <windows.h>
+/* A string of the ANSI code page's (the host's narrow functions: paths,
+   arguments) in UTF-8, the module's (WASI's) */
+static void ansi_to_utf8(const char *in, char *out, size_t n)
+{
+    wchar_t w[4096];
+    if (!MultiByteToWideChar(CP_ACP, 0, in, -1, w, (int)(sizeof w / sizeof w[0])) ||
+        !WideCharToMultiByte(CP_UTF8, 0, w, -1, out, (int)n, NULL, NULL))
+        snprintf(out, n, "%s", in);
+}
+#endif
+
 /* The module's view of a host path: on Windows C:\x\y is /c/x/y (wasi.c
- * maps it back); elsewhere the same path. */
-static void module_path(const char *in, char *out, size_t n)
+ * maps it back), in UTF-8 (ansi: the path in the ANSI code page, as the
+ * host's narrow functions give it; SDL's are UTF-8); elsewhere the same
+ * path. */
+static void module_path(const char *path, char *out, size_t n, int ansi)
 {
 #ifdef _WIN32
+    char utf8[4096];
+    const char *in = path;
+    if (ansi) {
+        ansi_to_utf8(path, utf8, sizeof utf8);
+        in = utf8;
+    }
     if (in[0] && in[1] == ':' && (in[2] == '\\' || in[2] == '/' || !in[2])) {
         size_t i, k = 0;
         if (n < 4)
@@ -34,8 +55,11 @@ static void module_path(const char *in, char *out, size_t n)
         out[k] = 0;
         return;
     }
-#endif
     snprintf(out, n, "%s", in);
+#else
+    (void)ansi;
+    snprintf(out, n, "%s", path);
+#endif
 }
 
 #define HOST(name) w2c_host_host_##name
@@ -55,7 +79,7 @@ u32 HOST(base_path)(Host *h, u32 buf, u32 size)
     char p[4096];
     (void)h;
     host_base_path(p, sizeof p);
-    module_path(p, MEM(buf), size);
+    module_path(p, MEM(buf), size, 0);
     return (u32)strlen(MEM(buf));
 }
 u32 HOST(open_window)(Host *h, u32 w, u32 hh, u32 scale) { (void)h; return (u32)host_open_window((int)w, (int)hh, (int)scale); }
@@ -241,8 +265,16 @@ int main(int argc, char **argv)
         return 0;
     snprintf(game_folder, sizeof game_folder, "%s", cwd);
     host_lang_init(cwd);            /* (the game's CIV.INI known now) */
-    module_path(cwd, game, sizeof game);
+    module_path(cwd, game, sizeof game, 1);
+#ifdef _WIN32
+    {
+        static char prog[4096];
+        ansi_to_utf8(argv[0], prog, sizeof prog);
+        args[0] = prog;
+    }
+#else
     args[0] = argv[0];
+#endif
     args[1] = game;
     argc = 2;
     argv = args;
@@ -256,7 +288,7 @@ int main(int argc, char **argv)
             const char *v = getenv(vars[i]);
             char p[4096], kv[4200];
             if (v && *v) {
-                module_path(v, p, sizeof p);
+                module_path(v, p, sizeof p, 0);     /* (ANSI: wasi.c passes the environment in UTF-8) */
                 snprintf(kv, sizeof kv, "%s=%s", vars[i], p);
                 _putenv(kv);
             }

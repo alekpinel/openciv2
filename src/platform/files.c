@@ -51,12 +51,35 @@ static int resolve_component(char *path, size_t n, const char *name)
     return 0;
 }
 
+/* A name of the game's (its text's code page) found in the directory path
+   and appended: as the host names files, UTF-8 (plat_name_to_host), or, if
+   the folder has only that, the game's own bytes, as a host that takes any
+   bytes (Linux) has the files made before names were converted (a French
+   game's C\xe9_Auto.SAV).  A name found neither way is appended in UTF-8, to
+   be made so. */
+static int resolve_name(char *path, size_t n, const char *name)
+{
+    char host[600];
+    size_t len = strlen(path);
+    int found;
+    plat_name_to_host(name, host, sizeof host);
+    found = resolve_component(path, n, host);
+    if (found || !strcmp(host, name))
+        return found;
+    path[len] = 0;
+    if (resolve_component(path, n, name))
+        return 1;
+    path[len] = 0;
+    resolve_component(path, n, host);
+    return 0;
+}
+
 /* Whether the game folder has the file name (any case). */
 int plat_game_file_exists(const char *name)
 {
     char path[1200];
     snprintf(path, sizeof path, "%s", plat_game_dir);
-    return resolve_component(path, sizeof path, name);
+    return resolve_name(path, sizeof path, name);
 }
 
 /* CIV2_AUDIT=1: every file the game asks for, and every resource, logged
@@ -150,7 +173,7 @@ void plat_host_path(const char *win, char *host, size_t n, int for_create)
                 snprintf(host, n, "/");
             continue;
         }
-        resolve_component(host, n, comp);
+        resolve_name(host, n, comp);
     }
     audit_path(win, host, for_create);
     if (!for_create)
@@ -469,9 +492,10 @@ static int find_next(Find *f, LPWIN32_FIND_DATAA fd)
 {
     struct dirent *e;
     while ((e = readdir(f->d))) {
-        char full[1400];
+        char full[1400], name[sizeof fd->cFileName];
         struct stat st;
-        if (!wild_match(f->pattern, e->d_name))
+        plat_name_from_host(e->d_name, name, sizeof name);
+        if (!wild_match(f->pattern, name))
             continue;
         snprintf(full, sizeof full, "%s/%s", f->dir, e->d_name);
         if (stat(full, &st))
@@ -484,7 +508,7 @@ static int find_next(Find *f, LPWIN32_FIND_DATAA fd)
             fd->ftLastWriteTime.dwLowDateTime = (DWORD)t;
             fd->ftLastWriteTime.dwHighDateTime = (DWORD)(t >> 32);
         }
-        snprintf(fd->cFileName, sizeof fd->cFileName, "%s", e->d_name);
+        snprintf(fd->cFileName, sizeof fd->cFileName, "%s", name);
         return 1;
     }
     return 0;
