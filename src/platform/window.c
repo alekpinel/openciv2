@@ -852,7 +852,8 @@ static void destroy_storage(Window *w)
     /* Its surface (and HD plane), title and extra bytes go with it: each
        closed window (an advisor, a dialog) kept its whole surface before.
        WM_NCDESTROY has run, so the game asks for none of them again; a DC
-       still drawing on it gets a new surface (wnd_surface).  The Window
+       still drawing on it draws on the desktop's background with an empty
+       clip (dc_target), so no new surface is made for it.  The Window
        struct is not freed: DCs may still point at it. */
     bmp_destroy(w->surf);
     w->surf = NULL;
