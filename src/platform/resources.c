@@ -596,8 +596,34 @@ static HCURSOR load_cursor_or_icon(HINSTANCE inst, LPCSTR name, int cursor)
     return obj_new(OBJ_CURSOR, c);
 }
 
-HCURSOR WINAPI LoadCursorA(HINSTANCE inst, LPCSTR name) { API_TRACE(); return load_cursor_or_icon(inst, name, 1); }
-HICON WINAPI LoadIconA(HINSTANCE inst, LPCSTR name) { API_TRACE(); return load_cursor_or_icon(inst, name, 0); }
+/* Loaded cursors and icons are shared, as in Windows: one stock handle per module, name and kind. */
+static HCURSOR shared_cursor_or_icon(HINSTANCE inst, LPCSTR name, int cursor)
+{
+    static struct { Module *m; char *name; uintptr_t id; int cursor; HCURSOR h; } cache[256];
+    static int n;
+    Module *m = module_of(inst);
+    uintptr_t id = IS_INTRESOURCE(name) ? (uintptr_t)name : 0;
+    HCURSOR h;
+    int i;
+    for (i = 0; i < n; i++)
+        if (cache[i].m == m && cache[i].cursor == cursor &&
+            (id ? cache[i].id == id : cache[i].name && !strcasecmp(cache[i].name, name)))
+            return cache[i].h;
+    h = load_cursor_or_icon(inst, name, cursor);
+    if (h && n < (int)(sizeof cache / sizeof cache[0])) {
+        obj_set_stock(h);
+        cache[n].m = m;
+        cache[n].name = id ? NULL : strdup(name);
+        cache[n].id = id;
+        cache[n].cursor = cursor;
+        cache[n].h = h;
+        n++;
+    }
+    return h;
+}
+
+HCURSOR WINAPI LoadCursorA(HINSTANCE inst, LPCSTR name) { API_TRACE(); return shared_cursor_or_icon(inst, name, 1); }
+HICON WINAPI LoadIconA(HINSTANCE inst, LPCSTR name) { API_TRACE(); return shared_cursor_or_icon(inst, name, 0); }
 
 static WINBOOL destroy_cursor(HCURSOR h)
 {
