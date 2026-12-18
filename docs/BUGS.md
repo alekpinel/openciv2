@@ -1074,6 +1074,11 @@ for good and keeps the original's results:
   an unset slot (BF-026), a healing facility unset for a fourth unit domain (BF-028), an events
   file action before any `@IF` (BF-030), a cycle of advance prerequisites recursing until the
   stack ran out (BF-173); the scenario variants' file searches never closed.
+- A Caravan's goods dialog closed without a choice (it returns -1): the original took
+  `supplies[-1]`, the byte before the city's supplies, as the goods, and read their name out of
+  the 16 commodity names (`city_process_production_caravan_dialog`, city_production.cpp). The
+  dialog is asked again, as for a slot no longer offered, and only goods 0 to 15 are offered
+  (from ymzuowei's fork, CIV2-B023; tests/caravan_goods_test.cpp).
 - `net_send_message`'s stack buffers, too small for the largest messages.
 - Receive envelopes, discovery/chat payloads and diagnostic reads:
   [evidence, focused regression and remaining work](bugfix-evidence-network.md).

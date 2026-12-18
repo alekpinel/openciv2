@@ -2626,7 +2626,9 @@ static void city_process_production_caravan_dialog(uptr city,uptr civ,iptr unit)
     text_set_string_arg(0,(const char *)&cities[city].name);
     caravan_dialog.load_game_text((const char *)&str_caravanbuilt);
     for (unit_type2 = 0; unit_type2 < 3; unit_type2++) {
-      if (-1 < *(char *)&cities[city].supplies[unit_type2]) {
+      /* (a commodity the names table has: 16) */
+      if (-1 < *(char *)&cities[city].supplies[unit_type2] &&
+          *(char *)&cities[city].supplies[unit_type2] < 16) {
         value = 0;
         option_index = unit_type2;
         str = (iptr)label_string(commodity_names
@@ -2640,6 +2642,16 @@ static void city_process_production_caravan_dialog(uptr city,uptr civ,iptr unit)
     str = (iptr)label_string(label_table.string_ids[0xc0]);
     caravan_dialog.add_option((const char *)str,option_id,value);
     choice = caravan_dialog.show_modal(0);
+    /* The dialog closed without a choice (-1), or a slot no longer offered: asked
+       again. The original went on with supplies[-1], a byte before the array, as
+       a commodity, reading its name out of the table (from ymzuowei's fork,
+       CIV2-B023). */
+    if (choice < 0 || choice > 3 ||
+        (choice < 3 && (*(char *)&cities[city].supplies[choice] < 0 ||
+                        *(char *)&cities[city].supplies[choice] >= 16))) {
+      caravan_dialog.result_extra = 1;
+      continue;
+    }
     if (caravan_dialog.result_extra == 0) {
       if (choice < 3) {
         text_set_label_arg(0,commodity_names
