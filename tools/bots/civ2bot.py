@@ -62,10 +62,13 @@ class Ask:
     PEACE_FOR_GOLD = 'peace_for_gold'     # "civ", "gold" (offered)
     TRIBUTE = 'tribute'                   # "civ", "gold"
     DEMAND_ADVANCE = 'demand_advance'     # "civ", "advance"
+    TAKE_ADVANCE = 'take_advance'         # options: "advance": the one to take (a city taken, stolen, a trade)
     SELL_ADVANCE = 'sell_advance'         # "civ", "gold", "advance"
     SWEETENER = 'sweetener'               # "civ", "gold"
     EXCHANGE_ADVANCES = 'exchange_advances'   # "civ", "advance", "for_advance"
-    DIPLOMACY_MENU = 'diplomacy_menu'     # "civ"
+    DIPLOMACY_MENU = 'diplomacy_menu'     # "civ": what to say (options' roles: Role.FAREWELL ... Role.GIFT)
+    PROPOSAL = 'proposal'                 # "civ": the offer (Role.TRADE_ADVANCES, ASK_WAR, SWAP_MAPS)
+    DIPLOMAT_ACTION = 'diplomat_action'   # a Diplomat or Spy at a city (Role.EMBASSY, STEAL ...)
     DECLARE_WAR = 'declare_war'           # "civ": an attack on a civilization not at war
     BREAK_PEACE = 'break_peace'           # "civ"
     BREAK_CEASEFIRE = 'break_ceasefire'   # "civ"
@@ -93,6 +96,28 @@ class Role:
     HABITATION = 'habitation'
     LIFE_SUPPORT = 'life_support'
     SOLAR = 'solar'
+    # the talks' menu (some only now and then: peace, at war or cease-fire)
+    FAREWELL = 'farewell'
+    PROPOSE_ALLIANCE = 'alliance'
+    PROPOSE_PEACE = 'peace'
+    ASK_PRESENT = 'ask_present'
+    DEMAND_TRIBUTE = 'demand_tribute'
+    WITHDRAW_TROOPS = 'withdraw_troops'
+    END_ALLIANCE = 'end_alliance'
+    OFFER = 'offer'
+    GIFT = 'gift'
+    # the offer
+    TRADE_ADVANCES = 'trade_advances'
+    ASK_WAR = 'ask_war'
+    SWAP_MAPS = 'swap_maps'
+    # a Diplomat's (or Spy's) action
+    EMBASSY = 'embassy'
+    INVESTIGATE = 'investigate'
+    STEAL = 'steal'
+    SABOTAGE = 'sabotage'
+    POISON = 'poison'
+    NUCLEAR = 'nuclear'
+    INCITE = 'incite'
 
 
 # ---- the game's messages ----
@@ -263,13 +288,15 @@ class Turn(TypedDict):
     cities: List[City]
     seen_units: List[SeenUnit]
     seen_cities: List[SeenCity]
-    squares: List[List[int]]              # [x, y, terrain, special, river, improvements]
+    squares: List[List[int]]              # [x, y, terrain, special, river, improvements, hut]
 
 
 class _MessageOptional(TypedDict, total=False):
     file: str
     section: str
     victory: bool
+    civ: int                              # a city taken (section CITYCAPTURE*): by whom
+    city: str                             # ... and which
 
 
 class Message(_MessageOptional):
@@ -430,6 +457,13 @@ class Bot:
     # -- the protocol --
     def log(self, *a: Any) -> None:
         print(type(self).__name__ + ':', *a, file=sys.stderr, flush=True)
+
+    def note(self, text: str) -> None:
+        """A line of the bot's own in the recording (CIV2BOT_RECORD): {"from": "note", "text": ...},
+        what it decided and why, for a replay of the game."""
+        if self._record:
+            self._record.write(json.dumps({'from': 'note', 'text': text}) + '\n')
+            self._record.flush()
 
     def send(self, msg: Dict[str, Any]) -> None:
         line = json.dumps(msg)

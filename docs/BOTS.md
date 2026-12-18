@@ -25,9 +25,79 @@ answer. It writes what it does on its standard error.
 
 `tools/bots/conqueror.py` plays to win by conquest. Started with `--new`, it chooses the game
 itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORLD=Normal`,
-`CONQ_CIVS=7` and `CONQ_LEVEL=1` to `5`, Warlord to Deity, choose others); then it founds a
-dozen cities, keeps a defender in each, researches toward better soldiers and Monarchy, refuses peace and breaks cease-fires, and sends its attackers
-on the nearest enemy city. When no enemy is left within reach by land, two ships explore the seas,
+`CONQ_CIVS=7` and `CONQ_LEVEL=1` to `5`, Warlord to Deity, choose others). Then:
+
+* **Cities:** it founds cities while good sites are left (`CONQ_MAX_CITIES` sets a limit), a
+  site judged by the food its squares can give (grassland, the ocean, rivers and specials most;
+  hills, forest and mountains little). Settlers come from cities that can spare the citizen and
+  the food (size 3 and a food a turn over, or size 5), and only with a site within fifteen
+  squares on its continent (the settlers go no farther; under eight cities, unseen land within
+  twelve), Engineers once Settlers are obsolete. Coastal cities with much ocean build a
+  Harbor early.
+* **The land:** Settlers (Engineers, counting two) work it, one for each three cities, sixteen at
+  most, built before more cities while fewer than half of them are had; its own and not the game's
+  automation: pollution cleaned first, then the squares the cities work irrigated and given roads,
+  then mines on their hills no water reaches. More are disbanded in a city.
+* **Research:** it follows a list of goals (Monarchy, Currency, Writing, Feudalism, Monotheism,
+  Invention, Gunpowder and on to Mobile Warfare), then Monarchy and Communism as governments;
+  with twenty cities or more, Communism right after Gunpowder (a big empire is unhappy under
+  Monarchy). With eight cities and a port, Navigation right after Feudalism: a ship that
+  crosses the open sea explores in place of the Trireme, to find the civilizations overseas.
+* **Opening:** its first city builds Warriors to stay at home, Warriors to explore, then
+  Settlers; under four cities, every city builds Settlers, begun at size 1 only when it will
+  reach size 2 before they are finished (finished at size 1, the game would take the shields
+  or the city; asked, it holds them off).
+  Warriors defend while no enemy is near and it has fewer than six cities.
+* **Order:** a city in disorder (or about to be) gets entertainers, its least-food squares left
+  first, until it is calm, and builds a Temple (bought when there is gold); luxuries go up
+  while many cities would riot. Once calm, its entertainers go back to the best squares free,
+  one at a time while it stays calm with a citizen to spare. The cities are looked at again
+  once the units have moved (a unit gone takes its martial law with it).
+* **Defence:** each city keeps the best defender known, two near the enemy. An older one is
+  replaced and then disbanded.
+* **Building:** the cities away from the front build Libraries (from 3 trade), MarketPlaces,
+  Harbors and so on (half of them while the army grows, all once it is big enough). A city builds
+  another attacker only with two shields to spare after its units' upkeep (one each beyond the
+  three its government keeps up free; none free in a Republic or Democracy), or with fewer than
+  three units, else an improvement: the game would disband a unit it cannot keep up. Engineers
+  found the cities once Settlers are obsolete. With five
+  cities and no war (or a war being won: more cities taken in the last fifty turns than lost,
+  two at least), the best producing city away from the front begins a wonder (the Hanging
+  Gardens and Michelangelo's Chapel first; those another civilization has built are passed
+  over), and the cities within ten squares of it send Caravans to help build it. A wonder begun
+  is finished in a war. Once the others' ships are seen, a few warships (Ironclads and on) guard
+  the coastal cities nearest them and attack ships beside them.
+* **War:** it fights one civilization at a time, the nearest, and makes peace with the others;
+  with six cities, or four when an enemy city is near (half its cities then build attackers). It
+  seeks peace with all when it is losing cities, and trades advances in talks. Losing cities to
+  its target, it seeks a cease-fire until it has better attackers, unless its army is two
+  attackers for each of its cities and three times the enemy's seen. Diplomats steal
+  advances from those at war with it.
+* **Attack:** it builds the attacker strongest against the defenders it expects in the city it
+  goes for next: those seen there, or with that civilization, judged as the game does (terrain,
+  fortified, City Walls in a big city, Pikemen against two-move horse). Attackers gather in the
+  city nearest it, which builds Barracks, and set off with a defender in a group big enough for
+  the defenders expected (one and a half to four attackers each, by the odds; more after a group
+  failed), with a defender for each five attackers. Tired units (part of their move used) rest
+  rather than attack at part strength. Several cities are attacked at once: one with enough on their way is left to them. A
+  city that holds against two groups is left until better attackers are known, three staying
+  beside it to block it. With no enemy city known, six attackers look for the enemy, at the
+  unseen land nearest where its units were seen, and the others wait in the city nearest it. The city where they
+  gather builds Settlers of its own to lay a road toward the city attacked, stopping two
+  squares short. An old defender no longer wanted charges an enemy unit it can reach in a few
+  turns (more for a unit that cost more), else is disbanded.
+* **Exploring:** units explore all game (Explorers, else fast attackers): two on its continent for
+  the first hundred turns (from its third city), then one, to the huts it has seen, then the edge of the unseen land;
+  one toward the target's unseen land. With four cities and ships to be had, one ship, from a port
+  on the open sea, explores the seas its own way, a square at a time (a Trireme beside the coast;
+  a ship that can cross the open sea replaces it), and carries an explorer, landing it on other
+  land with huts or unseen land. It fetches the explorer at the nearest port it can reach,
+  and explores alone if there is none or the explorer has not come aboard in six turns; it
+  gives up a sea it has come no nearer in six turns (a Trireme can follow the polar ice to
+  other land). In talks it
+  offers to swap world maps one time in two, to trade advances the other.
+
+When no enemy is left within reach by land, two ships explore the seas,
 and the attackers gather in a port, board ships and land beside an enemy city. With
 `CONQ_GOAL=space` it plays for the spaceship instead (peace, Republic, science, the Apollo
 Program, the parts, the launch). In a test game it
@@ -92,7 +162,7 @@ terrain work, have been carried out as a human's are):
 | `cities` | yours: `index`, `id`, `name`, `x`, `y`, `size`, `food_box`, `shield_box`, `building` (`{"unit_type": n}` or `{"improvement": n}`), `food`, `shields`, `trade`, `science`, `tax`, `happy`, `unhappy`, `disorder`, `celebrating`, `worked` (the squares worked, a bit for each), `specialists`, `improvements` |
 | `seen_units` | the others' units where you see them, as the map shows them: `owner`, `type`, `x`, `y` |
 | `seen_cities` | the others' cities on squares you have seen: `owner`, `name`, `x`, `y`, `size` (as last seen) |
-| `squares` | every square you have seen: `[x, y, terrain, special (0 none, 1, 2), river (0 or 1), improvements]`, the improvements as you last saw them: 4 irrigation, 8 mine (both: farmland), 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units |
+| `squares` | every square you have seen: `[x, y, terrain, special (0 none, 1, 2), river (0 or 1), improvements, hut]`, the improvements as you last saw them: 4 irrigation, 8 mine (both: farmland), 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units; then hut (1: a hut there) |
 
 What you have not seen is not sent (no fog of war beyond the game's own).
 
@@ -119,7 +189,8 @@ question's) outside an action, during another civilization's turn for one. No an
 also a scenario's end), `won`, `score`, `turn`, `year`. The game then asks whether to
 keep playing (a `question`; its default, "No", ends the game). Before it, a won game's message
 has `"victory": true` (the victory screen's text, or the spaceship's arrival: section
-`CENTAURI`). The score's windows and the Hall of Fame,
+`CENTAURI`). A city taken, yours or another's (section `CITYCAPTURE` or `CITYCAPTURE2`), has
+`civ`, the civilization that took it, and `city`, its name. The score's windows and the Hall of Fame,
 which wait for a click, are not shown to a bot.
 
 **`end`**: the game is ending. When the bot's game started with `--new` or `--load` ends, the
@@ -135,7 +206,7 @@ An action: `{"action": ...}` and its arguments. Each gets a `result`.
 | `goto` | `unit`, `to: [x, y]` | Go To: it moves now and in the turns after |
 | `found_city` | `unit`, `name` (optional) | Build City (or join the city it is in); without a name the game asks |
 | `road`, `irrigation`, `mine`, `transform`, `airbase`, `fortress`, `pollution` | `unit` | terrain work |
-| `pillage`, `fortify`, `sentry`, `disband`, `unload`, `home_city`, `automate` | `unit` | the Orders menu's |
+| `pillage`, `fortify`, `sentry`, `disband`, `unload`, `home_city`, `automate` | `unit` | the Orders menu's (`disband` may ask "Really disband?" first, section `DISBAND`: option 1, Yes; the default is No) |
 | `airlift` | `unit`, `to_city` (optional) | from a city with an Airport to another; without `to_city` the game asks |
 | `paradrop` | `unit`, `to: [x, y]` | from a city, before the unit moves, within the paradrop range |
 | `wake` | `unit` | its orders cleared |
@@ -190,10 +261,13 @@ The questions bots decide on also have `ask`, the options a `role`, and what goe
 | `ceasefire_for_advance` | `GIVECIV` | `refuse`, `accept` | `civ`, `advance` (offered) |
 | `tribute` | `TRIBUTE*` | `refuse`, `pay` | `civ`, `gold` |
 | `demand_advance` | `TAKECIV*` | `refuse`, `give` | `civ`, `advance` |
+| `take_advance` (theirs, one to take: a city captured, a Diplomat's theft, a trade) | `TAKECIV` | `advance` (the id) | |
 | `sell_advance` | `SELLTECH*` | `refuse`, `pay` | `civ`, `gold`, `advance` |
 | `sweetener` | `PERHAPSTHROWIN*` | `refuse`, `pay` | `civ`, `gold` |
 | `exchange_advances` | `EXCHANGE0`, `EXCHANGE1` | `refuse`, `accept` (a third: a counter-offer) | `civ`, `advance`, `for_advance` |
-| `diplomacy_menu` | `DIPLOMACYMENU` | | `civ` |
+| `diplomacy_menu` (a talk started with `talk`) | `DIPLOMACY` | `farewell`, `alliance`, `peace`, `ask_present`, `demand_tribute`, `withdraw_troops`, `end_alliance`, `offer`, `gift` (some only at peace, or at war) | `civ` |
+| `proposal` (after `offer`) | `FAVORMENU` | `cancel`, `trade_advances`, `ask_war`, `swap_maps` | `civ` |
+| `diplomat_action` (a Diplomat or Spy moved into a city) | `SPYMENU` | `embassy`, `investigate`, `steal`, `sabotage`, `poison`, `nuclear`, `incite` (those it can) | |
 | `declare_war` | `ANNOY` | `cancel`, `declare` | `civ` |
 | `break_peace`, `break_ceasefire`, `attack_recent_ally` | `ANNOYPEACE`, `ANNOYCEASE`, `ANNOYVASSAL` | `cancel`, `break` | `civ` |
 
@@ -206,7 +280,12 @@ the actions as functions (`Move(unit, to)`, `BuildUnit(city, type)` ...), `answe
 and `Bot`, a base class that runs the loop (`on_turn`, `on_question`, `on_message`,
 `on_game_over`; `act(action)` returns the result). Both sample bots use it. With
 `CIV2BOT_RECORD=FILE` it records the session, and `tools/bots/check_protocol.py FILE` checks every
-message against the schema.
+message against the schema. A bot's own lines go into the recording too
+(`Bot.note(text)`, `{"from": "note", "text": ...}`; `conqueror.py` notes what it decides), and
+`tools/bots/replay.py FILE OUT.html` makes a replay of the game from it: one page with the map
+turn by turn (the land as the bot had seen it, the cities, its units and the others' it saw),
+each turn's figures, the other civilizations, and what happened: the game's messages, the
+questions and the bot's notes.
 
 ## Tests
 

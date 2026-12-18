@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="A turn-by-turn replay of a strategy game played by a computer bot. Step or play through the turns on a map of the known world showing cities, armies and the land explored, with the figures of each turn and a log of captures, talks and the bot's decisions. Like a game replay or war map timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14181d;--panel:#1c222a;--ink:#eef1f4;--dim:#9aa6b2;--line:#2c343e;--me:#ffffff;--acc:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(2vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
+.when{font-size:clamp(20px,2.4vw,30px);font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;padding:8px max(2vw,16px) 24px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.map{background:#0b0e12;border-radius:6px;position:relative}
+canvas{display:block;width:100%;height:auto;border-radius:6px}
+#tip{position:absolute;pointer-events:none;background:#000c;color:#fff;font-size:14px;padding:4px 8px;border-radius:4px;display:none;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#play{background:var(--acc);color:#14181d;font-weight:700;min-width:84px}
+input[type=range]{flex:1 1 200px;accent-color:var(--acc);height:44px}
+.strip{margin-top:8px}
+.strip svg{display:block;width:100%;height:64px}
+aside{display:flex;flex-direction:column;gap:14px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig b{display:block;font-size:clamp(18px,2vw,26px);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fig span{color:var(--dim);font-size:14px}
+.civs{display:flex;flex-wrap:wrap;gap:6px}
+.civ{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:6px;padding:4px 10px;font-size:14px}
+.civ i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.war{color:#ff6b6b;font-weight:700}
+h2{font-size:17px;margin:0 0 6px;font-weight:700}
+.log{background:var(--panel);border-radius:6px;padding:8px 12px;max-height:46vh;overflow:auto;font-size:14px}
+.log p{margin:0;padding:4px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}
+.log p:last-child{border:0}
+.log .t{color:var(--dim);font-variant-numeric:tabular-nums}
+.log .note{color:#9ed0ff}.log .capture{color:var(--acc);font-weight:700}.log .ask{color:var(--dim)}.log .victory,.log .end{color:#7dff9a;font-weight:700}
+.key{color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim);min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>__TITLE__</h1><div class="when" id="when"></div></header>
+<main>
+<section>
+<div class="map"><canvas id="cv"></canvas><div id="tip"></div></div>
+<div class="bar">
+<button id="prev" aria-label="Previous turn">◀</button>
+<button id="play">Play</button>
+<button id="next" aria-label="Next turn">▶</button>
+<input id="turn" type="range" min="0" max="0" value="0" aria-label="Turn">
+<select id="speed" aria-label="Speed"><option value="600">Slow</option><option value="220" selected>Normal</option><option value="70">Fast</option></select>
+</div>
+<div class="strip" id="strip"></div>
+<div class="key">
+<span>▲ attacker</span><span>■ defender</span><span>● settler</span><span>◆ ship</span><span>✚ diplomat</span><span>big square: city, its size inside</span><span>gold strip: cities captured</span>
+</div>
+<div class="bar">
+<label><input type="checkbox" id="showU" checked> Units</label>
+<label><input type="checkbox" id="showE" checked> Others' units</label>
+<label><input type="checkbox" id="trail" checked> Show where the war is (cities changing hands)</label>
+</div>
+</section>
+<aside>
+<div class="figs" id="figs"></div>
+<div><h2>Other civilizations</h2><div class="civs" id="civs"></div></div>
+<div><h2>What happened</h2><div class="log" id="log"></div></div>
+</aside>
+</main>
+<script>
+{
+const D=__DATA__;
+const TER=['#d8c38a','#c8c46c','#7cb14b','#3f7a3a','#a58b5c','#8d8883','#b9c2b4','#eef3f6','#617c5c','#3d8a4b','#2c6798'];
+const CIV=['#e6e6e6','#ffffff','#5ad1ff','#ffd23f','#c084fc','#ff5a5a','#ff9f43','#8be38b'];
+const me=D.me, T=D.turns, cols=D.cols, rows=D.rows;
+const civName=c=>c==me?'Us':(D.civs[c]||('Civ '+c));
+const civCol=c=>c==me?'#ffffff':CIV[c%8];
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let i=0, timer=null, cell=12;
+const byTurn={};
+for(const e of D.events){(byTurn[e[0]]=byTurn[e[0]]||[]).push(e)}
+const isCapture=s=>/ capture |captured/.test(s);
+// cities changing hands per turn (ours lost, ours gained)
+const changes=[];
+for(let k=1;k<T.length;k++){
+  const a=new Set(T[k-1].c.map(c=>c[0]+','+c[1])), b=new Set(T[k].c.map(c=>c[0]+','+c[1]));
+  const theirs=new Set(T[k-1].e.map(c=>c[0]+','+c[1]));
+  const lost=[...a].filter(p=>!b.has(p)), won=[...b].filter(p=>!a.has(p)&&theirs.has(p));
+  changes[k]={lost,won};
+}
+function size(){
+  const w=cv.parentElement.clientWidth;
+  cell=Math.max(6,Math.floor(w/(cols+0.5)));
+  const dpr=window.devicePixelRatio||1;
+  cv.width=Math.round((cols+0.5)*cell*dpr); cv.height=Math.round(rows*cell*0.86*dpr);
+  cv.style.height=(rows*cell*0.86)+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+const px=(x,y)=>[(x/2+0.5)*cell*1, (y+0.5)*cell*0.86];
+function shape(k,x,y,r,col){
+  ctx.fillStyle=col;ctx.beginPath();
+  if(k==0){ctx.moveTo(x,y-r);ctx.lineTo(x+r,y+r*.8);ctx.lineTo(x-r,y+r*.8);}
+  else if(k==1){ctx.rect(x-r*.8,y-r*.8,r*1.6,r*1.6);}
+  else if(k==2){ctx.arc(x,y,r*.8,0,7);}
+  else if(k==3){ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);}
+  else if(k==4){ctx.rect(x-r*.3,y-r,r*.6,r*2);ctx.rect(x-r,y-r*.3,r*2,r*.6);}
+  else{ctx.arc(x,y,r*.5,0,7);}
+  ctx.fill();
+}
+function draw(){
+  const t=T[i];
+  ctx.fillStyle='#0b0e12';ctx.fillRect(0,0,cv.width,cv.height);
+  for(let y=0;y<rows;y++)for(let c=0;c<cols;c++){
+    const k=y*cols+c, f=D.first[k];
+    if(D.ter[k]==255||f>t.t)continue;
+    const x=c*2+(y&1);const [X,Y]=px(x,y);
+    ctx.fillStyle=TER[D.ter[k]];
+    ctx.fillRect(X-cell/2,Y-cell*0.43,cell+0.5,cell*0.86+0.5);
+  }
+  if($('trail').checked){
+    for(let k=Math.max(1,i-20);k<=i;k++){const ch=changes[k];if(!ch)continue;
+      const a=1-(i-k)/21;
+      for(const p of ch.lost){const [x,y]=p.split(',').map(Number);const [X,Y]=px(x,y);ctx.strokeStyle=`rgba(255,80,80,${a})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,cell*1.3,0,7);ctx.stroke();}
+      for(const p of ch.won){const [x,y]=p.split(',').map(Number);const [X,Y]=px(x,y);ctx.strokeStyle=`rgba(255,176,32,${a})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,cell*1.3,0,7);ctx.stroke();}
+    }
+  }
+  const r=Math.max(2,cell*0.32);
+  if($('showE').checked)for(let k=0;k<t.s.length;k+=4){const [X,Y]=px(t.s[k],t.s[k+1]);shape(t.s[k+3],X,Y,r,civCol(t.s[k+2]));}
+  if($('showU').checked)for(let k=0;k<t.u.length;k+=3){const [X,Y]=px(t.u[k],t.u[k+1]);shape(t.u[k+2],X,Y,r,'#ffffff');ctx.strokeStyle='#14181d';ctx.lineWidth=1;ctx.stroke();}
+  const city=(x,y,col,sz)=>{const [X,Y]=px(x,y);const s=cell*0.95;ctx.fillStyle=col;ctx.fillRect(X-s/2,Y-s/2,s,s);ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.strokeRect(X-s/2,Y-s/2,s,s);
+    if(cell>=10){ctx.fillStyle='#000';ctx.font=`700 ${Math.round(cell*0.62)}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sz,X,Y+1);}};
+  for(const c of t.e)city(c[0],c[1],civCol(c[2]),c[3]);
+  for(const c of t.c)city(c[0],c[1],'#ffffff',c[2]);
+}
+function panel(){
+  const t=T[i];
+  $('when').textContent=`Turn ${t.t} · ${t.y<0?(-t.y)+' B.C.':t.y+' A.D.'}`;
+  $('turn').value=i;
+  const figs=[['Cities',t.c.length],['Units',t.n],['Advances',t.a],['Gold',t.g],['Government',D.gov[t.gov]],['Tax / sci / lux',t.r.join(' / ')]];
+  $('figs').innerHTML=figs.map(f=>`<div class="fig"><b>${esc(f[1])}</b><span>${esc(f[0])}</span></div>`).join('');
+  $('civs').innerHTML=t.o.map(o=>`<span class="civ"><i style="background:${civCol(o[0])}"></i>${esc(civName(o[0]))}: <span class="${o[1]=='war'?'war':''}">${esc(o[1])}</span></span>`).join('')||'<span class="civ">none met</span>';
+  const lo=Math.max(0,i-12), rows=[];
+  for(let k=i;k>=lo;k--){const tt=T[k].t;for(const e of (byTurn[tt]||[]).slice().reverse())rows.push(e)}
+  $('log').innerHTML=rows.slice(0,120).map(e=>`<p><span class="t">${e[0]}</span><span class="${e[1]=='message'&&isCapture(e[2])?'capture':e[1]}">${esc(e[2])}</span></p>`).join('')||'<p><span class="t"></span><span class="ask">Nothing this turn.</span></p>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
+function strip(){
+  const el=$('strip'), w=el.clientWidth||600, h=64, n=T.length, mx=Math.max(...T.map(t=>t.c.length),1);
+  let bars='';
+  for(let k=0;k<n;k++){const x=k/n*w, bh=T[k].c.length/mx*(h-14);bars+=`<rect x="${x.toFixed(1)}" y="${(h-bh).toFixed(1)}" width="${Math.max(1,w/n).toFixed(1)}" height="${bh.toFixed(1)}" fill="#4a5866"/>`;
+    const ch=changes[k];if(ch&&ch.won.length)bars+=`<rect x="${x.toFixed(1)}" y="0" width="${Math.max(2,w/n).toFixed(1)}" height="6" fill="#ffb020"/>`;
+    if(ch&&ch.lost.length)bars+=`<rect x="${x.toFixed(1)}" y="7" width="${Math.max(2,w/n).toFixed(1)}" height="6" fill="#ff5a5a"/>`;}
+  const cx=i/n*w;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Our cities over the game; captures marked above">${bars}<rect x="${cx}" y="0" width="2" height="${h}" fill="#fff"/><text x="4" y="${h-4}" fill="#9aa6b2" font-size="12">our cities (most: ${mx}); gold: taken, red: lost</text></svg>`;
+}
+function go(k){i=Math.max(0,Math.min(T.length-1,k));draw();panel();strip();}
+function play(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return}
+  if(i>=T.length-1)i=0;$('play').textContent='Pause';
+  timer=setInterval(()=>{if(i>=T.length-1){play();return}go(i+1)},+$('speed').value);}
+$('turn').max=T.length-1;
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);$('play').onclick=play;
+$('turn').oninput=e=>go(+e.target.value);
+$('speed').onchange=()=>{if(timer){play();play();}};
+for(const id of ['showU','showE','trail'])$(id).onchange=draw;
+$('strip').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*T.length))};
+document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='checkbox')return;
+  if(e.key=='ArrowLeft')go(i-1);else if(e.key=='ArrowRight')go(i+1);else if(e.key==' '){e.preventDefault();play();}});
+cv.onmousemove=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;
+  const y=Math.round(my/(cell*0.86)-0.5);const t=T[i];let hit=null;
+  for(const c of t.c){const [X,Y]=px(c[0],c[1]);if(Math.abs(X-mx)<cell*.6&&Math.abs(Y-my)<cell*.6)hit=`${c[3]} (ours), size ${c[2]}`}
+  for(const c of t.e){const [X,Y]=px(c[0],c[1]);if(Math.abs(X-mx)<cell*.6&&Math.abs(Y-my)<cell*.6)hit=`${c[4]} (${civName(c[2])}), size ${c[3]}`}
+  const tip=$('tip');if(hit){tip.textContent=hit;tip.style.display='block';tip.style.left=Math.min(mx+12,b.width-160)+'px';tip.style.top=(my+12)+'px'}else tip.style.display='none'};
+cv.onmouseleave=()=>$('tip').style.display='none';
+const ro=new ResizeObserver(()=>{size();draw();strip()});ro.observe(cv.parentElement);
+size();go(T.length-1);
+}
+</script>
+</body>
+</html>

@@ -112,7 +112,7 @@
     },
     "SeenUnit": {"type": "object", "required": ["owner", "type", "x", "y"], "properties": {"owner": {"$ref": "#/$defs/civ_id"}, "type": {"type": "integer"}, "x": {"type": "integer"}, "y": {"type": "integer"}}},
     "SeenCity": {"type": "object", "required": ["owner", "name", "x", "y", "size"], "properties": {"owner": {"$ref": "#/$defs/civ_id"}, "name": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "size": {"type": "integer"}}},
-    "Square": {"type": "array", "items": {"type": "integer"}, "minItems": 6, "maxItems": 6, "description": "[x, y, terrain, special (0-2), river (0/1), improvements: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units]"},
+    "Square": {"type": "array", "items": {"type": "integer"}, "minItems": 7, "maxItems": 7, "description": "[x, y, terrain, special (0-2), river (0/1), improvements: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units, hut (0/1)]"},
 
     "TurnBody": {
       "type": "object",
@@ -144,11 +144,11 @@
     "Ask": {
       "enum": ["world_size", "world_custom_size", "difficulty", "rivals", "barbarians", "rules", "gender", "tribe", "leader_name", "shuffle_map", "shuffle_starts",
                "city_name", "research", "research_goal", "government", "revolution", "keep_playing", "launch", "spaceship_component", "spaceship_module",
-               "audience", "ceasefire", "peace", "alliance", "ceasefire_for_gold", "ceasefire_for_advance", "surrender", "peace_for_gold", "tribute", "demand_advance", "sell_advance", "sweetener", "exchange_advances", "diplomacy_menu",
+               "audience", "ceasefire", "peace", "alliance", "ceasefire_for_gold", "ceasefire_for_advance", "surrender", "peace_for_gold", "tribute", "demand_advance", "take_advance", "sell_advance", "sweetener", "exchange_advances", "diplomacy_menu", "proposal", "diplomat_action",
                "declare_war", "break_peace", "break_ceasefire", "attack_recent_ally"],
       "description": "A question's kind, for the decisions bots make; other questions have only their section."
     },
-    "Role": {"enum": ["yes", "no", "accept", "refuse", "pay", "give", "grant", "dismiss", "break", "declare", "cancel", "launch", "stop", "continue", "propulsion", "fuel", "habitation", "life_support", "solar"]},
+    "Role": {"enum": ["yes", "no", "accept", "refuse", "pay", "give", "grant", "dismiss", "break", "declare", "cancel", "launch", "stop", "continue", "propulsion", "fuel", "habitation", "life_support", "solar", "farewell", "alliance", "peace", "ask_present", "demand_tribute", "withdraw_troops", "end_alliance", "offer", "gift", "trade_advances", "ask_war", "swap_maps", "embassy", "investigate", "steal", "sabotage", "poison", "nuclear", "incite"]},
     "Option": {
       "type": "object", "required": ["id", "text", "disabled", "checked"],
       "properties": {
@@ -185,7 +185,9 @@
       "properties": {
         "type": {"const": "message"}, "file": {"type": "string"}, "section": {"type": "string"},
         "title": {"type": "string"}, "text": {"type": "array", "items": {"type": "string"}},
-        "victory": {"type": "boolean", "description": "the victory screen's text"}
+        "victory": {"type": "boolean", "description": "the victory screen's text"},
+        "civ": {"type": "integer", "description": "a city taken (section CITYCAPTURE*): the civilization that took it (yours too)"},
+        "city": {"type": "string", "description": "a city taken: its name"}
       }
     },
     "GameOver": {

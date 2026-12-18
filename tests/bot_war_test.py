@@ -1,0 +1,416 @@
+#!/usr/bin/env python3
+"""tools/bots/conqueror.py: its account of the war (cities lost and taken, by
+civilization) and what it does with it: peace with a second front, a
+cease-fire with a target that is winning, peace with all when collapsing.
+Its land: sites judged by food, the work its own workers do, the road to the
+war, the explorers, the sea scout landing one on other land.
+Made-up turns, the bot's own functions; no game needed.
+
+    python3 tests/bot_war_test.py
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'bots'))
+import conqueror as C  # noqa: E402
+
+ME, TARGET, OTHER = 1, 5, 3
+SOLDIER = {'id': 0, 'name': 'Legion', 'domain': 0, 'role': 0, 'attack': 4, 'defense': 2, 'hp': 10,
+           'firepower': 1, 'move': 3, 'cost': 40, 'requires': -1, 'obsolete_by': -1, 'flags': 0}
+STRONGER = dict(SOLDIER, id=1, name='Catapult', attack=6)
+
+
+def city(i, owner=None):
+    """City i: at (4i, 0)."""
+    c = {'x': 4 * i, 'y': 0, 'name': 'C%d' % i, 'size': 3}
+    if owner is not None:
+        c['owner'] = owner
+    return c
+
+
+class War(unittest.TestCase):
+    def setUp(self):
+        C.rules.clear()
+        C.rules.update({'map': {'flat': True, 'width': 200, 'height': 10}, 'unit_types': [SOLDIER, STRONGER],
+                        'directions': [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
+                        'move_fragments': 3})
+        C.W, C.H = 200, 10
+        C.GOAL = 'conquest'
+        C.target_civ = TARGET
+        C.captures.clear()
+        C.city_history.clear()
+        C.taken_by.clear()
+        C.peace_with.clear()
+        C._last_cities = None
+        C.truce_until = -1
+        C.losing = False
+        self.mine = [city(i) for i in range(30)]
+        self.theirs = [city(i, TARGET) for i in range(30, 34)]
+
+    def turn(self, n, units=(), best=SOLDIER):
+        t = {'turn': n, 'year': 0, 'cities': list(self.mine), 'seen_cities': list(self.theirs),
+             'seen_units': list(units), 'units': [], 'squares': [], 'others': [
+                 {'civ': TARGET, 'name': 'Chinese', 'war': True, 'ceasefire': False, 'peace': False},
+                 {'civ': OTHER, 'name': 'Germans', 'war': True, 'ceasefire': False, 'peace': False}],
+             'civ': {'advances': []}}
+        C.this_turn = n
+        C.city_history.append((n, len(t['cities'])))
+        C.note_captures(t)
+        T = C.Turn(t)
+        C.war_account(T, best)
+        return T
+
+    def lose(self, i, to, message=True):
+        c = next(c for c in self.mine if c['name'] == 'C%d' % i)
+        self.mine.remove(c)
+        if message:
+            C.taken_by[c['name']] = to          # (the game's CITYCAPTURE message)
+
+    def take(self, i):
+        c = next(c for c in self.theirs if c['name'] == 'C%d' % i)
+        self.theirs.remove(c)
+        self.mine.append(city(i))
+
+    def test_city_taken_and_lost_counted_by_civilization(self):
+        self.turn(10)
+        self.take(30)
+        self.lose(3, TARGET)
+        self.turn(11)
+        self.assertEqual([(k, c) for _, k, c, _ in C.captures], [('lost', TARGET), ('took', TARGET)])
+
+    def test_captor_from_the_units_beside_it_without_a_message(self):
+        self.turn(10, units=[{'owner': OTHER, 'type': 0, 'x': 6, 'y': 0}])       # (beside C1, at (4, 0))
+        self.lose(1, OTHER, message=False)
+        self.turn(11)
+        self.assertEqual([(k, c) for _, k, c, _ in C.captures], [('lost', OTHER)])
+
+    def test_second_front_peace_with_that_civilization_only(self):
+        self.turn(10)
+        self.lose(2, OTHER)
+        self.turn(11)
+        self.assertEqual(C.peace_with, {OTHER})
+        self.assertFalse(C.losing)
+        self.assertFalse(C.truce())
+        self.assertEqual(C.conquest_answer({'ask': 'ceasefire', 'civ': OTHER, 'options': [
+            {'id': 0, 'role': 'accept'}, {'id': 1, 'role': 'refuse'}]}), {'answer': 0})
+
+    def test_second_front_attackers_beside_our_city(self):
+        self.turn(10, units=[{'owner': OTHER, 'type': 0, 'x': 6, 'y': 0}])
+        self.assertEqual(C.peace_with, {OTHER})
+
+    def test_target_winning_ceasefire_until_better_attackers(self):
+        self.turn(10)
+        self.lose(1, TARGET)
+        self.lose(2, TARGET)
+        self.turn(11)
+        self.assertTrue(C.truce())
+        self.assertFalse(C.losing)               # (2 of 30: not a collapse)
+        self.assertEqual(C.truce_until, 31)
+        T = self.turn(12)
+        self.assertIsNone(C.siege_target(T))     # (no offensive against it)
+        self.turn(13, best=STRONGER)
+        self.assertFalse(C.truce())              # (a stronger attacker: the war resumes)
+
+    def test_target_winning_needs_two_more_lost_than_taken(self):
+        self.turn(10)
+        self.lose(1, TARGET)
+        self.lose(2, TARGET)
+        self.take(30)
+        self.turn(11)
+        self.assertFalse(C.truce())
+
+    def test_collapse_one_city_in_ten_from_anyone(self):
+        self.turn(10)
+        self.lose(1, OTHER)
+        self.lose(2, None)
+        self.turn(11)
+        self.assertFalse(C.losing)
+        self.lose(3, OTHER)
+        self.turn(12)
+        self.assertTrue(C.losing)                # (3 of 30 in 30 turns)
+        self.turn(45)
+        self.assertFalse(C.losing)               # (30 turns on)
+
+
+TERRAIN = [{'id': i, 'name': n, 'move_cost': m, 'defense': 2, 'food': 1, 'shields': 1, 'trade': 0}
+           for i, (n, m) in enumerate([('Desert', 1), ('Plains', 1), ('Grassland', 1), ('Forest', 2), ('Hills', 2),
+                                       ('Mountains', 3), ('Tundra', 1), ('Glacier', 2), ('Swamp', 2), ('Jungle', 2),
+                                       ('Ocean', 1)])]
+CITY_SQUARES = [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2], [2, -2], [2, 2], [-2, 2],
+                [-2, -2], [1, -3], [3, -1], [3, 1], [1, 3], [-1, 3], [-3, 1], [-3, -1], [-1, -3], [0, 0]]
+TRIREME = {'id': 2, 'name': 'Trireme', 'domain': 2, 'role': 4, 'attack': 1, 'defense': 1, 'hp': 10, 'firepower': 1,
+           'move': 9, 'cost': 40, 'hold': 2, 'requires': -1, 'obsolete_by': -1, 'flags': 0x20}
+EXPLORER = dict(SOLDIER, id=3, name='Explorer', attack=0, defense=1, move=3, role=0)
+SETTLERS = dict(SOLDIER, id=4, name='Settlers', attack=0, defense=1, move=3, role=5)
+
+
+class Land(unittest.TestCase):
+    """A 60 x 30 map: land (plains) where x < 40, the ocean beyond, other land (grassland) at x >= 46."""
+    def setUp(self):
+        C.rules.clear()
+        C.rules.update({'map': {'flat': True, 'width': 60, 'height': 30}, 'terrain': TERRAIN,
+                        'unit_types': [SOLDIER, STRONGER, TRIREME, EXPLORER, SETTLERS],
+                        'directions': [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
+                        'city_squares': CITY_SQUARES, 'move_fragments': 3, 'advances': [], 'governments': ['Despotism'],
+                        'improvements': []})
+        C.W, C.H = 60, 30
+        C.GOAL = 'conquest'
+        C.target_civ = None
+        C.explorers.clear()
+        C.sea_scout.clear()
+        C.missions.clear()
+        C.no_work.clear()
+        self.acts = []
+        C.BOT.act = self.act
+        C.BOT.note = lambda text: None
+        self.result = {}
+
+    def act(self, a):
+        self.acts.append(a)
+        return dict({'ok': True, 'unit': None}, **self.result)
+
+    def turn(self, n=10, cities=(), seen_cities=(), units=(), squares=None, seen=None):
+        if squares is None:
+            squares = []
+            for y in range(30):
+                for x in range(y % 2, 60, 2):
+                    if seen is None or seen(x, y):
+                        squares.append([x, y, 1 if x < 40 else 10 if x < 46 else 2, 0, 0, 0, 0])
+        t = {'turn': n, 'year': 0, 'cities': list(cities), 'seen_cities': list(seen_cities), 'seen_units': [],
+             'units': list(units), 'squares': squares, 'others': [], 'civ': {'advances': []}}
+        C.this_turn = n
+        return C.Turn(t)
+
+    def unit(self, i, type, x, y, orders=-1):
+        return {'index': i, 'id': 100 + i, 'type': type, 'x': x, 'y': y, 'moves_left': 3, 'hp': 10,
+                'veteran': False, 'orders': orders, 'home_city': 0, 'goto': [x, y]}
+
+    def city(self, x, y, size=3, food=8, worked=0):
+        return {'index': 0, 'id': 1, 'name': 'Rome', 'x': x, 'y': y, 'size': size, 'food': food, 'worked': worked}
+
+    def test_sites_judged_by_food(self):
+        sq = [[x, y, 5 if x < 20 else 2, 0, 0, 0, 0] for y in range(30) for x in range(y % 2, 40, 2)]
+        T = self.turn(squares=sq)
+        self.assertFalse(T.city_site_ok((10, 10)))      # (mountains all round)
+        self.assertTrue(T.city_site_ok((30, 10)))       # (grassland)
+
+    def test_opening_a_defender_at_home(self):
+        T = self.turn(n=5, cities=[self.city(10, 10)])
+        T.calm, T.at_war = True, False
+        self.assertEqual(C.wanted_defenders(T, self.city(10, 10)), 1)
+
+    def test_settlers_never_finished_at_size_1(self):
+        c = dict(self.city(10, 10, size=1), food_box=16, shield_box=0, shields=2)
+        self.assertTrue(C.settlers_after_growth(c, SETTLERS, 2))       # (size 2 in 2 turns, Settlers in 20)
+        c = dict(c, food_box=0, shield_box=30, shields=4)
+        self.assertFalse(C.settlers_after_growth(c, SETTLERS, 2))      # (Settlers in 3 turns, size 2 in 10)
+        self.assertTrue(C.settlers_after_growth(dict(c, size=2), SETTLERS, 2))
+        q = {'section': 'GHOSTTOWN', 'options': [{'id': 0, 'text': 'Hold off'}, {'id': 1, 'text': 'Finish them'}]}
+        self.assertEqual(C.answer(q), {'answer': 0})                    # (held off: the city kept)
+        q = {'section': 'DISBAND', 'options': [{'id': 0, 'text': 'No'}, {'id': 1, 'text': 'Yes'}]}
+        self.assertEqual(C.answer(q), {'answer': 1})                    # (a disband the bot chose: confirmed)
+
+    def test_wonders_and_caravans(self):
+        # (a caravan reaching the wonder city helps build it; a wonder built elsewhere is not begun)
+        q = {'section': 'CARAVANMENU', 'options': [{'id': 0, 'text': 'Keep moving'},
+                                                   {'id': 1, 'text': 'Help build WONDER.'}]}
+        self.assertEqual(C.answer(q), {'answer': 1})
+        C.rules['improvements'] = [{'id': 1, 'name': 'Temple', 'wonder': False},
+                                   {'id': 2, 'name': 'Hanging Gardens', 'wonder': True}]
+        hg = C.imp_id('Hanging Gardens')
+        C.on_message({'text': ['Nanking (Chinese) completes Temple.']})
+        self.assertFalse(C.wonders_gone.get(1))                         # (not a wonder)
+        C.on_message({'text': ['Nanking (Chinese) completes Hanging Gardens.']})
+        self.assertTrue(C.wonders_gone.get(hg))
+        C.wonders_gone.pop(hg, None)
+        C.rules['improvements'] = []
+        # (at war: a wonder begun only while the war is being won)
+        T = self.turn()
+        C.captures[:] = [(T.t['turn'] - 5, 'took', 5, None), (T.t['turn'] - 9, 'took', 5, None)]
+        self.assertTrue(C.winning(T))
+        C.captures.append((T.t['turn'] - 2, 'lost', 5, None))
+        C.captures.append((T.t['turn'] - 3, 'lost', 5, None))
+        self.assertFalse(C.winning(T))                                  # (as many lost as taken)
+        C.captures[:] = []
+
+    def test_disorder_calmed_with_entertainers(self):
+        T = self.turn()
+        c = dict(self.city(10, 10, size=4, worked=0b1111), happy=0, unhappy=2, specialists=0)
+        def act(a):
+            self.acts.append(a)
+            k = a['square']
+            c2 = dict(c, worked=c['worked'] & ~(1 << k), specialists=c['specialists'] + 1, happy=c['happy'] + 1)
+            return {'ok': True, 'city': c2}
+        C.BOT.act = act
+        C.calm(T, c, set())
+        self.assertEqual(len(self.acts), 2)                             # (two entertainers: 2 happy, 2 unhappy)
+        self.assertTrue(all(a['action'] == 'work' and a['work'] is False for a in self.acts))
+        self.assertEqual(c['specialists'], 2)
+
+    def test_entertainers_back_to_work(self):
+        # (two entertainers, the city content: one back works and keeps it calm, the second would
+        # make it unhappy, so is an entertainer again)
+        T = self.turn()
+        c = dict(self.city(10, 10, size=4, worked=0b11), happy=1, unhappy=0, specialists=2, disorder=False)
+        def act(a):
+            self.acts.append(a)
+            k, on = a['square'], a['work']
+            st = dict(c)
+            st['worked'] = c['worked'] | (1 << k) if on else c['worked'] & ~(1 << k)
+            st['specialists'] = c['specialists'] - 1 if on else c['specialists'] + 1
+            st['happy'] = c['happy'] - 1 if on else c['happy'] + 1
+            c.update(st)
+            return {'ok': True, 'city': dict(st)}
+        C.BOT.act = act
+        C.to_work(T, c, set())
+        self.assertEqual([a['work'] for a in self.acts], [True, True, False])
+        self.assertEqual(self.acts[1]['square'], self.acts[2]['square'])   # (the same square left again)
+        self.assertEqual(c['specialists'], 1)
+        self.assertEqual((c['happy'], c['unhappy']), (0, 0))
+
+    def test_shields_after_upkeep(self):
+        c = dict(self.city(10, 10, size=4), shields=6)
+        C.this_gov = 'Monarchy'
+        self.assertEqual(C.spare_shields(c, 3), 6)                      # (three kept up free)
+        self.assertEqual(C.spare_shields(c, 7), 2)
+        C.this_gov = 'Republic'
+        self.assertEqual(C.spare_shields(c, 3), 3)
+        C.this_gov = 'Despotism'
+
+    def test_settlers_price(self):
+        # (the game's: left^2/20 + 2 left, twice with nothing built yet)
+        st = {'cost': 40}
+        self.assertEqual(C.buy_price(st, {'shield_box': 30}), 25)
+        self.assertEqual(C.buy_price(st, {'shield_box': 0}), 320)
+
+    def test_tired_units_rest(self):
+        q = {'section': 'FATIGUE', 'options': [{'id': 0, 'text': '"Charge!"'}, {'id': 1, 'text': '"Then let them rest."'}]}
+        self.assertEqual(C.answer(q), {'answer': 1})
+
+    def test_food_to_spare(self):
+        c = self.city(10, 10, size=4, food=12)
+        self.assertEqual(C.food_surplus(c, {}), 4)
+        self.assertEqual(C.food_surplus(c, {0: 2}), 2)  # (two settlers fed)
+
+    def test_land_jobs_worked_squares_irrigated_then_roads(self):
+        T = self.turn()
+        river = next(s for s in T.t['squares'] if s[:2] == [11, 9])
+        river[4] = 1                                    # (square 0 of a city at (10, 10): a river)
+        road = next(s for s in T.t['squares'] if s[:2] == [12, 10])
+        road[5] = 4                                     # (square 1: irrigated, no road)
+        dirty = next(s for s in T.t['squares'] if s[:2] == [12, 12])
+        dirty[5] = 0x80                                 # (square 9 ... not worked: pollution)
+        T = self.turn(cities=[self.city(10, 10, worked=0b11)], squares=T.t['squares'])
+        jobs = C.land_jobs(T, set())
+        self.assertEqual(jobs[(11, 9)], ('irrigation', 1))
+        self.assertEqual(jobs[(12, 10)], ('road', 1))         # (trade: as wanted as the food)
+        self.assertEqual(jobs[(12, 12)], ('pollution', 0))
+        self.assertEqual(len(jobs), 3)                  # (squares not worked: nothing)
+
+    def test_land_jobs_mines_on_dry_hills(self):
+        T = self.turn()
+        for s in T.t['squares']:
+            if s[:2] == [11, 7]:
+                s[2] = 4                                # (hills, worked (square 12), no water near)
+        T = self.turn(cities=[self.city(10, 10, worked=1 << 12)], squares=T.t['squares'])
+        self.assertEqual(C.land_jobs(T, set())[(11, 7)], ('mine', 2))
+
+    def test_worker_works_where_it_stands_else_goes(self):
+        T = self.turn()
+        u = self.unit(0, 4, 11, 9)
+        self.result = {'unit': dict(u, orders=6)}
+        C.work(T, u, set(), {(11, 9): ('irrigation', 1)}, set())
+        self.assertEqual(self.acts[-1], {'action': 'irrigation', 'unit': 0})
+        self.result = {'unit': dict(u, orders=-1)}      # (refused: no water)
+        C.work(T, u, set(), {(11, 9): ('irrigation', 1), (20, 10): ('road', 2)}, set())
+        self.assertIn(((11, 9), 'irrigation'), C.no_work)
+        self.assertEqual(self.acts[-1], {'action': 'goto', 'unit': 0, 'to': [20, 10]})
+
+    def test_road_to_the_war_stops_short_of_the_enemy(self):
+        T = self.turn(cities=[self.city(4, 10)], seen_cities=[{'x': 24, 'y': 10, 'owner': 5, 'name': 'Bonn', 'size': 3}])
+        T.stage, T.target_city = (4, 10), (24, 10)
+        road = C.road_plan(T, set())
+        self.assertTrue(road)
+        self.assertNotIn((4, 10), road)
+        self.assertTrue(all(C.dist(q, (24, 10)) > 2 for q in road))
+        self.assertEqual(road, sorted(road))            # (from the gathering city outward)
+
+    def test_explorers_two_early_one_later_and_the_target(self):
+        T = self.turn(n=10, cities=[self.city(10, 10)], seen=lambda x, y: x < 20)
+        C.choose_explorers(T, set())
+        self.assertEqual(C.explorers_missing, 1)        # (one city: one, Settlers first)
+        T = self.turn(n=10, cities=[self.city(10, 10), self.city(4, 4), self.city(4, 16)], seen=lambda x, y: x < 20)
+        C.choose_explorers(T, set())
+        self.assertEqual(C.explorers_missing, 2)        # (three: two, for the huts)
+        T = self.turn(n=150, cities=[self.city(10, 10)], seen=lambda x, y: x < 20)
+        C.choose_explorers(T, set())
+        self.assertEqual(C.explorers_missing, 1)
+        C.target_civ = 5
+        T = self.turn(n=150, cities=[self.city(10, 10)], seen=lambda x, y: x < 20,
+                      seen_cities=[{'x': 16, 'y': 10, 'owner': 5, 'name': 'Bonn', 'size': 3}])
+        C.choose_explorers(T, set())
+        self.assertEqual(C.explorers_missing, 2)        # (and one toward the target's land)
+
+    def test_sea_scout_sails_its_own_way(self):
+        ship = self.unit(0, 2, 41, 11)
+        T = self.turn(cities=[self.city(38, 10)], units=[ship], seen=lambda x, y: x < 42)
+        C.sea_scout.update(ship=ship['id'], tried=set())
+        self.result = {'unit': dict(ship, x=40, y=10, moves_left=0)}
+        C.sea_scout_turn(T, set())
+        self.assertEqual(self.acts[0]['action'], 'move')              # (a square at a time, not Go To)
+        self.assertEqual(C.dist(tuple(self.acts[0]['to']), (41, 11)), 1)
+
+    def test_sea_scout_lands_its_explorer_on_other_land(self):
+        ship = self.unit(0, 2, 44, 10)
+        rider = self.unit(1, 3, 44, 10, orders=3)
+        T = self.turn(cities=[self.city(38, 10)], units=[ship, rider], seen=lambda x, y: x < 50)
+        C.sea_scout.update(ship=ship['id'], tried=set())
+        C.explorers[rider['id']] = 'rider'
+        self.result = {'unit': dict(rider, x=46, y=10)}
+        used = C.sea_scout_turn(T, set())
+        self.assertEqual(self.acts[0], {'action': 'move', 'unit': 1, 'to': [46, 10]})
+        self.assertEqual(C.explorers[rider['id']], 'abroad')
+        self.assertEqual(used, {ship['id'], rider['id']})
+
+    def test_sea_scout_explores_alone_when_its_explorer_never_boards(self):
+        # (six turns beside the explorer's port, the explorer not aboard: the ship explores without
+        # it, and no other explorer is sent to ride)
+        T0 = self.turn(cities=[self.city(38, 10)], units=[], seen=lambda x, y: x < 42)
+        berth = next(n for n in C.neighbours((38, 10)) if T0.ocean(n))
+        ship = self.unit(0, 2, *berth)
+        rider = self.unit(1, 3, 38, 10)
+        T = self.turn(cities=[self.city(38, 10)], units=[ship, rider], seen=lambda x, y: x < 42)
+        C.sea_scout.update(ship=ship['id'], tried=set(), waiting=T.t['turn'] - 6)
+        C.explorers[rider['id']] = 'rider'
+        self.result = {'unit': dict(ship, moves_left=0)}
+        C.sea_scout_turn(T, set())
+        self.assertNotIn(rider['id'], C.explorers)
+        self.assertTrue(C.sea_scout.get('alone'))
+        self.assertEqual(self.acts[0]['action'], 'move')              # (off to unseen sea)
+        C.sea_scout.clear()
+
+    def test_navigation_after_feudalism_with_eight_cities_and_a_port(self):
+        tree = {'Bronze Working': (), 'Monarchy': (), 'Currency': (), 'Writing': (), 'Feudalism': (),
+                'Mysticism': (), 'Philosophy': ('Mysticism',), 'Seafaring': (), 'Astronomy': (),
+                'Navigation': ('Seafaring', 'Astronomy')}
+        ids = {n: i for i, n in enumerate(tree)}
+        C.rules['advances'] = [{'id': ids[n], 'name': n, 'epoch': 0, 'requires': [ids[r] for r in req]}
+                               for n, req in tree.items()]
+        names = ids
+        known = {names[n] for n in ('Bronze Working', 'Monarchy', 'Currency', 'Writing', 'Feudalism')}
+        q = {'options': [{'id': i, 'advance': names[n]} for i, n in enumerate(('Seafaring', 'Mysticism'))]}
+        saved = (C.n_cities, C.n_ports)
+        try:
+            C.n_cities, C.n_ports = 8, 1
+            self.assertEqual(C.research_choice(q, known), 0)        # (Seafaring: on the way to Navigation)
+            C.n_ports = 0
+            self.assertEqual(C.research_choice(q, known), 1)        # (no port: Philosophy's way)
+            C.n_cities, C.n_ports = 7, 1
+            self.assertEqual(C.research_choice(q, known), 1)
+        finally:
+            C.n_cities, C.n_ports = saved
+
+
+if __name__ == '__main__':
+    unittest.main()

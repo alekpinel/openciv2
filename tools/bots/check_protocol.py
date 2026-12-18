@@ -37,6 +37,8 @@ def main(path):
     n = 0
     for line_no, line in enumerate(open(path), 1):
         rec = json.loads(line)
+        if rec['from'] == 'note':
+            continue                    # (the bot's own notes: Bot.note)
         msg = rec['message']
         v = game if rec['from'] == 'game' else bot
         errors = sorted(v.iter_errors(msg), key=lambda e: e.path)

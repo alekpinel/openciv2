@@ -532,7 +532,8 @@ static void send_turn(const char *type)
     /* each square the player has seen: x, y, terrain (0-10), its special
        (0 none, 1, 2), river (0/1), its improvements as the player saw them
        last (the Tile bits: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad,
-       0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units) */
+       0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units), a
+       hut (1: one there, as the map draws it) */
     o += "],\"squares\":[";
     first = 1;
     for (int y = 0; y < map.height; y++)
@@ -541,8 +542,8 @@ static void send_turn(const char *type)
             if (!map_in_bounds(x, y) || !tile_visible_to(x, y, bot_civ))
                 continue;
             t = tile_at(x, y);
-            put(o, "%s[%d,%d,%d,%d,%d,%d]", first ? "" : ",", x, y, t->terrain & 0xf, tile_resource(x, y),
-                (t->terrain & 0x80) ? 1 : 0, *known_at(x, y, bot_civ));
+            put(o, "%s[%d,%d,%d,%d,%d,%d,%d]", first ? "" : ",", x, y, t->terrain & 0xf, tile_resource(x, y),
+                (t->terrain & 0x80) ? 1 : 0, *known_at(x, y, bot_civ), tile_has_hut(x, y) ? 1 : 0);
             first = 0;
         }
     o += "]}";
@@ -632,12 +633,17 @@ static const struct Ask {
     {"GROVEL", "surrender", "", "refuse,accept", "diplomacy,gold"},
     {"CASHFORPEACE", "peace_for_gold", "", "refuse,accept", "diplomacy,gold"},
     {"TRIBUTE*", "tribute", "", "refuse,pay", "diplomacy,gold"},
+    {"TAKECIV", "take_advance", "advance", "", ""},     /* (theirs: one to take; before TAKECIV*) */
     {"TAKECIV*", "demand_advance", "", "refuse,give", "diplomacy,advance"},
     {"SELLTECH*", "sell_advance", "", "refuse,pay", "diplomacy,gold,advance"},
     {"PERHAPSTHROWIN*", "sweetener", "", "refuse,pay", "diplomacy,gold"},
     {"EXCHANGE0", "exchange_advances", "", "refuse,accept", "diplomacy,advance"},
     {"EXCHANGE1", "exchange_advances", "", "refuse,accept", "diplomacy,advance"},
-    {"DIPLOMACYMENU", "diplomacy_menu", "", "", "diplomacy"},
+    /* (the talks' menu: options by id, some only now and then) */
+    {"DIPLOMACY", "diplomacy_menu", "",
+     "farewell,alliance,peace,ask_present,demand_tribute,withdraw_troops,end_alliance,offer,gift", "diplomacy,byid"},
+    {"FAVORMENU", "proposal", "", "cancel,trade_advances,ask_war,swap_maps", "diplomacy"},
+    {"SPYMENU", "diplomat_action", "", "embassy,investigate,steal,sabotage,poison,nuclear,incite", "byid"},
     {"ANNOY", "declare_war", "", "cancel,declare", "target"},
     {"ANNOYPEACE", "break_peace", "", "cancel,break", "target"},
     {"ANNOYCEASE", "break_ceasefire", "", "cancel,break", "target"},
@@ -756,6 +762,11 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
         /* (a spaceship's arrival: the bot's own, a victory) */
         if (!question && section && !strcmp(section, "CENTAURI") && turn_flags.spaceship_winner_civ == bot_civ)
             o += ",\"victory\":true";
+        /* (a city taken: by whom, which; the bot's own or another's) */
+        if (!question && section && !strncmp(section, "CITYCAPTURE", 11)) {
+            put(o, ",\"civ\":%d,\"city\":", civ_named((const char *)text_args.strings[1]));
+            put_text(o, (const char *)text_args.strings[0]);
+        }
     }
     o += ",\"title\":";
     put_text(o, (const char *)d->title_text);
@@ -775,7 +786,7 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
                 put(o, "%s{\"id\":%d,", i ? "," : "", opt->id);
                 if (ask_now && *ask_now->ids)
                     put(o, "\"%s\":%d,", ask_now->ids, opt->id);
-                if (ask_now && role_at(ask_now->roles, i, role, sizeof role))
+                if (ask_now && role_at(ask_now->roles, strstr(ask_now->extra, "byid") ? opt->id : i, role, sizeof role))
                     put(o, "\"role\":\"%s\",", role);
                 o += "\"text\":";
                 put_text(o, opt->text);
