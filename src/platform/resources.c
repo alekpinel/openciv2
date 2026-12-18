@@ -8,7 +8,18 @@
 #include "hd.h"
 #include "../host/host.h"
 
+/* A resource found: one handle for each, kept until its module is freed (Windows'
+   HRSRC is the same each time it is found; one made each time used up the handles
+   in a long game). */
+typedef struct Res {
+    const unsigned char *p;
+    unsigned size;
+    HRSRC handle;
+    struct Res *next;
+} Res;
+
 typedef struct {
+    Res *resources;             /* those found in it */
     char name[260];
     unsigned char *image;       /* whole file */
     size_t size;
@@ -216,6 +227,12 @@ WINBOOL WINAPI FreeLibrary(HMODULE h)
     Module *m = obj_get(h, OBJ_MODULE);
     if (!m || h == exe_module)
         return FALSE;
+    while (m->resources) {
+        Res *r = m->resources;
+        m->resources = r->next;
+        obj_free(r->handle);
+        free(r);
+    }
     free(m->image);
     free(m);
     obj_free(h);
@@ -264,8 +281,6 @@ FARPROC WINAPI GetProcAddress(HMODULE h, LPCSTR name)
 
 /* ---- resources ---- */
 
-typedef struct { const unsigned char *p; unsigned size; } Res;
-
 char plat_res_module[32];       /* the module the last resource found is in */
 
 HRSRC WINAPI FindResourceA(HMODULE h, LPCSTR name, LPCSTR type)
@@ -286,10 +301,18 @@ HRSRC WINAPI FindResourceA(HMODULE h, LPCSTR name, LPCSTR type)
             plat_res_module[i] = (char)tolower((unsigned char)base[i]);
         plat_res_module[i] = 0;
     }
+    for (r = m->resources; r; r = r->next)
+        if (r->p == p && r->size == size)
+            return r->handle;
     r = malloc(sizeof *r);
+    if (!r)
+        return 0;
     r->p = p;
     r->size = size;
-    return obj_new(OBJ_RSRC, r);
+    r->handle = obj_new(OBJ_RSRC, r);
+    r->next = m->resources;
+    m->resources = r;
+    return r->handle;
 }
 
 HGLOBAL WINAPI LoadResource(HMODULE h, HRSRC r) { API_TRACE(); (void)h; return obj_get(r, OBJ_RSRC) ? r : 0; }

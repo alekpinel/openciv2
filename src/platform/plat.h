@@ -38,6 +38,7 @@ Handle obj_new(ObjType t, void *obj);           /* returns the new handle */
 void obj_free(Handle h);
 void obj_set_stock(Handle h);                   /* stock objects survive DeleteObject */
 int obj_is_stock(Handle h);
+unsigned obj_live(ObjType t);                   /* the live handles of a type */
 
 /* ---- clock (virtual in replay mode) ---- */
 

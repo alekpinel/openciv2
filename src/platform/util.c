@@ -14,6 +14,18 @@
 static struct { ObjType type; void *obj; int stock; } objs[MAX_OBJ];
 static int next_free = 1;
 static int high = 1;            /* 1 + the highest slot ever used */
+static unsigned live[OBJ_COUNT], peak[OBJ_COUNT], made[OBJ_COUNT];  /* by type (for a leak) */
+
+static const char *const obj_names[OBJ_COUNT] = {
+    "none", "window", "DC", "bitmap", "palette", "brush", "pen", "font", "menu", "file",
+    "find", "memory", "cursor", "module", "resource", "mmio", "waveout", "key", "misc", "hook",
+    "avifile", "avistream", "codec",
+};
+
+unsigned obj_live(ObjType t)
+{
+    return t < OBJ_COUNT ? live[t] : 0;
+}
 
 Handle obj_new(ObjType t, void *obj)
 {
@@ -27,10 +39,18 @@ Handle obj_new(ObjType t, void *obj)
             next_free = i + 1;
             if (high <= i)
                 high = i + 1;
+            made[t]++;
+            if (++live[t] > peak[t])
+                peak[t] = live[t];
             return ((Handle)t << 16) | (Handle)i;
         }
     }
-    plat_fatal("out of handles");
+    /* the handles by type, for the leak that used them up */
+    plat_log("out of handles, a %s wanted: type live peak made\n", obj_names[t]);
+    for (n = 1; n < OBJ_COUNT; n++)
+        if (made[n])
+            plat_log("  %-9s %5u %5u %8u\n", obj_names[n], live[n], peak[n], made[n]);
+    plat_fatal("out of handles (a %s wanted)", obj_names[t]);
     return 0;
 }
 
@@ -67,6 +87,7 @@ void obj_free(Handle h)
 {
     int i = slot_of(h, NULL);
     if (i) {
+        live[objs[i].type]--;
         objs[i].type = OBJ_NONE;
         objs[i].obj = NULL;
     }
