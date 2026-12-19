@@ -27,6 +27,7 @@ others).  Then:
 
 Standard library only; what it does goes to its standard error.
 """
+import importlib
 import json
 import re
 import os
@@ -40,16 +41,28 @@ rand = random.Random(7)
 me = None
 W = H = 0
 _env = os.environ
+LEVEL = int(_env.get('CONQ_LEVEL', '0'))
 # the set-up's answers, by option id: world 0 small, 1 normal, 2 large;
 # difficulty 0 Chieftain to 5 Deity; rivals: 7 - the civilizations;
 # barbarians 0 villages only
 WORLD_SIZES = {'Small': 0, 'Normal': 1, 'Large': 2}
 SETUP = {Ask.WORLD_SIZE: WORLD_SIZES.get(_env.get('CONQ_WORLD', 'Small'), 0),
-         Ask.DIFFICULTY: int(_env.get('CONQ_LEVEL', '0')),     # 0 Chieftain ... 5 Deity
+         Ask.DIFFICULTY: LEVEL,     # 0 Chieftain ... 5 Deity
          Ask.RIVALS: 7 - int(_env.get('CONQ_CIVS', '3')),
          Ask.BARBARIANS: 0}
-GOAL = _env.get('CONQ_GOAL', 'conquest')      # conquest or space
-WANT_GOV = ['Communism', 'Monarchy']
+class _Self:
+    """The bot as the strategy sees it: its state, read when asked."""
+    def __getattr__(self, k):
+        return globals()[k]
+
+
+SELF = _Self()
+# the strategy: what differs between ways to play (tools/bots/strategies, CONQ_STRATEGY)
+STRATEGY = _env.get('CONQ_STRATEGY', 'expand')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+S = importlib.import_module('strategies.' + STRATEGY)
+GOAL = _env.get('CONQ_GOAL', S.GOAL)          # conquest or space
+WANT_GOV = list(S.WANT_GOV)
 if GOAL == 'space':
     WANT_GOV = ['Republic', 'Monarchy']
 log_turn = 0
@@ -117,6 +130,13 @@ def best_attacker(known, skip=()):
     return max(c, key=lambda t: (attack_value(t), -t['cost']), default=None)
 
 
+def cheapest_soldier(known, skip=()):
+    """The cheapest unit that keeps martial law (a soldier: Warriors, Phalanx ...)."""
+    c = [t for t in land_soldiers(known) if defends(t) and t['id'] not in skip and t['attack'] > 0
+         and t['name'] != 'Fanatics']
+    return min(c, key=lambda t: (t['cost'], -defence_value(t)), default=None)
+
+
 def best_defender(known, skip=()):
     # (Fanatics: Fundamentalism's only)
     c = [t for t in land_soldiers(known) if defends(t) and t['id'] not in skip and t['name'] != 'Fanatics']
@@ -182,11 +202,6 @@ def space_path():
     return _space_path
 
 
-# conquest: the advances wanted, in order (each reached by its path)
-CONQUEST_GOALS = ('Bronze Working', 'Monarchy', 'Currency', 'Writing', 'Feudalism', 'Philosophy',
-                  'Monotheism', 'Invention', 'Gunpowder', 'University', 'Conscription', 'Railroad',
-                  'Industrialization', 'Communism', 'The Corporation', 'Tactics', 'Machine Tools',
-                  'Mobile Warfare', 'Robotics', 'Computers')
 NAVY_GOALS = ('Map Making', 'Navigation', 'Magnetism')
 DEFENCE_GOALS = ('Feudalism', 'Gunpowder', 'Conscription')      # (losing: these first)
 
@@ -210,17 +225,7 @@ def research_choice(q, known):
     by = {a['id']: a for a in rules['advances']}
     offered = {o['advance']: o['id'] for o in q['options'] if not o.get('disabled') and o.get('advance') in by}
     if GOAL == 'conquest':
-        main = CONQUEST_GOALS
-        if n_cities >= 20:
-            # (a big empire: unhappy under Monarchy; Michelangelo's Chapel (Monotheism), then
-            # Communism, Gunpowder first for Musketeers)
-            i = main.index('Gunpowder') + 1
-            main = main[:i] + ('Communism',) + tuple(g for g in main[i:] if g != 'Communism')
-        if n_cities >= 8 and n_ports:
-            # (a ship that crosses the open sea, to find the civilizations overseas: the Trireme
-            # keeps beside the coast; after Feudalism, before no enemy is left by land)
-            i = main.index('Feudalism') + 1
-            main = main[:i] + ('Navigation',) + main[i:]
+        main = tuple(S.research_goals(SELF))
         goals = (DEFENCE_GOALS if losing or truce() else ()) + (NAVY_GOALS if need_navy else ()) + main
         for g in goals:
             path = path_to(g, known)
@@ -264,6 +269,15 @@ PEACE_ASKS = (Ask.CEASEFIRE, Ask.PEACE, Ask.CEASEFIRE_FOR_GOLD, Ask.CEASEFIRE_FO
 WAR_ASKS = (Ask.DECLARE_WAR, Ask.BREAK_PEACE, Ask.BREAK_CEASEFIRE, Ask.ATTACK_RECENT_ALLY)
 
 
+struck = set()               # (the civilizations we declared war on)
+
+
+def would_break(civ):
+    """War declared, or a treaty broken, with civ (None: whoever is asked about)."""
+    return ready and not losing and not truce(civ) and civ not in peace_with and \
+        (civ is None or target_civ is None or civ == target_civ)
+
+
 def conquest_answer(q):
     """The conquest's diplomacy: war on the target only; peace when losing."""
     ask, civ = q.get('ask'), q.get('civ')
@@ -272,10 +286,13 @@ def conquest_answer(q):
     if ask in PEACE_ASKS:
         yes = losing or not ready or truce(civ) or civ in peace_with or \
             (civ is not None and target_civ is not None and civ != target_civ)
+        if LEVEL >= 5 and civ == target_civ and civ in struck and not losing:
+            yes = False                     # (Deity: our war, fought through: no cease-fire)
         return answer_role(q, Role.ACCEPT if yes else Role.REFUSE)
     if ask in WAR_ASKS:
-        yes = ready and not losing and not truce(civ) and civ not in peace_with and \
-            (civ is None or target_civ is None or civ == target_civ)
+        yes = would_break(civ)
+        if yes and (civ if civ is not None else target_civ) is not None:
+            struck.add(civ if civ is not None else target_civ)      # (a war of ours)
         return answer_role(q, (Role.DECLARE if ask == Ask.DECLARE_WAR else Role.BREAK) if yes else Role.CANCEL)
     if ask == Ask.TRIBUTE:
         return answer_role(q, Role.PAY if losing and q.get('gold', 0) <= last_gold else Role.REFUSE)
@@ -377,6 +394,9 @@ def answer(q, known=()):
     return {}
 
 
+destroyed = set()            # (the civilizations destroyed, by their names)
+
+
 def on_message(msg):
     text = ' '.join(msg.get('text', []))
     m = re.search(r'\) completes (.+?)\.', text)
@@ -384,6 +404,8 @@ def on_message(msg):
         k = imp_id(m.group(1))
         if k is not None and rules['improvements'][k - 1]['wonder']:
             wonders_gone[k] = True          # (built elsewhere: not to be begun)
+    if re.search(r'civilization destroyed by', text):
+        destroyed.add(text.split(' civilization')[0])
     if msg.get('city') and msg.get('civ') is not None:
         taken_by[msg['city']] = msg['civ']          # (note_captures: who took it)
     if msg.get('victory'):
@@ -496,9 +518,11 @@ class Turn:
         if self.squares[p][2] in (5, 6, 7) or not 3 <= p[1] < H - 3:     # (nor near the poles)
             return False
         cities = list(self.my_cities) + list(self.enemy_cities)
-        if not (all(dist(p, c) >= 3 for c in cities) and all(dist(p, c) >= 5 for c in self.enemy_cities)):
+        # (small cities close together, a square between: more of them, more shields and science,
+        # each easier to keep calm)
+        if not (all(dist(p, c) >= S.CITY_SPACING for c in cities) and all(dist(p, c) >= 5 for c in self.enemy_cities)):
             return False
-        return self.site_value(p) >= 12            # (the average square: about 0.8)
+        return self.site_value(p) >= S.SITE_MIN    # (the average square: about 0.8)
 
     def frontier(self, cont=None):
         """Seen land squares next to unseen ones (on a continent)."""
@@ -512,8 +536,16 @@ class Turn:
     def foes(self):
         """The civilizations to fight: those at war with us, and the target."""
         f = {o['civ'] for o in self.t['others'] if o['war']}
-        if target_civ is not None and ready:
-            f.add(target_civ)
+        if destroyed:
+            # (late: a civilization never met (one that rose again where another fell, its
+            # Settlers wandering) is the last in the way of the conquest)
+            met = {o['civ'] for o in self.t['others']}
+            f |= {e['owner'] for us in self.enemy_units.values() for e in us if e['owner'] not in met}
+            f |= {c['owner'] for c in self.enemy_cities.values() if c['owner'] not in met}
+            f |= {civ for _, civ in foe_seen.values() if civ not in met}      # (seen lately)
+        if target_civ is not None and ready and (target_civ in f or would_break(target_civ)):
+            f.add(target_civ)           # (a treaty with it only if it would be broken: else every
+                                        # attack asks, is called off, and the move is lost)
         if truce() and target_civ not in {o['civ'] for o in self.t['others'] if o['war']}:
             f.discard(target_civ)       # (the cease-fire made: kept)
         return f
@@ -539,7 +571,7 @@ last_parts = [0] * 6         # (the spaceship's parts, as the turn said)
 last_arrival = 0             # (its arrival, launched now)
 
 
-MAX_CITIES = int(_env.get('CONQ_MAX_CITIES', '255'))     # (no limit but good sites: the game's is 255 in all)
+MAX_CITIES = int(_env.get('CONQ_MAX_CITIES', S.MAX_CITIES or 255))     # (no limit but good sites: the game's is 255 in all)
 losing = False               # (cities lost lately: peace sought, defence first)
 ready = False                # (cities and an army enough for a war)
 target_civ = None            # (the one civilization at war with, by choice)
@@ -632,6 +664,8 @@ def war_account(T, best):
     army = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]) and not is_defender(u))
     theirs = sum(1 for us in T.enemy_units.values() for e in us if e['owner'] == target_civ)
     strong = army >= 2 * len(T.my_cities) and army >= 3 * theirs
+    if LEVEL >= 5 and not losing:
+        return                              # (Deity: the war fought through, no cease-fire)
     if target_civ is not None and now >= truce_until and not strong and \
             counted('lost', now, target_civ) - counted('took', now, target_civ) >= 2:
         truce_until = now + 20
@@ -706,15 +740,104 @@ def imp_ok(T, c, known, name):
     return ('improvement', i)
 
 
-CONQUEST_WONDERS = ("King Richard's Crusade", "Michelangelo's Chapel", "Sun Tzu's War Academy",
-                    "Leonardo's Workshop", 'Pyramids', 'Great Library')
+forge_ids = set()            # (the military cities: veteran attackers, made at home elsewhere)
+trade_ids = set()            # (the trade cities: every trade improvement)
+
+
+def site_potential(T, c):
+    """(shields, trade) a city's squares could give: hills, forest, mountains and specials
+    for shields; the ocean, rivers, the grassland, plains and desert a road gives trade, and
+    specials for trade."""
+    sh = tr = 0
+    for dx, dy in rules['city_squares'][:20]:
+        s = T.squares.get(wrap((c['x'] + dx, c['y'] + dy)))
+        if not s:
+            continue
+        ter = rules['terrain'][s[2]]
+        sh += ter['shields'] + (2 if s[2] == 4 else 0) + (1 if s[3] and s[2] in (3, 4, 5) else 0)
+        tr += ter.get('trade', 0) + (1 if s[4] else 0) + (1 if s[2] in (0, 1, 2) else 0) + \
+            (1 if s[3] and s[2] in (0, 10) else 0)
+    return sh, tr
+
+
+def special_cities(T):
+    """The military cities (one for each eight cities) and the trade cities (one for each ten),
+    from six cities, chosen away from the front: by what they make now and what their squares
+    could give. Kept while they are ours."""
+    global forge_ids, trade_ids
+    cs = {x['id']: x for x in T.t['cities']}
+    n = len(cs)
+    if GOAL != 'conquest' or n < 6:
+        forge_ids, trade_ids = set(), set()
+        return
+
+    def ok(i):
+        return i in cs and not near_enemy(T, (cs[i]['x'], cs[i]['y']), 7)
+    # (kept while ours: enemy units passing near would otherwise move the role about, and the
+    # Barracks and Library built for it would be wasted)
+    forge_ids = {i for i in forge_ids if i in cs}
+    trade_ids = {i for i in trade_ids if i in cs and i not in forge_ids}
+    pot = {i: site_potential(T, cs[i]) for i in cs if ok(i)}
+    free = [i for i in pot if i not in forge_ids and i not in trade_ids]
+    while S.FORGES_PER and len(forge_ids) < max(1, n // S.FORGES_PER) and free:
+        i = max(free, key=lambda i: (2 * cs[i]['shields'] + pot[i][0], i))
+        forge_ids.add(i)
+        free.remove(i)
+        log('military city:', cs[i]['name'])
+    while S.TRADES_PER and len(trade_ids) < max(1, n // S.TRADES_PER) and free:
+        i = max(free, key=lambda i: (2 * cs[i]['trade'] + pot[i][1], i))
+        trade_ids.add(i)
+        free.remove(i)
+        log('trade city:', cs[i]['name'])
+
+
+TRADE_ORDER = (('Library', 0), ('MarketPlace', 0), ('Harbor', 0), ('Courthouse', 0), ('Aqueduct', 7),
+               ('University', 0), ('Bank', 0), ('Sewer System', 11), ('Stock Exchange', 0), ('Research Lab', 0))
+
+
+def rehome(T, known):
+    """The military cities' attackers made at home in a city they are in that keeps fewer units
+    than its government supports free: the military cities' shields go on new ones."""
+    free = {'Republic': 0, 'Democracy': 0, 'Fundamentalism': 10}.get(this_gov, 3)
+    if not forge_ids or not free:
+        return
+    by_index = {x['index']: x for x in T.t['cities']}
+    forges = {x['index'] for x in T.t['cities'] if x['id'] in forge_ids}
+    kept = {}
+    for u in T.units:
+        kept[u['home_city']] = kept.get(u['home_city'], 0) + 1
+    for u in T.units:
+        here = T.my_cities.get((u['x'], u['y']))
+        if not here or u['home_city'] not in forges or here['index'] in forges or \
+                not attacks(rules['unit_types'][u['type']]) or kept.get(here['index'], 0) >= free or \
+                here['index'] not in by_index:
+            continue
+        r = act(known, action='home_city', unit=u['index'])
+        if r['ok']:
+            kept[here['index']] = kept.get(here['index'], 0) + 1
+            kept[u['home_city']] -= 1
+            u['home_city'] = here['index']
+
+
+def trade_build(T, c, known):
+    """The trade city's next trade improvement (its growth too: Harbor, Aqueduct, Sewer)."""
+    for name, size in TRADE_ORDER:
+        if c['size'] >= size and (name != 'Harbor' or T.coastal((c['x'], c['y']))):
+            w = imp_ok(T, c, known, name)
+            if w:
+                return w
+    return None
 
 
 def econ_build(T, c, known):
     """A conquest city's improvement, if it is worth one now."""
     size, coastal = c['size'], T.coastal((c['x'], c['y']))
     trade = c['trade']
-    for name, ok in (('Temple', size >= 5), ('Harbor', coastal and size >= 2), ('Library', trade >= 3),
+    palace = imp_id('Palace')
+    capital = next(((x['x'], x['y']) for x in T.t['cities'] if palace in x['improvements']), None)
+    far = capital is not None and dist(capital, (c['x'], c['y'])) >= 8 and this_gov != 'Communism'
+    for name, ok in (('Courthouse', far and size >= 3),   # (far from the capital: its trade lost to corruption)
+                     ('Temple', size >= 5), ('Harbor', coastal and size >= 2), ('Library', trade >= 3),
                      ('MarketPlace', trade >= 7), ('Granary', size >= 6),
                      ('Aqueduct', size >= 7), ('Colosseum', size >= 8 and c['unhappy'] >= c['happy']),
                      ('University', size >= 6), ('Courthouse', size >= 6), ('Bank', size >= 7),
@@ -725,12 +848,6 @@ def econ_build(T, c, known):
             if w:
                 return w
     return None
-
-
-# (content citizens first: the Hanging Gardens, one more happy in every city; Michelangelo's
-# Chapel, a Cathedral in each)
-WONDERS = ('Hanging Gardens', "Michelangelo's Chapel") + \
-    tuple(w for w in CONQUEST_WONDERS if w not in ('Hanging Gardens', "Michelangelo's Chapel"))
 
 
 def is_wonder(k):
@@ -788,7 +905,8 @@ def wonder_build(T, c, known):
     cur = c['building'].get('improvement')
     if is_wonder(cur) and not wonders_gone.get(cur):
         return ('improvement', cur)
-    for n in WONDERS:
+    # (Deity: the others ahead in advances; the Great Library gives those two of them know)
+    for n in S.wonders(SELF):
         w = imp_ok(T, c, known, n)
         if w and not wonders_gone.get(w[1]):
             return w
@@ -798,14 +916,35 @@ def wonder_build(T, c, known):
 wonders_gone = {}            # (wonders built elsewhere: the build refused)
 
 
-def wanted_defenders(T, c):
+def note_wonders_gone(T):
+    """A wonder ours builds with its shields all there, not finished: another civilization's
+    (the game moves its own cities off it, not a human's; the shields would pile up)."""
+    for x in T.t['cities']:
+        k = x['building'].get('improvement')
+        if is_wonder(k) and not wonders_gone.get(k) and x['shield_box'] >= rules['improvements'][k - 1]['cost']:
+            wonders_gone[k] = True
+            log(rules['improvements'][k - 1]['name'], 'built elsewhere: not finished in', x['name'])
+
+
+def wanted_defenders(T, c, martial=True):
+    """The units a city keeps: its defenders (martial=False), and at Deity those keeping
+    martial law."""
     at = (c['x'], c['y'])
     front = near_enemy(T, at, 7)
     # (deep inside our land: one; near the enemy: two)
     n = 2 if front or (T.at_war and c['size'] >= 6 and near_enemy(T, at, 12)) else 1
     if at == getattr(T, 'stage', None):
         n += 1                              # (the gathering city: one to go with each group)
-    return n + (1 if losing and front and c['size'] >= 5 else 0)
+    n += 1 if losing and front and c['size'] >= 5 else 0
+    if martial and LEVEL >= 5 and this_gov in ('Monarchy', 'Communism') and c['size'] >= 3:
+        # (Deity: martial law, each unit calming an unhappy citizen: at the front three; inside,
+        # as many as there are unhappy citizens or entertainers to calm)
+        if front:
+            n = max(n, 3)
+        else:
+            have = len(getattr(T, 'garrison', {}).get(at, []))
+            n = max(n, min(3, have + c['unhappy'] + c['specialists']))
+    return n
 
 
 def play(t):
@@ -828,6 +967,7 @@ def play(t):
     n = len(t['cities'])
     global n_cities, n_ports
     n_cities = n
+    note_wonders_gone(T)
     n_ports = sum(1 for c in T.my_cities if T.coastal(c))
     city_history.append((t['turn'], n))
     del city_history[:-60]
@@ -842,7 +982,7 @@ def play(t):
     # (at war with six cities; with four when an enemy city is near ours)
     near_home = any(T.cont.get(p) in T.home and min((dist(p, m) for m in T.my_cities), default=99) <= 12
                     for p in T.enemy_cities)
-    ready = GOAL == 'conquest' and (n >= 6 or (n >= 4 and near_home)) and army >= 4
+    ready = S.ready(SELF, n, army, near_home)
     if GOAL == 'conquest':
         choose_target(T)
     if t['turn'] - log_turn >= 10 or t['turn'] < 3:
@@ -880,6 +1020,13 @@ def play(t):
     riots = sum(1 for c in t['cities'] if c['unhappy'] > c['happy'])     # (disorder at the turn's end)
     most = civ['max_rate']
     lux = min(4, civ['luxury'] + 2) if riots > max(1, n // 6) else max(0, civ['luxury'] - 1)
+    if LEVEL >= 5:
+        # (Deity: entertainers in a third of the cities: luxuries up, to put them back to work)
+        idle = sum(1 for c in t['cities'] if c['specialists'] > 0)
+        if idle > n // 3:
+            lux = max(lux, min(2, civ['luxury'] + 1))     # (at most 20%: science its share)
+        elif idle >= n // 6 and riots <= max(1, n // 6):
+            lux = max(lux, civ['luxury'])   # (kept)
     tax = 3 if civ['gold'] > 150 else 5 if civ['gold'] < 40 else 4
     if GOAL == 'space':
         tax = 3 if civ['gold'] > 100 else 4
@@ -889,6 +1036,7 @@ def play(t):
     if lux > most:
         tax = min(most, tax + lux - most)
         lux = 10 - tax - sci
+    tax, sci, lux = S.rates(SELF, civ, tax, sci, lux)
     if (tax, sci) != (civ['tax'], civ['science']) and lux <= most:
         act(known, action='rates', tax=tax, science=sci)
 
@@ -905,6 +1053,7 @@ def play(t):
         if v['id'] in marching and v['orders'] == 11 and tuple(v['goto']) in T.enemy_cities:
             T.committed[tuple(v['goto'])] = T.committed.get(tuple(v['goto']), 0) + 1
     T.scouting = []                     # (the goals of the attackers looking for the enemy)
+    T.hunting = []                      # (the enemy units hunted, no city of theirs left)
     T.stage = None
     if T.target_city:
         mine = [c for c in T.my_cities if T.cont.get(c) == T.cont.get(T.target_city)]
@@ -954,6 +1103,9 @@ def play(t):
             garrison.setdefault((v['x'], v['y']), []).append(v)
     for g in garrison.values():
         g.sort(key=lambda v: (-defence_value(rules['unit_types'][v['type']]) * (1.5 if v['veteran'] else 1), v['index']))
+    T.garrison = garrison
+    special_cities(T)
+    rehome(T, known)
     need = {p: wanted_defenders(T, c) - len(garrison.get(p, [])) for p, c in T.my_cities.items()}
     for v in T.units:                   # (those on their way)
         if is_defender(v) and v['orders'] == 11 and tuple(v['goto']) in need:
@@ -1040,6 +1192,7 @@ def play(t):
     settlers_coming = n_settlers - working - len(crew) + sum(1 for c in t['cities'] if c['building'].get('unit_type') in settler_ids)
     spies = sum(1 for u in T.units if rules['unit_types'][u['type']]['role'] == 6) + \
         sum(1 for c in t['cities'] if 'unit_type' in c['building'] and rules['unit_types'][c['building']['unit_type']]['role'] == 6)
+    steal_from = steal_targets(T)
     army = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]))
     army_ok = army >= max(3, n // 2) and not losing
     # (an enemy city near: an army early, from every other city)
@@ -1078,7 +1231,9 @@ def play(t):
         # (a better defender than the worst there: built, the old one then disbanded)
         # (a few cities at a time, the front first)
         # (all at once away from the front; at it, a few at a time: its builds are soldiers)
-        upgrade = defender and g and \
+        # (not the cheap units keeping martial law inside)
+        martial_only = LEVEL >= 5 and not front and len(g) > wanted_defenders(T, c, martial=False)
+        upgrade = defender and g and not martial_only and \
             defence_value(rules['unit_types'][g[-1]['type']]) * 1.6 <= defence_value(defender) and \
             (not front or upgrading.get(c['id'], -99) > t['turn'] - 10 or
              sum(1 for k in upgrading.values() if k > t['turn'] - 10) < max(2, n // 4))
@@ -1109,8 +1264,18 @@ def play(t):
             scout = None                    # (enough under way)
         ship = sea_ship_wanted(T, known) if T.coastal(at) and c['size'] >= 3 and not front and \
             scout_port_ok(T, at) else None
-        if need_def:
+        own = None if need_def else S.build(SELF, T, c, known, {
+            'attacker': attacker, 'defender': defender, 'front': front, 'upkeep_ok': upkeep_ok,
+            'temple': temple, 'building_settlers': building_settlers, 'cur': cur, 'n': n,
+            'expand': expand, 'improve': improve and working + settlers_coming < workers_wanted(n) // 2})
+        if own:
+            want = own                      # (the strategy's)
+        elif need_def:
             want = ('unit_type', defender['id'])
+            if len(g) >= wanted_defenders(T, c, martial=False):
+                cheap = cheapest_soldier(known, skip=unbuildable)
+                if cheap:
+                    want = ('unit_type', cheap['id'])       # (martial law only: the cheapest)
         elif scout and not front:
             want = ('unit_type', scout['id'])          # (one to explore)
             if scout_coming.get(c['id'], -99) <= t['turn'] - 15:
@@ -1118,9 +1283,16 @@ def play(t):
         elif ship and (not sea_coming or cur == ('unit_type', ship['id'])):
             want = ('unit_type', ship['id'])           # (a ship to explore the seas, carrying an explorer)
             sea_coming.append(t['turn'])
-        elif (c['disorder'] or c['unhappy'] >= max(1, c['happy']) or c['specialists'] > 0) and temple and \
-                temple not in c['improvements'] and c['size'] >= 3:
+        elif temple and temple not in c['improvements'] and \
+                ((LEVEL >= 5 and c['size'] >= 2) or      # (Deity: citizens born unhappy; a Temple early)
+                 ((c['disorder'] or c['unhappy'] >= max(1, c['happy']) or c['specialists'] > 0) and c['size'] >= 3)):
             want = ('improvement', temple)
+        elif c['id'] in trade_ids and trade_build(T, c, known):
+            want = trade_build(T, c, known)               # (the trade city: no settlers, no soldiers)
+        elif c['id'] in forge_ids and attacker and imp_ok(T, c, known, 'Barracks'):
+            want = imp_ok(T, c, known, 'Barracks')        # (the military city: veterans)
+        elif c['id'] in forge_ids and attacker:
+            want = ('unit_type', attacker['id'])          # (made at home in other cities: rehome())
         elif need_navy and at == T.port and ship_wanted(T, known) and GOAL == 'conquest':
             want = ('unit_type', ship_wanted(T, known)['id'])   # (before settlers: the port is the biggest city)
         elif building_settlers and c['size'] >= 2 and (expand or improve or road):
@@ -1146,9 +1318,8 @@ def play(t):
                 c['shields'] >= 6 and not front:
             want = ('unit_type', warship['id'])          # (the coast guarded against their ships)
             guards += 1
-        elif diplomat and spies < 2 and front and not losing and c['size'] >= 3 and \
-                any(e['owner'] in T.foes() and T.cont.get(p) == T.cont.get(at) and p not in stolen
-                    for p, e in T.enemy_cities.items()):
+        elif diplomat and spies < min(6, len(steal_from)) and not losing and c['size'] >= 3 and \
+                any(T.cont.get(p) == T.cont.get(at) and dist(p, at) <= 12 for p in steal_from):
             want = ('unit_type', diplomat['id'])
             spies += 1
         elif at == T.stage and army_ok and imp_ok(T, c, known, 'Barracks') and c['shields'] >= 4:
@@ -1329,7 +1500,8 @@ def to_work(T, c, known):
     for k in free:
         if c['specialists'] <= 0:
             break
-        r = act(known, action='work', city=c['index'], square=k, work=True)
+        # (quiet: a square another city works, or no entertainer after all, is no news)
+        r = act(known, quiet=True, action='work', city=c['index'], square=k, work=True)
         if not r['ok'] and 'specialist' in r.get('error', ''):
             break                           # (none left, whatever the turn's start said)
         if not r['ok'] or not r.get('city'):
@@ -1378,12 +1550,12 @@ def land_jobs(T, known):
                 job = ('pollution', 0)
             elif not worked:
                 continue
+            elif not imp & 0x30 and s[2] in (0, 1, 2) and (bridges or not s[4]):
+                job = ('road', 1)                   # (first: trade, and the army's way)
             elif not imp & 0xc and s[2] in IRRIGABLE and \
                     (s[4] or any(T.ocean(n) or n in T.my_cities or (n in T.squares and (T.squares[n][4] or T.squares[n][5] & 4))
                                  for n in neighbours(q))):
                 job = ('irrigation', 1)
-            elif not imp & 0x30 and s[2] in (0, 1, 2) and (bridges or not s[4]):
-                job = ('road', 1)                   # (trade: as wanted as the food)
             elif not imp & 0xc and s[2] == 4:
                 job = ('mine', 2)                   # (hills no water reaches: shields)
             else:
@@ -1392,7 +1564,30 @@ def land_jobs(T, known):
                 continue
             if q not in jobs or job[1] < jobs[q][1]:
                 jobs[q] = job
+    # (then roads joining each city to its nearest on the same land: the army moves a square for a
+    # third of a move)
+    mine = list(T.my_cities)
+    for a in mine:
+        near = [b for b in mine if b != a and T.cont.get(b) == T.cont.get(a) and dist(a, b) <= 8]
+        if not near:
+            continue
+        b = min(near, key=lambda b: (dist(a, b), b))
+        if (b, a) in _joined_pairs(T):
+            continue
+        _joined_pairs(T).add((a, b))
+        for q in land_path(T, a, b)[1:-1]:
+            s = T.squares.get(q)
+            if s is None or s[5] & 0x30 or (s[4] and not bridges) or q in T.enemy_units:
+                continue
+            if no_work.get((q, 'road'), -99) > T.t['turn'] - 30:
+                continue
+            if q not in jobs:
+                jobs[q] = ('road', 2)
     return jobs
+
+
+def _joined_pairs(T):
+    return T.__dict__.setdefault('_joined', set())
 
 
 def work(T, u, known, jobs, taken):
@@ -1687,8 +1882,9 @@ def board(T, u, known):
 
 
 def workers_wanted(n):
-    """Settlers (Engineers) improving the land: one for each three cities, sixteen at most."""
-    return min(16, max(2, n // 3))
+    """Settlers (Engineers) improving the land: one for each two cities, twenty-four at most
+    (roads to build: trade, and the army's way)."""
+    return min(24, max(2, n // 2))
 
 
 def charge_turns(ut):
@@ -1944,18 +2140,25 @@ def guard(T, u, ut, known, garrison, need, defender):
         act(known, action='goto', unit=u['index'], to=list(p))
 
 
+def steal_targets(T):
+    """Enemy cities (at war with us) not stolen from yet: each gives one advance."""
+    foes = T.foes()
+    return [p for p, e in T.enemy_cities.items() if p not in stolen and e['owner'] in foes]
+
+
 def spy(T, u, known):
-    """A Diplomat (or Spy): to the target's nearest city, to steal an advance."""
+    """A Diplomat (or Spy): to the nearest enemy city not stolen from, one to each city."""
     at = (u['x'], u['y'])
     here = T.cont.get(at)
-    foes = T.foes()
-    cities = [p for p, e in T.enemy_cities.items() if T.cont.get(p) == here and p not in stolen
-              and e['owner'] in foes]
+    going = T.__dict__.setdefault('spy_goals', set())
+    cities = [p for p in steal_targets(T) if T.cont.get(p) == here]
+    cities = [p for p in cities if p not in going] or cities
     if not cities:
         if at not in T.my_cities and u['orders'] != 11 and T.my_cities:
             act(known, action='goto', unit=u['index'], to=list(min(T.my_cities, key=lambda c: dist(c, at))))
         return
     g = min(cities, key=lambda p: dist(p, at))
+    going.add(g)
     if dist(g, at) <= 1:
         stolen.add(g)
         log('diplomat enters', T.enemy_cities[g]['name'])
@@ -2055,8 +2258,22 @@ def ship_wanted(T, known):
 
 
 def overseas_targets(T):
+    """Their cities over the sea; no city of theirs known anywhere, their units on other land."""
     foes = T.foes()
-    return [c for c, e in T.enemy_cities.items() if T.cont.get(c) not in T.home and e['owner'] in foes]
+    out = [c for c, e in T.enemy_cities.items() if T.cont.get(c) not in T.home and e['owner'] in foes]
+    if not out and not T.enemy_cities:
+        out = [p for p, us in T.enemy_units.items() if T.land(p) and T.cont.get(p) not in T.home
+               and any(e['owner'] in foes for e in us)]
+        if not out:
+            # (out of sight now: where they were seen, these fifty turns)
+            out = [p for p, (_, civ) in foe_seen.items() if civ in foes and T.land(p)
+                   and T.cont.get(p) not in T.home]
+    return out
+
+
+def target_name(T, p):
+    """A landing's target, for the log: the city's name, else where their units were."""
+    return T.enemy_cities[p]['name'] if p in T.enemy_cities else 'their units at %s' % (p,)
 
 
 def choose_port(T):
@@ -2147,7 +2364,7 @@ def navy(T, known):
         if m['phase'] == 'sail' and m['stuck'] >= 3:
             bad = m.setdefault('bad', set())
             bad.add(m['target'])
-            log('no way to', T.enemy_cities.get(m['target'], {}).get('name'), ': another landing')
+            log('no way to', target_name(T, m['target']), ': another landing')
             far2 = [c for c in far if c not in bad] or far
             m['target'] = min(far2, key=lambda c: dist(c, at))
             lf = landing_for(T, m['target'])
@@ -2155,7 +2372,7 @@ def navy(T, known):
                 m['landing'], m['shore'] = lf
             m['stuck'] = 0
         if m['phase'] == 'sail':
-            if m['target'] not in T.enemy_cities:
+            if m['target'] not in far:
                 m['phase'] = 'gather' if not load else 'sail'
                 if far:
                     m['target'] = min(far, key=lambda c: dist(c, at))
@@ -2174,7 +2391,7 @@ def navy(T, known):
                         for v in load:
                             r = act(known, action='move', unit=v['index'], to=list(shore))
                             if r['ok']:
-                                log('landed', rules['unit_types'][v['type']]['name'], 'at', shore, 'near', T.enemy_cities[m['target']]['name'])
+                                log('landed', rules['unit_types'][v['type']]['name'], 'at', shore, 'near', target_name(T, m['target']))
                     m['phase'] = 'gather'
                     m['waited'] = 0
                 elif ship['orders'] != 11:
@@ -2218,7 +2435,7 @@ def navy(T, known):
                 m['landing'], m['shore'] = lf
                 m['phase'] = 'sail'
                 m['stuck'] = 0
-                log('sails with', len(load), 'units for', T.enemy_cities[m['target']]['name'])
+                log('sails with', len(load), 'units for', target_name(T, m['target']))
                 r = act(known, action='goto', unit=ship['index'], to=list(m['landing']))
                 if not r['ok']:
                     log('no way by sea to', m['landing'])
@@ -2299,6 +2516,7 @@ hard = set()                 # (cities that held: left until better attackers)
 hard_attacker = None         # (the attacker kind they held against)
 
 
+gathering = {}               # our city -> the turn a group began gathering there
 foe_seen = {}                # square -> (turn, civ): where the others' units and cities were seen
 seen_count = {}              # enemy city -> the units last seen in it
 ships_seen = {}              # square -> the turn the others' ships were seen there (50 turns)
@@ -2474,14 +2692,16 @@ def attack(T, u, ut, known):
         if u['id'] not in marching and at == stage:
             group = [v for v in T.units if (v['x'], v['y']) == at and attacks(rules['unit_types'][v['type']])
                      and v['hp'] * 2 >= rules['unit_types'][v['type']]['hp']]
-            # (the group as big as the city needs; less only when the attackers not already marching
-            # elsewhere are fewer: then all of them)
-            free = sum(1 for v in T.units if attacks(rules['unit_types'][v['type']]) and v['id'] not in marching
-                       and v['hp'] * 2 >= rules['unit_types'][v['type']]['hp'])
-            if len(group) < min(group_needed(T, g, ut), max(3, free)):
+            # (the whole group the city needs: one sent short is beaten a few at a time; after
+            # fifteen turns' waiting, three-quarters of it)
+            needed = group_needed(T, g, ut)
+            since = gathering.setdefault(at, T.t['turn'])
+            short_ok = T.t['turn'] - since >= 15 and len(group) >= max(3, (3 * needed + 3) // 4)
+            if len(group) < needed and not short_ok:
                 if u['orders'] not in (1, 2):
                     act(known, action='fortify', unit=u['index'])
                 return
+            gathering.pop(at, None)
             # (a city two groups have not taken: left until better attackers)
             held[g] = held.get(g, 0) + 1
             if held[g] > 2:
@@ -2507,6 +2727,16 @@ def attack(T, u, ut, known):
                 act(known, action='goto', unit=e['index'], to=list(g))
         marching.add(u['id'])
         act(known, action='goto', unit=u['index'], to=list(g))
+        return
+    prey = [p for p, us in T.enemy_units.items() if T.cont.get(p) == here and p not in T.enemy_cities
+             and any(e['owner'] in foes for e in us)]
+    if prey and not T.enemy_cities:
+        # (no city left: their units hunted, four to each)
+        free = [p for p in prey if sum(1 for q in T.hunting if q == p) < 4] or prey
+        g = min(free, key=lambda p: dist(p, at))
+        T.hunting.append(g)
+        if not (u['orders'] == 11 and tuple(u['goto']) == g):
+            act(known, action='goto', unit=u['index'], to=list(g))
         return
     f = T.frontier(here) if not (T.port and overseas_targets(T)) else []
     if f:

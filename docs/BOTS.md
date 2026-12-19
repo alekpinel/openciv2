@@ -29,15 +29,17 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
 
 * **Cities:** it founds cities while good sites are left (`CONQ_MAX_CITIES` sets a limit), a
   site judged by the food its squares can give (grassland, the ocean, rivers and specials most;
-  hills, forest and mountains little). Settlers come from cities that can spare the citizen and
+  hills, forest and mountains little); small cities close together, a square between them
+  (more cities: more shields and science, each easier to keep calm). Settlers come from cities that can spare the citizen and
   the food (size 3 and a food a turn over, or size 5), and only with a site within fifteen
   squares on its continent (the settlers go no farther; under eight cities, unseen land within
   twelve), Engineers once Settlers are obsolete. Coastal cities with much ocean build a
   Harbor early.
-* **The land:** Settlers (Engineers, counting two) work it, one for each three cities, sixteen at
-  most, built before more cities while fewer than half of them are had; its own and not the game's
-  automation: pollution cleaned first, then the squares the cities work irrigated and given roads,
-  then mines on their hills no water reaches. More are disbanded in a city.
+* **The land:** Settlers (Engineers, counting two) work it, one for each two cities, twenty-four
+  at most, built before more cities while fewer than half of them are had; its own and not the
+  game's automation: pollution cleaned first, then roads on the grassland, plains and desert the
+  cities work (trade, and the army's way), then those squares irrigated, then mines on their hills
+  no water reaches, then roads joining each city to its nearest within eight squares. More are disbanded in a city.
 * **Research:** it follows a list of goals (Monarchy, Currency, Writing, Feudalism, Monotheism,
   Invention, Gunpowder and on to Mobile Warfare), then Monarchy and Communism as governments;
   with twenty cities or more, Communism right after Gunpowder (a big empire is unhappy under
@@ -55,7 +57,17 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   once the units have moved (a unit gone takes its martial law with it).
 * **Defence:** each city keeps the best defender known, two near the enemy. An older one is
   replaced and then disbanded.
-* **Building:** the cities away from the front build Libraries (from 3 trade), MarketPlaces,
+* **Military and trade cities:** from six cities, one military city for each eight and one
+  trade city for each ten, chosen away from the front (then kept while ours), by what they make
+  and by what their squares could give (hills, forest, mountains and specials for shields; the ocean, rivers,
+  roadable land and specials for trade). A military city builds Barracks, then veteran
+  attackers all the time, which take as their home a city they pass that keeps fewer units than
+  its government supports free (its shields go on new ones); a trade city builds Library,
+  MarketPlace, Harbor, Courthouse, University, Bank and on, and no Settlers or soldiers.
+  At Deity, martial law: an inner city keeps only as many units as it has unhappy citizens or
+  entertainers to calm (three at most), the cheapest soldier, not its best defender.
+* **Building:** the cities away from the front build Courthouses first when eight squares or
+  more from the capital (not under Communism: its trade otherwise lost to corruption), Libraries (from 3 trade), MarketPlaces,
   Harbors and so on (half of them while the army grows, all once it is big enough). A city builds
   another attacker only with two shields to spare after its units' upkeep (one each beyond the
   three its government keeps up free; none free in a Republic or Democracy), or with fewer than
@@ -65,20 +77,32 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   two at least), the best producing city away from the front begins a wonder (the Hanging
   Gardens and Michelangelo's Chapel first; those another civilization has built are passed
   over), and the cities within ten squares of it send Caravans to help build it. A wonder begun
-  is finished in a war. Once the others' ships are seen, a few warships (Ironclads and on) guard
+  is finished in a war. One with all its shields that is still not finished was built by another
+  civilization (the game moves only its own cities off it, not a human's): it is given up, and
+  the shields go to the next wonder. Once the others' ships are seen, a few warships (Ironclads and on) guard
   the coastal cities nearest them and attack ships beside them.
+* **Deity:** citizens are born unhappier and the others out-produce it, so: a Temple in
+  every city from size 2; under Monarchy or Communism, units keeping martial law in cities of size 3 and up
+  (three at the front; inside, as many as there are citizens to calm); luxuries up (to 20% at most, science keeping its share) while a third of its cities keep
+  entertainers; a war of its own only with twelve attackers, fought through without a cease-fire
+  unless it is losing cities.
 * **War:** it fights one civilization at a time, the nearest, and makes peace with the others;
-  with six cities, or four when an enemy city is near (half its cities then build attackers). It
+  with six cities, or four when an enemy city is near (at Deity ten, or eight, and eight
+  attackers) (half its cities then build attackers). A civilization it has a cease-fire or
+  peace with is attacked only when it would break the treaty. It
   seeks peace with all when it is losing cities, and trades advances in talks. Losing cities to
   its target, it seeks a cease-fire until it has better attackers, unless its army is two
   attackers for each of its cities and three times the enemy's seen. Diplomats steal
-  advances from those at war with it.
+  advances from those at war with it: one for each of their cities not yet stolen from (six at
+  most), built in cities within twelve squares of one, one Diplomat to each city. At Deity the
+  Great Library is its first wonder (the others ahead: it gives the advances two of them know).
 * **Attack:** it builds the attacker strongest against the defenders it expects in the city it
   goes for next: those seen there, or with that civilization, judged as the game does (terrain,
   fortified, City Walls in a big city, Pikemen against two-move horse). Attackers gather in the
   city nearest it, which builds Barracks, and set off with a defender in a group big enough for
   the defenders expected (one and a half to four attackers each, by the odds; more after a group
-  failed), with a defender for each five attackers. Tired units (part of their move used) rest
+  failed), with a defender for each five attackers. A group waits for all of them (one sent short
+  is beaten a few at a time); after fifteen turns' waiting, three-quarters will do. Tired units (part of their move used) rest
   rather than attack at part strength. Several cities are attacked at once: one with enough on their way is left to them. A
   city that holds against two groups is left until better attackers are known, three staying
   beside it to block it. With no enemy city known, six attackers look for the enemy, at the
@@ -98,11 +122,28 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   offers to swap world maps one time in two, to trade advances the other.
 
 When no enemy is left within reach by land, two ships explore the seas,
-and the attackers gather in a port, board ships and land beside an enemy city. With
+and the attackers gather in a port, board ships and land beside an enemy city. Once it
+has destroyed a civilization, it also fights those it has never met (one that rose again
+where another fell, its Settlers wandering with no city): with no enemy city known, their
+units are hunted, on its land or over the sea where they were last seen. With
 `CONQ_GOAL=space` it plays for the spaceship instead (peace, Republic, science, the Apollo
 Program, the parts, the launch). In a test game it
 destroyed the Germans, the Chinese and the French (the Chinese's rebels) by A.D. 780, turn 240,
 with a score of 1008, and the game ended.
+
+**Strategies.** What differs between ways to play is a strategy, chosen with
+`CONQ_STRATEGY=NAME`: a module in `tools/bots/strategies` that sets the research goals, the
+rates, what cities build before the bot's own rules, when to go to war, the wonders, the
+government, how far apart cities are and how many, and the military and trade cities. Moving
+units, the odds, the cities' work, the roads and the ships are the bot's own, shared by all.
+A strategy imports `expand` and changes only what it plays differently.
+
+| Strategy | Plays |
+|---|---|
+| `expand` (the default) | what is described above |
+| `elephants` | Polytheism and Monarchy, then no research (taxes up); every city past the first four builds Elephants (veterans from the military cities); a war with four cities and six attackers; research again once cities are being lost, a city has held against two groups, or after turn 200 |
+| `turtle` | twelve cities at most, three squares apart; every city builds the trade improvements, the science wonders first; the Republic; research to Artillery and Armor; no war of its own before Artillery and twelve attackers, then the bot's wars, one civilization after another |
+| `space` | turtle's twelve cities, three squares apart, for a space victory: the space game (`CONQ_GOAL=space`), no war of its own |
 
 ## Starting a game
 

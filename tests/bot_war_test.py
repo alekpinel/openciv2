@@ -411,6 +411,106 @@ class Land(unittest.TestCase):
         finally:
             C.n_cities, C.n_ports = saved
 
+    def test_a_wonder_full_but_not_finished_is_given_up(self):
+        # (another civilization completed it: the game leaves a human's city on it, the shields
+        # piling up; the bot gives it up)
+        C.rules['improvements'] = [{'id': 1, 'name': 'Temple', 'wonder': False, 'cost': 40},
+                                   {'id': 2, 'name': "King Richard's Crusade", 'wonder': True, 'cost': 300}]
+        try:
+            c = dict(self.city(10, 10), building={'improvement': 2}, shield_box=290)
+            C.note_wonders_gone(self.turn(cities=[c]))
+            self.assertFalse(C.wonders_gone.get(2))                     # (not all there yet)
+            c['shield_box'] = 300
+            C.note_wonders_gone(self.turn(cities=[c]))
+            self.assertTrue(C.wonders_gone.get(2))
+        finally:
+            C.wonders_gone.pop(2, None)
+            C.rules['improvements'] = []
+
+    def test_a_civilization_never_met_is_hunted_once_one_is_destroyed(self):
+        T = self.turn(units=[self.unit(0, 0, 10, 10)])
+        T.t['seen_units'] = [{'owner': 5, 'type': 4, 'x': 20, 'y': 10}]
+        T.enemy_units = {(20, 10): T.t['seen_units']}
+        self.assertNotIn(5, T.foes())                                   # (early: left alone)
+        C.destroyed.add('Chinese')
+        try:
+            self.assertIn(5, T.foes())
+            T.hunting, T.scouting = [], []
+            C.attack(T, T.units[0], SOLDIER, set())
+            self.assertEqual(self.acts[-1], {'action': 'goto', 'unit': 0, 'to': [20, 10]})
+        finally:
+            C.destroyed.clear()
+
+    def test_a_cease_fire_it_would_not_break_is_kept(self):
+        # (losing: the cease-fire would not be broken, so its side is not attacked; each attack
+        # would ask, be called off, and lose the move)
+        T = self.turn()
+        T.t['others'] = [{'civ': 5, 'name': 'Chinese', 'war': False, 'ceasefire': True, 'peace': False}]
+        saved = (C.target_civ, C.ready, C.losing)
+        try:
+            C.target_civ, C.ready, C.losing = 5, True, True
+            self.assertNotIn(5, T.foes())
+            C.losing = False
+            self.assertIn(5, T.foes())                          # (would break it: attacked)
+        finally:
+            C.target_civ, C.ready, C.losing = saved
+
+    def test_deity_our_war_is_fought_through(self):
+        # (Deity: a war of ours gets no cease-fire unless cities are being lost; at King it does
+        # when not ready)
+        saved = (C.LEVEL, C.target_civ, C.ready, C.losing)
+        try:
+            C.target_civ, C.ready, C.losing = 5, True, False
+            C.LEVEL = 5
+            q = {'ask': C.Ask.DECLARE_WAR, 'civ': 5, 'options': [{'id': 0, 'role': 'declare'}, {'id': 1, 'role': 'cancel'}]}
+            self.assertEqual(C.conquest_answer(q), {'answer': 0})
+            self.assertIn(5, C.struck)
+            C.ready = False
+            q = {'ask': C.Ask.CEASEFIRE, 'civ': 5, 'options': [{'id': 0, 'role': 'accept'}, {'id': 1, 'role': 'refuse'}]}
+            self.assertEqual(C.conquest_answer(q), {'answer': 1})
+            C.losing = True
+            self.assertEqual(C.conquest_answer(q), {'answer': 0})       # (losing cities: accepted)
+            C.LEVEL, C.losing = 4, False
+            self.assertEqual(C.conquest_answer(q), {'answer': 0})       # (King/Emperor: as before)
+        finally:
+            C.LEVEL, C.target_civ, C.ready, C.losing = saved
+            C.struck.clear()
+
+    def test_military_and_trade_cities(self):
+        # (one military city for each eight, one trade city for each ten, away from the front;
+        # the military city by its shields, the trade city by its trade)
+        cities = [dict(self.city(4 + 4 * i, 10), index=i, id=i + 1, name='C%d' % i, shields=2, trade=2,
+                       building={}, improvements=[]) for i in range(8)]
+        cities[3]['shields'] = 9
+        cities[5]['trade'] = 9
+        T = self.turn(cities=cities)
+        C.forge_ids.clear()
+        C.trade_ids.clear()
+        C.special_cities(T)
+        self.assertEqual(C.forge_ids, {4})
+        self.assertEqual(C.trade_ids, {6})
+        C.forge_ids.clear()
+        C.trade_ids.clear()
+
+    def test_strategies_load_and_the_elephants_stop_research(self):
+        import importlib
+        for name in ('expand', 'elephants', 'turtle', 'space'):
+            m = importlib.import_module('strategies.' + name)
+            for hook in ('research_goals', 'wonders', 'ready', 'rates', 'build'):
+                self.assertTrue(callable(getattr(m, hook)), (name, hook))
+        E = importlib.import_module('strategies.elephants')
+        C.rules['advances'] = [{'id': i, 'name': n, 'epoch': 0, 'requires': []}
+                               for i, n in enumerate(('Polytheism', 'Monarchy', 'Bronze Working'))]
+        saved = (C.last_known, C.losing, C.this_turn)
+        try:
+            C.last_known, C.losing, C.this_turn = {0, 1, 2}, False, 100
+            self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (7, 0, 3))     # (no science)
+            C.losing = True                                                         # (the rush over)
+            self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (4, 5, 1))
+        finally:
+            C.last_known, C.losing, C.this_turn = saved
+            C.rules['advances'] = []
+
 
 if __name__ == '__main__':
     unittest.main()
