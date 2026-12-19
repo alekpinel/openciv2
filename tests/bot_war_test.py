@@ -505,7 +505,9 @@ class Land(unittest.TestCase):
         try:
             C.last_known, C.losing, C.this_turn = {0, 1, 2}, False, 100
             self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (7, 0, 3))     # (no science)
-            C.losing = True                                                         # (the rush over)
+            C.losing = True                                         # (a city lost: the rush goes on)
+            self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (7, 0, 3))
+            C.this_turn = 181                                                       # (the rush over)
             self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (4, 5, 1))
         finally:
             C.last_known, C.losing, C.this_turn = saved

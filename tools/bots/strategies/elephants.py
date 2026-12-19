@@ -1,21 +1,24 @@
 """elephants: an early rush.  Polytheism (Ceremonial Burial and Horseback Riding before it:
 three advances) and Monarchy, then no research: science at nothing, the taxes up, and every
-city past the first few building Elephants (attack 4, two moves), veterans from the military
-cities.  A war with four cities and six attackers, before the others' defenders outclass
-them; their cities, gold and advances taken (Diplomats steal too).  Research resumes, along
-expand's line, once the elephants stop winning: cities being lost, or a city that held
-against two groups, or after turn 200."""
+city building Elephants (attack 4, two moves) once Polytheism is known, the empire grown to
+six cities; veterans from the military cities; no soldiers kept for martial law.  A war with
+three cities and six attackers, on the nearest civilization, before the others' defenders
+outclass them; their cities, gold and advances taken (Diplomats steal too).  A city lost does
+not end it: research resumes, along expand's line, once two cities have held against two
+groups each, or after turn 180."""
 from strategies.expand import *          # noqa: F401,F403 (the rest as expand plays it)
 from strategies import expand
 
 GOALS = ('Polytheism', 'Monarchy', 'Bronze Working')
 TRADES_PER = 0                          # (no trade cities: no research to feed)
+MARTIAL_LAW = False                     # (no soldiers kept for order: the shields go on Elephants)
 WONDERS = ("Sun Tzu's War Academy", "King Richard's Crusade", 'Pyramids', 'Hanging Gardens')
 
 
 def resumed(C):
-    """Research again: the rush is over."""
-    return C.losing or bool(C.hard) or C.this_turn > 200
+    """Research again: the rush is over (a city lost is not the end of it: cities that held
+    against two groups each, or turn 180)."""
+    return len(C.hard) >= 2 or C.this_turn > 180
 
 
 def research_goals(C):
@@ -37,17 +40,22 @@ def rates(C, civ, tax, sci, lux):
 
 
 def ready(C, n, army, near_home):
-    return C.GOAL == 'conquest' and (n >= 4 or (n >= 3 and near_home)) and army >= 6
+    """Six attackers: the war (whoever is nearest is the target, the bot's own choice)."""
+    return C.GOAL == 'conquest' and n >= 3 and army >= 6
 
 
 def build(C, T, c, known, k):
-    """Every city past the first four builds attackers (Elephants once known), unless it is
-    building Settlers, Settlers are wanted (under eight cities) or workers, or it is unhappy
+    """Every city builds attackers once Polytheism is known (before, from four cities), unless
+    it is building Settlers, Settlers are wanted (under six cities) or workers, or it is unhappy
     (a Temple first, by the bot's own rule)."""
     att = k['attacker']
-    if att is None or k['n'] < 4 or k['building_settlers'] or not k['upkeep_ok'] or \
-            (k['expand'] and k['n'] < 8) or k['improve']:
+    elephant = C.adv_id('Polytheism') in known
+    if att is None or k['building_settlers'] or not k['upkeep_ok'] or k['improve']:
         return None
+    if not elephant and k['n'] < 4:
+        return None                     # (before Polytheism: the first cities grow)
+    if k['expand'] and k['n'] < 6:
+        return None                     # (six cities: then only Elephants)
     if c['disorder'] or c['unhappy'] > c['happy']:
         return None
     return ('unit_type', att['id'])

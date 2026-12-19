@@ -936,7 +936,8 @@ def wanted_defenders(T, c, martial=True):
     if at == getattr(T, 'stage', None):
         n += 1                              # (the gathering city: one to go with each group)
     n += 1 if losing and front and c['size'] >= 5 else 0
-    if martial and LEVEL >= 5 and this_gov in ('Monarchy', 'Communism') and c['size'] >= 3:
+    if martial and getattr(S, 'MARTIAL_LAW', True) and LEVEL >= 5 and this_gov in ('Monarchy', 'Communism') and \
+            c['size'] >= 3:
         # (Deity: martial law, each unit calming an unhappy citizen: at the front three; inside,
         # as many as there are unhappy citizens or entertainers to calm)
         if front:
