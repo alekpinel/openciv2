@@ -141,7 +141,7 @@ A strategy imports `expand` and changes only what it plays differently.
 | Strategy | Plays |
 |---|---|
 | `expand` (the default) | what is described above |
-| `elephants` | Polytheism and Monarchy, then no research (taxes up); every city builds Elephants once Polytheism is known and there are six cities (veterans from the military cities), no soldiers kept for martial law; a war on the nearest with three cities and six attackers; research again once two cities have held against two groups each, or after turn 180 |
+| `elephants` | Polytheism and Monarchy, then no research (taxes up); every city builds Elephants once Polytheism is known and there are six cities, after one Settlers of its own at size 2 while a site is within reach (veterans from the military cities), no soldiers kept for martial law; a war on the nearest with three cities and six attackers; research again once two cities have held against two groups each, or after turn 180 |
 | `turtle` | twelve cities at most, three squares apart; every city builds the trade improvements, the science wonders first; the Republic; research to Artillery and Armor; no war of its own before Artillery and twelve attackers, then the bot's wars, one civilization after another |
 | `space` | turtle's twelve cities, three squares apart, for a space victory: the space game (`CONQ_GOAL=space`), no war of its own |
 

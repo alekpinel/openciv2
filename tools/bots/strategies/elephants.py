@@ -44,10 +44,14 @@ def ready(C, n, army, near_home):
     return C.GOAL == 'conquest' and n >= 3 and army >= 6
 
 
+one_each = set()                        # (cities that have begun their Settlers)
+
+
 def build(C, T, c, known, k):
     """Every city builds attackers once Polytheism is known (before, from four cities), unless
     it is building Settlers, Settlers are wanted (under six cities) or workers, or it is unhappy
-    (a Temple first, by the bot's own rule)."""
+    (a Temple first, by the bot's own rule); each city first builds one Settlers of its own at
+    size 2, while there is a site within reach."""
     att = k['attacker']
     elephant = C.adv_id('Polytheism') in known
     if att is None or k['building_settlers'] or not k['upkeep_ok'] or k['improve']:
@@ -55,7 +59,10 @@ def build(C, T, c, known, k):
     if not elephant and k['n'] < 4:
         return None                     # (before Polytheism: the first cities grow)
     if k['expand'] and k['n'] < 6:
-        return None                     # (six cities: then only Elephants)
+        return None                     # (six cities: the bot's own Settlers)
+    if k['settlers'] and k['near_site'] and c['size'] >= 2 and c['id'] not in one_each:
+        one_each.add(c['id'])           # (then one Settlers from each city, while there are sites:
+        return ('unit_type', k['settlers']['id'])     # the empire grows with the army)
     if c['disorder'] or c['unhappy'] > c['happy']:
         return None
     return ('unit_type', att['id'])

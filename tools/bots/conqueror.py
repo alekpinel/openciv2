@@ -1268,7 +1268,9 @@ def play(t):
         own = None if need_def else S.build(SELF, T, c, known, {
             'attacker': attacker, 'defender': defender, 'front': front, 'upkeep_ok': upkeep_ok,
             'temple': temple, 'building_settlers': building_settlers, 'cur': cur, 'n': n,
-            'expand': expand, 'improve': improve and working + settlers_coming < workers_wanted(n) // 2})
+            'expand': expand, 'improve': improve and working + settlers_coming < workers_wanted(n) // 2,
+            'settlers': settlers, 'near_site': near_site and room and not at_war_near(T, at) and
+            len(T.my_cities) + settlers_coming < MAX_CITIES})
         if own:
             want = own                      # (the strategy's)
         elif need_def:
