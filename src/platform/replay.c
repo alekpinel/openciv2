@@ -68,6 +68,18 @@ unsigned plat_srand(unsigned seed)
     return seed_forced ? forced_seed : seed;
 }
 
+/* 1 and the seed in *SEED if CIV2_SEED forces one outside a replay
+   (map_new_seed: the map's seed from it, not from the real clock; a
+   replay's clock is virtual, its maps the same each run and as the
+   original's recordings). */
+int plat_forced_seed(unsigned *seed)
+{
+    if (!seed_forced || plat_replay)
+        return 0;
+    *seed = forced_seed;
+    return 1;
+}
+
 /* caller: the name of the function that called rand(). */
 void plat_trace_rand(unsigned value, const char *caller)
 {

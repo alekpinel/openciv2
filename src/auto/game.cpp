@@ -47,6 +47,15 @@ i32 __cdecl app_startup_init(void)
   result = timer_ticks();
   crt_srand(result);
   result = timer_ticks();
+  {
+    /* (port) with CIV2_SEED outside a replay rand_range's generator seeded
+       from it, not from the real clock, as crt_srand's is (docs/BOTS.md);
+       replays as before */
+    unsigned forced;
+    if (plat_forced_seed(&forced)) {
+      result = forced;
+    }
+  }
   rng_set_seed(result);
   dialog_set_colors(0x10,0x21,0x25,0x1a,0x1d,0x25,0x12,0x1a,10);
   ui_set_radio_text_color(0x10);

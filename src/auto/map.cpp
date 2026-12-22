@@ -6001,8 +6001,15 @@ void __cdecl map_new_seed(void)
 
 {
   uint ticks;
-  
+  unsigned forced;
+
   ticks = timer_ticks();
+  /* (port) with CIV2_SEED outside a replay the map's seed (its specials and
+     huts) from it, not from the real clock: a new game the same with the
+     same seed, as rand()'s (docs/BOTS.md); replays as before */
+  if (plat_forced_seed(&forced)) {
+    ticks = forced ^ (forced >> 15);
+  }
   map.seed = (ushort)ticks & 0x7fff;
   if ((ticks & 0x7fff) == 0) {
     map.seed++;
