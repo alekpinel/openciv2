@@ -157,7 +157,8 @@
         "city": {"$ref": "#/$defs/City"}, "civ": {"$ref": "#/$defs/Civ"},
         "messages": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
         "squares": {"type": "array", "items": {"$ref": "#/$defs/Square"}, "description": "a unit's action: the squares seen within 2 of the unit (of where it was, if it is gone)"},
-        "seen_units": {"type": "array", "items": {"$ref": "#/$defs/SeenUnit"}, "description": "every action but end_turn: as turn's"}
+        "seen_units": {"type": "array", "items": {"$ref": "#/$defs/SeenUnit"}, "description": "every action but end_turn: as turn's"},
+        "files": {"type": "array", "items": {"type": "string"}, "description": "screenshot: the files written (with HD graphics the frame's second)"}
       }
     },
 
@@ -219,7 +220,7 @@
       "oneOf": [
         {"$ref": "#/$defs/UnitToAction"}, {"$ref": "#/$defs/UnitAction"}, {"$ref": "#/$defs/FoundCity"}, {"$ref": "#/$defs/Airlift"},
         {"$ref": "#/$defs/Build"}, {"$ref": "#/$defs/CityAction"}, {"$ref": "#/$defs/Work"}, {"$ref": "#/$defs/Specialist"},
-        {"$ref": "#/$defs/Rates"}, {"$ref": "#/$defs/Research"}, {"$ref": "#/$defs/Talk"}, {"$ref": "#/$defs/Save"}, {"$ref": "#/$defs/PlainAction"}
+        {"$ref": "#/$defs/Rates"}, {"$ref": "#/$defs/Research"}, {"$ref": "#/$defs/Talk"}, {"$ref": "#/$defs/Save"}, {"$ref": "#/$defs/Screenshot"}, {"$ref": "#/$defs/PlainAction"}
       ]
     },
     "UnitToAction": {"type": "object", "required": ["action", "unit", "to"], "properties": {"action": {"enum": ["move", "goto", "paradrop"]}, "unit": {"type": "integer"}, "to": {"$ref": "#/$defs/point"}}, "additionalProperties": false},
@@ -234,6 +235,7 @@
     "Research": {"type": "object", "required": ["action", "advance"], "properties": {"action": {"const": "research"}, "advance": {"type": "integer"}}, "additionalProperties": false},
     "Talk": {"type": "object", "required": ["action", "civ"], "properties": {"action": {"const": "talk"}, "civ": {"$ref": "#/$defs/civ_id"}}, "additionalProperties": false},
     "Save": {"type": "object", "required": ["action", "file"], "properties": {"action": {"const": "save"}, "file": {"type": "string", "description": "a name in the game's folder or a path; .SAV if it has no extension"}}, "additionalProperties": false},
+    "Screenshot": {"type": "object", "required": ["action", "file"], "properties": {"action": {"const": "screenshot"}, "file": {"type": "string", "description": "a name in CIV2_SHOT_DIR (else the game's folder) or a path; .bmp if it has no extension"}}, "additionalProperties": false},
     "PlainAction": {"type": "object", "required": ["action"], "properties": {"action": {"enum": ["revolution", "spaceship", "state", "end_turn"]}}, "additionalProperties": false},
 
     "Answer": {

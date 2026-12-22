@@ -1261,6 +1261,44 @@ static int save_game(const char *file)
     return 1;
 }
 
+/* The files an action wrote (screenshot's), for its result. */
+static std::string action_files;
+
+/* A screenshot of the game's screen as FILE (.bmp if it has no extension;
+   a name in CIV2_SHOT_DIR when that is set, else in the game's folder, or a
+   path), and with HD graphics its frame in FILE's name with -hd. */
+static int screenshot(const char *file)
+{
+    std::string path;
+    const char *dir = getenv("CIV2_SHOT_DIR"), *slash, *dot;
+    int r;
+    if (!file || !*file)
+        return fail("\"file\": the screenshot's name");
+    if (strlen(file) > 1000)
+        return fail("the name is too long");
+    if (dir && *dir && file[0] != '/' && file[0] != '\\' && !(file[0] && file[1] == ':'))
+        path = std::string(dir) + "/" + file;
+    else
+        path = file;
+    slash = strrchr(path.c_str(), '/');
+    dot = strrchr(slash ? slash : path.c_str(), '.');
+    if (!dot)
+        path += ".bmp";
+    __chdir((i8 *)&game_dirs.home);         /* (a name with no folder: the game's) */
+    r = plat_bot_screenshot(path.c_str());
+    if (!r)
+        return fail("the screenshot could not be written there");
+    action_files = "[";
+    put_text(action_files, path.c_str());
+    if (r == 2) {
+        size_t n = path.size();
+        action_files += ",";
+        put_text(action_files, (path.substr(0, n - 4) + "-hd" + path.substr(n - 4)).c_str());
+    }
+    action_files += "]";
+    return 1;
+}
+
 /* Buy a city's production (as the city window's Buy). */
 static int buy(int c)
 {
@@ -1388,6 +1426,7 @@ static int act(const Message &m)
     int u = m.num("unit", -1), c = m.num("city", -1), ok, unit_id = 0, ends = 0, ux = 0, uy = 0;
     error.clear();
     action_messages.clear();
+    action_files.clear();
     in_action = 1;
     moving_units_mode = 1;
     if (!what)
@@ -1400,6 +1439,8 @@ static int act(const Message &m)
         return 1;
     } else if (!strcmp(what, "save"))
         ok = save_game(m.str("file"));
+    else if (!strcmp(what, "screenshot"))
+        ok = screenshot(m.str("file"));
     else if (m.has("unit")) {
         if (!unit_ok(u))
             ok = fail("not a unit of the player's");
@@ -1519,6 +1560,8 @@ static int act(const Message &m)
         o += ",\"seen_units\":";
         put_seen_units(o);
     }
+    if (!action_files.empty())
+        o += ",\"files\":" + action_files;
     if (m.has("city") && city_ok(c)) {
         o += ",\"city\":";
         put_city(o, c);

@@ -381,6 +381,7 @@ class _ResultOptional(TypedDict, total=False):
     messages: List[Message]
     squares: List[List[int]]              # a unit's action: the squares seen within 2 of it (of where it was)
     seen_units: List[SeenUnit]            # every action but end_turn
+    files: List[str]                      # screenshot: the files written
 
 
 class Result(_ResultOptional):
@@ -433,6 +434,7 @@ def Talk(civ: int): return _action('talk', civ=civ)
 def SpaceshipReport(): return _action('spaceship')
 def RequestState(): return _action('state')
 def Save(file: str): return _action('save', file=file)
+def Screenshot(file: str): return _action('screenshot', file=file)
 def EndTurn(): return _action('end_turn')
 
 

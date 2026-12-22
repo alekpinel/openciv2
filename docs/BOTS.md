@@ -103,7 +103,8 @@ action), `civ` (as in `turn`), and `messages`: what the game told the player mea
 `message`, below). What the action can have shown the player, so that a bot need not ask for
 `state` after each: `seen_units` (after every action but `end_turn`, as in `turn`) and, after a
 unit's, `squares`: the squares seen within 2 of the unit (5 by 5 on the game's grid; of where it
-was, if it is gone), as in `turn` (after `goto`, only around where it stopped).
+was, if it is gone), as in `turn` (after `goto`, only around where it stopped). After
+`screenshot`, `files`: the files written.
 
 **`question`**: the game asks the player something, and waits for the bot's answer (also in the
 middle of an action: before its result). `title`, `text` (its lines), and as it has them:
@@ -155,6 +156,7 @@ An action: `{"action": ...}` and its arguments. Each gets a `result`.
 | `spaceship` | | the spaceship's report; while it can be launched, its question has a Launch button (`{"button": 1}`, then the game asks to confirm) |
 | `state` | | the `turn` message again, as `state` |
 | `save` | `file` | the game saved as `file` (a name in the game's folder, `.SAV` if it has none, or a path), as the Save dialog saves it, without the dialog; `--load=FILE` starts it again |
+| `screenshot` | `file` | the game's screen as a 24-bit BMP, as a replay's `shot`: `file` a name in `CIV2_SHOT_DIR` when it is set, else in the game's folder, or a path (`.bmp` if it has no extension); with HD graphics its frame too, in the name with `-hd` (as `shot`). Without a window (`SDL_VIDEODRIVER=dummy`) as well |
 | `end_turn` | | |
 
 `unit` and `city` are the `index` of `turn`. An answer to a `question` is an object without
