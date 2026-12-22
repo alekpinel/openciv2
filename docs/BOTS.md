@@ -59,8 +59,9 @@ which the game otherwise takes from the clock, are N's.
 With `CIV2_FAST=1` the game's waits take no time: it runs on a virtual clock, as a replay does,
 so a unit's slide, the pause after an enemy's move, a battle's and a report's, and its idle loops,
 end at once; the rest is normal play (its timers, date, settings, fixes). No sound. For a bot's
-games (training, tests): with `SDL_VIDEODRIVER=dummy` (no window: the screen is then not composed
-nor shown, but for the `screenshot` action) and the game's log in a file
+games (training, tests): with `SDL_VIDEODRIVER=dummy` (no window: nothing is drawn, neither the
+screen nor the game's windows, but for the `screenshot` action, which has every window drawn anew
+first, the game the same; `CIV2_DRAW=1` draws as with a window) and the game's log in a file
 (`CIV2_HOOK_LOG=FILE`: it writes a line for each window it makes, thousands a turn, else to the
 standard error), conqueror played a new game with seven civilizations to its end (A.D. 2020, turn
 571) in some 5.5 minutes, where on the real clock ten of its late turns took two minutes. With

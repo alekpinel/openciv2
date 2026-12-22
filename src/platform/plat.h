@@ -58,6 +58,8 @@ extern int plat_native_menu;            /* the main window's menu bar is the hos
 extern int plat_lbutton_held;           /* a scroll bar control's arrow is being pressed: the left
                                            button reads as down (GetAsyncKeyState), as Windows'
                                            tracking runs while it is (controls.c) */
+int plat_dc_off(void *dc);              /* plat_draw_off and nothing drawn on this DC (gdi.c) */
+#include "draw_off.h"
 extern int plat_lock_panels;            /* the game's panels (child windows: map, world, status) not
                                            moved or sized by the mouse, as the original allows */
 #include "../include/extras.h"              /* plat_extras: the interface additions (docs/EXTRAS.md);

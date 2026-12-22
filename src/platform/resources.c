@@ -651,6 +651,8 @@ WINBOOL WINAPI DrawIcon(HDC hdc, int x, int y, HICON h)
     int i, j;
     if (!c || !dc || !c->image)
         return FALSE;
+    if (plat_dc_off(dc))
+        return TRUE;
     b = dc_target(dc);
     for (j = 0; j < c->image->h; j++)
         for (i = 0; i < c->image->w; i++) {

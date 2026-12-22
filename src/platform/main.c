@@ -303,6 +303,7 @@ int main(int argc, char **argv)
         vclock_us = (unsigned long long)(time(NULL) % 86400) * 1000000 + host_time_us() % 1000000;
     }
     nothing_shown = plat_fast && getenv("SDL_VIDEODRIVER") && !strcasecmp(getenv("SDL_VIDEODRIVER"), "dummy");
+    plat_draw_off = nothing_shown && !(getenv("CIV2_DRAW") && *getenv("CIV2_DRAW"));
     /* Replays reproduce the reference desktop (Wine without a window
        manager) unless CIV2_NORMAL_DESKTOP is set. */
     plat_normal_desktop = !plat_replay || (getenv("CIV2_NORMAL_DESKTOP") && *getenv("CIV2_NORMAL_DESKTOP"));

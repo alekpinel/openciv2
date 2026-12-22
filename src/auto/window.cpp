@@ -3,6 +3,7 @@
 #include "auto_common.h"
 #include "hd_game.h"
 #include "lang.h"
+#include "../platform/draw_off.h"
 
 /* 00408010 auto */
 void WndBase::set_cursor(i32 cursor)
@@ -5499,6 +5500,8 @@ void __cdecl wnd_install_paint_proc(SurfaceWindow *surface,NativeWindow *wnd)
 {
   SetWindowLongA(wnd->hwnd,0xc,(LONG_PTR)surface);
   SetWindowLongA(wnd->hwnd,-4,(iptr)surfwnd_subclass_wndproc);
+  /* (port) its bitmap only shown: not drawn while plat_draw_off */
+  plat_surface_window(surface,(const unsigned int *)&((DibSurface *)surface)->bits,wnd->hwnd);
   return;
 }
 
