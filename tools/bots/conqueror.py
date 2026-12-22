@@ -795,7 +795,7 @@ def navy(T, known):
                         for v in load:
                             r = act(known, action='move', unit=v['index'], to=list(shore))
                             if r['ok']:
-                                log('landed', rules['unit_types'][v['type']]['name'], 'at', shore, 'near', T.enemy_cities[m['target']]['name'])
+                                log('landed', rules['unit_types'][v['type']]['name'], 'at', shore, 'near', T.enemy_cities.get(m['target'], {}).get('name'))
                     m['phase'] = 'gather'
                     m['waited'] = 0
                 elif ship['orders'] != 11:
