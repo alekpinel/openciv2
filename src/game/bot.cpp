@@ -447,7 +447,116 @@ static void put_city(std::string &o, int c)
             put(o, "%s%d", first ? "" : ",", i);
             first = 0;
         }
-    o += "]}";
+    /* what the city can build: the city window's Change list
+       (city_button_change_add_options), the same tests as build's */
+    o += "],\"can_build\":{\"units\":[";
+    first = 1;
+    for (i = 0; i < UNIT_TYPE_COUNT; i++)
+        if (civ_can_build_unit(x.owner, c, i)) {
+            put(o, "%s%d", first ? "" : ",", i);
+            first = 0;
+        }
+    o += "],\"improvements\":[";
+    first = 1;
+    for (i = 1; i < IMP_FIRST_WONDER; i++)
+        if (city_can_build_improvement(x.owner, c, i)) {
+            put(o, "%s%d", first ? "" : ",", i);
+            first = 0;
+        }
+    for (i = 0; i < WONDER_COUNT; i++)
+        if (civ_can_build_wonder(x.owner, i)) {
+            put(o, "%s%d", first ? "" : ",", i + IMP_FIRST_WONDER);
+            first = 0;
+        }
+    o += "]}}";
+}
+
+/* The attitude the Foreign Minister shows of civ a towards the player p:
+   diplo_eval_ai_stance's cur_attitude, as the Minister makes it, and what
+   that function changes put back (the treaties' flags and the AI's
+   counters in civs, diplo_eval, the nearest unit's distance), as a
+   human's report would change them only when opened; outside a meeting
+   (opening_eval_active, under which it would also choose a government) */
+static int attitude_towards(int a, int p)
+{
+    static unsigned char saved_civs[sizeof civs];
+    unsigned char saved_eval[sizeof diplo_eval];
+    int saved_dist = dialog_text_font_obj_block.unit_nearest_dist, saved_opening = diplo_meeting.opening_eval_active,
+        att;
+    memcpy(saved_civs, civs, sizeof civs);
+    memcpy(saved_eval, &diplo_eval, sizeof diplo_eval);
+    diplo_meeting.opening_eval_active = 0;
+    diplo_eval_ai_stance(p, a);
+    att = (int)diplo_eval.cur_attitude;
+    diplo_meeting.opening_eval_active = saved_opening;
+    memcpy(civs, saved_civs, sizeof civs);
+    memcpy(&diplo_eval, saved_eval, sizeof diplo_eval);
+    dialog_text_font_obj_block.unit_nearest_dist = saved_dist;
+    return att;
+}
+
+/* An other civilization, as the Foreign Minister's list shows it (its
+   leader, attitude, treaty) and, with an embassy (or the Marco Polo's
+   Embassy or the United Nations), its intelligence report: government,
+   capital, gold, military units (below Prince), research, contacts,
+   advances, the leader's character */
+static void put_other(std::string &o, int c)
+{
+    u32 t = civs[bot_civ].treaties[c];
+    int level = diplo_attitude_level(attitude_towards(c, bot_civ)), i, first;
+    int intel = (t & TREATY_EMBASSY) || civ_has_wonder(bot_civ, WONDER_UNITED_NATIONS) ||
+                civ_has_wonder(bot_civ, WONDER_MARCO_POLO) || game.reveal_map;
+    put(o, "{\"civ\":%d,\"name\":", c);
+    put_text(o, civ_name_plural(c));
+    o += ",\"leader\":";
+    put_text(o, civ_leader_name(c));
+    o += ",\"leader_title\":";
+    put_text(o, (const char *)(iptr)civ_leader_title(c));
+    put(o, ",\"attitude\":%d,\"attitude_name\":", level);
+    put_text(o, label_string(attitude_names[level]));
+    put(o, ",\"war\":%s,\"ceasefire\":%s,\"peace\":%s,\"alliance\":%s,\"embassy\":%s",
+        (t & TREATY_WAR) ? "true" : "false", (t & TREATY_CEASEFIRE) ? "true" : "false",
+        (t & TREATY_PEACE) ? "true" : "false", (t & TREATY_ALLIANCE) ? "true" : "false",
+        (t & TREATY_EMBASSY) ? "true" : "false");
+    if (intel) {
+        const Civ &x = civs[c];
+        int capital = -1;
+        for (i = 0; i < game.num_cities; i++)
+            if (cities[i].id && cities[i].owner == c && city_has_improvement(i, IMP_PALACE)) {
+                capital = i;
+                break;
+            }
+        put(o, ",\"intel\":{\"government\":%d,\"gold\":%d,\"researching\":%d,\"capital\":", x.government, x.gold,
+            x.researching);
+        if (capital >= 0)
+            put_text(o, cities[capital].name);
+        else
+            o += "null";
+        if (game.difficulty < DIFF_PRINCE)
+            put(o, ",\"military_units\":%d", x.num_military_units);
+        put(o, ",\"character\":{\"attack\":%d,\"civilize\":%d,\"expand\":%d}", leaders[x.tribe].attack,
+            leaders[x.tribe].civilize, leaders[x.tribe].expand);
+        o += ",\"contacts\":[";
+        first = 1;
+        for (i = 1; i < 8; i++) {
+            u32 t2 = x.treaties[i];
+            if (i == c || !(game.civs_alive & 1 << i) || !(t2 & TREATY_CONTACT))
+                continue;
+            put(o, "%s{\"civ\":%d,\"war\":%s,\"ceasefire\":%s,\"peace\":%s,\"alliance\":%s}", first ? "" : ",", i,
+                (t2 & TREATY_WAR) ? "true" : "false", (t2 & TREATY_CEASEFIRE) ? "true" : "false",
+                (t2 & TREATY_PEACE) ? "true" : "false", (t2 & TREATY_ALLIANCE) ? "true" : "false");
+            first = 0;
+        }
+        o += "],\"advances\":[";
+        first = 1;
+        for (i = 0; i < ADV_COUNT; i++)
+            if (civ_has_advance(c, i)) {
+                put(o, "%s%d", first ? "" : ",", i);
+                first = 0;
+            }
+        o += "]}";
+    }
+    o += "}";
 }
 
 static void put_civ(std::string &o)
@@ -481,12 +590,9 @@ static void send_turn(const char *type)
         u32 t = civs[bot_civ].treaties[c];
         if (c == bot_civ || !(game.civs_alive & 1 << c) || !(t & TREATY_CONTACT))
             continue;
-        put(o, "%s{\"civ\":%d,\"name\":", first ? "" : ",", c);
-        put_text(o, civ_name_plural(c));
-        put(o, ",\"war\":%s,\"ceasefire\":%s,\"peace\":%s,\"alliance\":%s,\"embassy\":%s}",
-            (t & TREATY_WAR) ? "true" : "false", (t & TREATY_CEASEFIRE) ? "true" : "false",
-            (t & TREATY_PEACE) ? "true" : "false", (t & TREATY_ALLIANCE) ? "true" : "false",
-            (t & TREATY_EMBASSY) ? "true" : "false");
+        if (!first)
+            o += ",";
+        put_other(o, c);
         first = 0;
     }
     o += "],\"units\":[";
@@ -529,10 +635,31 @@ static void send_turn(const char *type)
         put(o, ",\"x\":%d,\"y\":%d,\"size\":%d}", x.x, x.y, x.revealed_size[bot_civ]);
         first = 0;
     }
+    /* the wonders built, as the Wonders of the World report shows them:
+       the city and its civilization, or lost (its city destroyed); not
+       whether one has expired, which the report does not say */
+    o += "],\"wonders\":[";
+    first = 1;
+    for (i = 0; i < WONDER_COUNT; i++) {
+        int c2 = game.wonder_city[i];
+        if (c2 == -1)
+            continue;
+        put(o, "%s{\"wonder\":%d,\"improvement\":%d", first ? "" : ",", i, i + IMP_FIRST_WONDER);
+        if (c2 >= 0 && c2 < game.num_cities && cities[c2].id) {
+            put(o, ",\"owner\":%d,\"city\":", cities[c2].owner);
+            put_text(o, cities[c2].name);
+            if (cities[c2].owner == bot_civ)
+                put(o, ",\"city_index\":%d", c2);
+            o += ",\"lost\":false}";
+        } else
+            o += ",\"owner\":-1,\"city\":null,\"lost\":true}";
+        first = 0;
+    }
     /* each square the player has seen: x, y, terrain (0-10), its special
        (0 none, 1, 2), river (0/1), its improvements as the player saw them
        last (the Tile bits: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad,
-       0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units) */
+       0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units), and
+       a hut (0/1) as the map draws it (tile_has_hut) */
     o += "],\"squares\":[";
     first = 1;
     for (int y = 0; y < map.height; y++)
@@ -541,8 +668,8 @@ static void send_turn(const char *type)
             if (!map_in_bounds(x, y) || !tile_visible_to(x, y, bot_civ))
                 continue;
             t = tile_at(x, y);
-            put(o, "%s[%d,%d,%d,%d,%d,%d]", first ? "" : ",", x, y, t->terrain & 0xf, tile_resource(x, y),
-                (t->terrain & 0x80) ? 1 : 0, *known_at(x, y, bot_civ));
+            put(o, "%s[%d,%d,%d,%d,%d,%d,%d]", first ? "" : ",", x, y, t->terrain & 0xf, tile_resource(x, y),
+                (t->terrain & 0x80) ? 1 : 0, *known_at(x, y, bot_civ), tile_has_hut(x, y) ? 1 : 0);
             first = 0;
         }
     o += "]}";
@@ -1092,6 +1219,21 @@ static int set_production(int c, int item)
     return 1;
 }
 
+/* Save the game as FILE (a name in the game's folder, or a path; .SAV if it
+   has no extension): as the Save dialog saves it once a name is chosen,
+   without the dialog and its message. */
+static int save_game(const char *file)
+{
+    if (!file || !*file)
+        return fail("\"file\": the saved game's name");
+    if (strlen(file) > 240)
+        return fail("the name is longer than the game takes");
+    __chdir((i8 *)&game_dirs.home);         /* (as game_save_dialog: names in the game's folder) */
+    if (save_write_game(file, 0) != 0)
+        return fail("the game could not be saved there");
+    return 1;
+}
+
 /* Buy a city's production (as the city window's Buy). */
 static int buy(int c)
 {
@@ -1229,7 +1371,9 @@ static int act(const Message &m)
         in_action = 0;
         send_turn("state");
         return 1;
-    } else if (m.has("unit")) {
+    } else if (!strcmp(what, "save"))
+        ok = save_game(m.str("file"));
+    else if (m.has("unit")) {
         if (!unit_ok(u))
             ok = fail("not a unit of the player's");
         else {

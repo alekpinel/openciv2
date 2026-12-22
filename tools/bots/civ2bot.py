@@ -186,9 +186,45 @@ class Civ(TypedDict):
     spaceship: Spaceship
 
 
-class Other(TypedDict):
+class Character(TypedDict):
+    attack: int                           # -1, 0, 1 (RULES.TXT @LEADERS)
+    civilize: int
+    expand: int
+
+
+class Contact(TypedDict):
+    civ: int
+    war: bool
+    ceasefire: bool
+    peace: bool
+    alliance: bool
+
+
+class _IntelOptional(TypedDict, total=False):
+    military_units: int                   # below Prince only
+
+
+class Intel(_IntelOptional):
+    government: int
+    gold: int
+    researching: int                      # -1 nothing
+    capital: Optional[str]
+    character: Character
+    contacts: List[Contact]               # the civilizations it has met, its treaty with each
+    advances: List[int]
+
+
+class _OtherOptional(TypedDict, total=False):
+    intel: Intel                          # with an embassy (or Marco Polo's, the United Nations)
+
+
+class Other(_OtherOptional):
     civ: int
     name: str
+    leader: str
+    leader_title: str
+    attitude: int                         # 0 worshipful ... 8 enraged, as the Foreign Minister shows it
+    attitude_name: str                    # in the game's language
     war: bool
     ceasefire: bool
     peace: bool
@@ -214,6 +250,11 @@ class Unit(_UnitOptional):
     home_city: int
 
 
+class CanBuild(TypedDict):
+    units: List[int]                      # unit types
+    improvements: List[int]               # improvements, the wonders too (39 and up)
+
+
 class City(TypedDict):
     index: int
     id: int
@@ -236,6 +277,7 @@ class City(TypedDict):
     worked: int
     specialists: int
     improvements: List[int]
+    can_build: CanBuild                   # the city window's Change list: what build accepts
 
 
 class SeenUnit(TypedDict):
@@ -253,6 +295,18 @@ class SeenCity(TypedDict):
     size: int
 
 
+class _WonderOptional(TypedDict, total=False):
+    city_index: int                       # the city's index, when the city is yours
+
+
+class Wonder(_WonderOptional):
+    wonder: int                           # 0 to 27
+    improvement: int                      # wonder + 39
+    owner: int                            # -1 when lost
+    city: Optional[str]                   # None when lost
+    lost: bool
+
+
 class Turn(TypedDict):
     type: Literal['turn', 'state']
     turn: int
@@ -263,7 +317,8 @@ class Turn(TypedDict):
     cities: List[City]
     seen_units: List[SeenUnit]
     seen_cities: List[SeenCity]
-    squares: List[List[int]]              # [x, y, terrain, special, river, improvements]
+    wonders: List[Wonder]
+    squares: List[List[int]]              # [x, y, terrain, special, river, improvements, hut]
 
 
 class _MessageOptional(TypedDict, total=False):
@@ -375,6 +430,7 @@ def Revolution(): return _action('revolution')
 def Talk(civ: int): return _action('talk', civ=civ)
 def SpaceshipReport(): return _action('spaceship')
 def RequestState(): return _action('state')
+def Save(file: str): return _action('save', file=file)
 def EndTurn(): return _action('end_turn')
 
 

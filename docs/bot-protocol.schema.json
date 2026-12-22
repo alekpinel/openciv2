@@ -81,8 +81,22 @@
       }
     },
     "Other": {
-      "type": "object", "required": ["civ", "name", "war", "ceasefire", "peace", "alliance", "embassy"],
-      "properties": {"civ": {"$ref": "#/$defs/civ_id"}, "name": {"type": "string"}, "war": {"type": "boolean"}, "ceasefire": {"type": "boolean"}, "peace": {"type": "boolean"}, "alliance": {"type": "boolean"}, "embassy": {"type": "boolean"}}
+      "type": "object", "required": ["civ", "name", "leader", "leader_title", "attitude", "attitude_name", "war", "ceasefire", "peace", "alliance", "embassy"],
+      "properties": {"civ": {"$ref": "#/$defs/civ_id"}, "name": {"type": "string"},
+        "leader": {"type": "string"}, "leader_title": {"type": "string"},
+        "attitude": {"type": "integer", "minimum": 0, "maximum": 8, "description": "towards the bot, as the Foreign Minister shows it: 0 worshipful ... 8 enraged"},
+        "attitude_name": {"type": "string", "description": "the attitude in the game's language"},
+        "war": {"type": "boolean"}, "ceasefire": {"type": "boolean"}, "peace": {"type": "boolean"}, "alliance": {"type": "boolean"}, "embassy": {"type": "boolean"},
+        "intel": {"$ref": "#/$defs/Intel"}}
+    },
+    "Intel": {
+      "type": "object", "description": "With an embassy (or the Marco Polo's Embassy or the United Nations): the intelligence report",
+      "required": ["government", "gold", "researching", "capital", "character", "contacts", "advances"],
+      "properties": {"government": {"type": "integer"}, "gold": {"type": "integer"}, "researching": {"type": "integer", "description": "-1 nothing"},
+        "capital": {"type": ["string", "null"]}, "military_units": {"type": "integer", "description": "below Prince only"},
+        "character": {"type": "object", "required": ["attack", "civilize", "expand"], "properties": {"attack": {"type": "integer"}, "civilize": {"type": "integer"}, "expand": {"type": "integer"}}, "description": "-1, 0, 1 each (RULES.TXT @LEADERS)"},
+        "contacts": {"type": "array", "items": {"type": "object", "required": ["civ", "war", "ceasefire", "peace", "alliance"], "properties": {"civ": {"$ref": "#/$defs/civ_id"}, "war": {"type": "boolean"}, "ceasefire": {"type": "boolean"}, "peace": {"type": "boolean"}, "alliance": {"type": "boolean"}}}},
+        "advances": {"type": "array", "items": {"type": "integer"}}}
     },
     "Unit": {
       "type": "object", "required": ["index", "id", "type", "x", "y", "moves_left", "hp", "veteran", "orders", "home_city"],
@@ -96,7 +110,7 @@
     },
     "City": {
       "type": "object",
-      "required": ["index", "id", "name", "x", "y", "size", "food_box", "shield_box", "building", "food", "shields", "trade", "science", "tax", "happy", "unhappy", "disorder", "celebrating", "worked", "specialists", "improvements"],
+      "required": ["index", "id", "name", "x", "y", "size", "food_box", "shield_box", "building", "food", "shields", "trade", "science", "tax", "happy", "unhappy", "disorder", "celebrating", "worked", "specialists", "improvements", "can_build"],
       "properties": {
         "index": {"type": "integer"}, "id": {"type": "integer"}, "name": {"type": "string"},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "size": {"type": "integer"},
@@ -107,16 +121,19 @@
         "food": {"type": "integer"}, "shields": {"type": "integer"}, "trade": {"type": "integer"}, "science": {"type": "integer"}, "tax": {"type": "integer"},
         "happy": {"type": "integer"}, "unhappy": {"type": "integer"}, "disorder": {"type": "boolean"}, "celebrating": {"type": "boolean"},
         "worked": {"type": "integer", "description": "a bit per city square"}, "specialists": {"type": "integer"},
-        "improvements": {"type": "array", "items": {"type": "integer"}}
+        "improvements": {"type": "array", "items": {"type": "integer"}},
+        "can_build": {"type": "object", "required": ["units", "improvements"], "description": "the city window's Change list: what build accepts",
+          "properties": {"units": {"type": "array", "items": {"type": "integer"}}, "improvements": {"type": "array", "items": {"type": "integer"}, "description": "wonders too (39 and up)"}}}
       }
     },
     "SeenUnit": {"type": "object", "required": ["owner", "type", "x", "y"], "properties": {"owner": {"$ref": "#/$defs/civ_id"}, "type": {"type": "integer"}, "x": {"type": "integer"}, "y": {"type": "integer"}}},
     "SeenCity": {"type": "object", "required": ["owner", "name", "x", "y", "size"], "properties": {"owner": {"$ref": "#/$defs/civ_id"}, "name": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "size": {"type": "integer"}}},
-    "Square": {"type": "array", "items": {"type": "integer"}, "minItems": 6, "maxItems": 6, "description": "[x, y, terrain, special (0-2), river (0/1), improvements: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units]"},
+    "Wonder": {"type": "object", "required": ["wonder", "improvement", "owner", "city", "lost"], "properties": {"wonder": {"type": "integer", "minimum": 0, "maximum": 27}, "improvement": {"type": "integer", "minimum": 39, "maximum": 66}, "owner": {"type": "integer", "minimum": -1, "maximum": 7, "description": "-1 when lost"}, "city": {"type": ["string", "null"], "description": "the city's name; null when lost"}, "city_index": {"type": "integer", "description": "the city's index, only when the city is the bot's"}, "lost": {"type": "boolean", "description": "its city destroyed"}}},
+    "Square": {"type": "array", "items": {"type": "integer"}, "minItems": 7, "maxItems": 7, "description": "[x, y, terrain, special (0-2), river (0/1), improvements: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units, hut (0/1)]"},
 
     "TurnBody": {
       "type": "object",
-      "required": ["turn", "year", "civ", "others", "units", "cities", "seen_units", "seen_cities", "squares"],
+      "required": ["turn", "year", "civ", "others", "units", "cities", "seen_units", "seen_cities", "wonders", "squares"],
       "properties": {
         "turn": {"type": "integer"}, "year": {"type": "integer", "description": "negative: before Christ"},
         "civ": {"$ref": "#/$defs/Civ"},
@@ -125,6 +142,7 @@
         "cities": {"type": "array", "items": {"$ref": "#/$defs/City"}},
         "seen_units": {"type": "array", "items": {"$ref": "#/$defs/SeenUnit"}},
         "seen_cities": {"type": "array", "items": {"$ref": "#/$defs/SeenCity"}},
+        "wonders": {"type": "array", "items": {"$ref": "#/$defs/Wonder"}},
         "squares": {"type": "array", "items": {"$ref": "#/$defs/Square"}}
       }
     },
@@ -199,7 +217,7 @@
       "oneOf": [
         {"$ref": "#/$defs/UnitToAction"}, {"$ref": "#/$defs/UnitAction"}, {"$ref": "#/$defs/FoundCity"}, {"$ref": "#/$defs/Airlift"},
         {"$ref": "#/$defs/Build"}, {"$ref": "#/$defs/CityAction"}, {"$ref": "#/$defs/Work"}, {"$ref": "#/$defs/Specialist"},
-        {"$ref": "#/$defs/Rates"}, {"$ref": "#/$defs/Research"}, {"$ref": "#/$defs/Talk"}, {"$ref": "#/$defs/PlainAction"}
+        {"$ref": "#/$defs/Rates"}, {"$ref": "#/$defs/Research"}, {"$ref": "#/$defs/Talk"}, {"$ref": "#/$defs/Save"}, {"$ref": "#/$defs/PlainAction"}
       ]
     },
     "UnitToAction": {"type": "object", "required": ["action", "unit", "to"], "properties": {"action": {"enum": ["move", "goto", "paradrop"]}, "unit": {"type": "integer"}, "to": {"$ref": "#/$defs/point"}}, "additionalProperties": false},
@@ -213,6 +231,7 @@
     "Rates": {"type": "object", "required": ["action", "tax", "science"], "properties": {"action": {"const": "rates"}, "tax": {"type": "integer"}, "science": {"type": "integer"}}, "additionalProperties": false},
     "Research": {"type": "object", "required": ["action", "advance"], "properties": {"action": {"const": "research"}, "advance": {"type": "integer"}}, "additionalProperties": false},
     "Talk": {"type": "object", "required": ["action", "civ"], "properties": {"action": {"const": "talk"}, "civ": {"$ref": "#/$defs/civ_id"}}, "additionalProperties": false},
+    "Save": {"type": "object", "required": ["action", "file"], "properties": {"action": {"const": "save"}, "file": {"type": "string", "description": "a name in the game's folder or a path; .SAV if it has no extension"}}, "additionalProperties": false},
     "PlainAction": {"type": "object", "required": ["action"], "properties": {"action": {"enum": ["revolution", "spaceship", "state", "end_turn"]}}, "additionalProperties": false},
 
     "Answer": {

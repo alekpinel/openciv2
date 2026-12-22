@@ -87,12 +87,13 @@ terrain work, have been carried out as a human's are):
 |---|---|
 | `turn`, `year` | the year negative before Christ |
 | `civ` | `gold`, `tax`, `science`, `luxury` (tenths), `max_rate`, `government`, `researching`, `research_progress`, `research_cost`, `advances`, `spaceship` (`exists`, `launched`, `arrival_year`, `parts`: structurals, the two components and the three modules) |
-| `others` | each civilization yours has met: `civ`, `name`, `war`, `ceasefire`, `peace`, `alliance`, `embassy` |
+| `others` | each civilization yours has met, as the Foreign Minister shows it: `civ`, `name`, `leader`, `leader_title`, `attitude` (towards you: 0 worshipful to 8 enraged) and `attitude_name` (in the game's language), `war`, `ceasefire`, `peace`, `alliance`, `embassy`; with an embassy (or the Marco Polo's Embassy or the United Nations) `intel`, its intelligence report: `government`, `gold`, `researching` (-1 nothing), `capital` (its name), `military_units` (below Prince, as the report), `character` (the leader's `attack`, `civilize`, `expand`: -1, 0 or 1), `contacts` (the civilizations it has met: `civ` and its treaty with each), `advances` |
 | `units` | yours: `index` (for actions), `id`, `type`, `x`, `y`, `moves_left`, `hp`, `veteran`, `orders` (-1 none, 1 fortifying, 2 fortified, 3 sentry, 4 to 10 terrain work, 11 Go To), `home_city`, `goto`, `automated` |
-| `cities` | yours: `index`, `id`, `name`, `x`, `y`, `size`, `food_box`, `shield_box`, `building` (`{"unit_type": n}` or `{"improvement": n}`), `food`, `shields`, `trade`, `science`, `tax`, `happy`, `unhappy`, `disorder`, `celebrating`, `worked` (the squares worked, a bit for each), `specialists`, `improvements` |
+| `cities` | yours: `index`, `id`, `name`, `x`, `y`, `size`, `food_box`, `shield_box`, `building` (`{"unit_type": n}` or `{"improvement": n}`), `food`, `shields`, `trade`, `science`, `tax`, `happy`, `unhappy`, `disorder`, `celebrating`, `worked` (the squares worked, a bit for each), `specialists`, `improvements`, `can_build` (the city window's Change list, what `build` accepts: `units`, the unit types, and `improvements`, the wonders among them) |
 | `seen_units` | the others' units where you see them, as the map shows them: `owner`, `type`, `x`, `y` |
 | `seen_cities` | the others' cities on squares you have seen: `owner`, `name`, `x`, `y`, `size` (as last seen) |
-| `squares` | every square you have seen: `[x, y, terrain, special (0 none, 1, 2), river (0 or 1), improvements]`, the improvements as you last saw them: 4 irrigation, 8 mine (both: farmland), 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units |
+| `wonders` | the wonders built, as the Wonders of the World report shows them: `wonder` (0 to 27), `improvement` (39 and up), `owner`, `city` (its name), `city_index` (only in a city of yours), `lost` (its city destroyed: `owner` -1, `city` `null`). Not whether a wonder has expired, which the report does not say |
+| `squares` | every square you have seen: `[x, y, terrain, special (0 none, 1, 2), river (0 or 1), improvements, hut (0 or 1)]`, the improvements as you last saw them: 4 irrigation, 8 mine (both: farmland), 0x10 road, 0x20 railroad, 0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units; the hut as the map draws it |
 
 What you have not seen is not sent (no fog of war beyond the game's own).
 
@@ -150,6 +151,7 @@ An action: `{"action": ...}` and its arguments. Each gets a `result`.
 | `talk` | `civ` | talks with a civilization met (the Foreign Minister's emissary): the proposals, the answers and the treaties are the game's questions |
 | `spaceship` | | the spaceship's report; while it can be launched, its question has a Launch button (`{"button": 1}`, then the game asks to confirm) |
 | `state` | | the `turn` message again, as `state` |
+| `save` | `file` | the game saved as `file` (a name in the game's folder, `.SAV` if it has none, or a path), as the Save dialog saves it, without the dialog; `--load=FILE` starts it again |
 | `end_turn` | | |
 
 `unit` and `city` are the `index` of `turn`. An answer to a `question` is an object without
