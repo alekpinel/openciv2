@@ -277,6 +277,8 @@ int plat_bot_screenshot(const char *path)
     FILE *f;
     char hd_path[1300];
     size_t n = strlen(path);
+    if (plat_draw_off)
+        plat_draw_all();        /* (nothing drawn till now) */
     plat_present_now();
     plat_screenshot(path);
     f = fopen(path, "rb");

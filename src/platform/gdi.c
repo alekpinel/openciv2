@@ -270,6 +270,100 @@ void dc_update_window(DC *dc)
 }
 
 unsigned plat_draw_gen;
+int plat_draw_off;
+
+/* The game's windows' own bitmaps: a SurfaceWindow's DibSurface, whose
+   pixels the window shows (wnd_install_paint_proc: plat_surface_window).
+   Each by the DibSurface and the field of its pixels (its bitmap made anew
+   when it is resized), until its window is destroyed. */
+typedef struct {
+    void *surface;
+    const unsigned int *bits;
+    HWND hwnd;
+} ShownSurface;
+static ShownSurface shown[256];
+static int shown_n;
+
+void plat_surface_window(void *surface, const unsigned int *bits, HWND hwnd)
+{
+    int i;
+    for (i = 0; i < shown_n && shown[i].surface != surface; i++)
+        ;
+    if (i == shown_n) {
+        if (shown_n == (int)(sizeof shown / sizeof *shown))
+            return;             /* (drawn as before) */
+        shown_n++;
+    }
+    shown[i].surface = surface;
+    shown[i].bits = bits;
+    shown[i].hwnd = hwnd;
+}
+
+static void shown_window_destroyed(HWND hwnd)
+{
+    int i;
+    for (i = shown_n - 1; i >= 0; i--)
+        if (shown[i].hwnd == hwnd)
+            shown[i] = shown[--shown_n];
+}
+
+/* While plat_draw_off (CIV2_FAST without a window) nothing is drawn where
+   it would only be shown: on the windows, nor on the game's windows' own
+   bitmaps (the game's drawing there: src/auto/graphics_surface.cpp, the
+   HD planes: hd.c).  What the game draws on its other bitmaps (its sheets,
+   sprites, masks, the backgrounds it saves) as before.  A bot's
+   screenshot draws them all anew first (plat_bot_screenshot). */
+int plat_bits_off(const void *bits)
+{
+    int i;
+    if (!plat_draw_off || !bits)
+        return 0;
+    for (i = 0; i < shown_n; i++)
+        if ((uintptr_t)*shown[i].bits == (uintptr_t)bits)
+            return 1;
+    return 0;
+}
+
+static int dc_off(const DC *dc)
+{
+    return plat_draw_off && (!dc->is_memory || (dc->bitmap && plat_bits_off(dc->bitmap->bits)));
+}
+
+/* Each of the game's windows drawn anew, then every window painted: the
+   screen as it would be had everything been drawn (a bot's screenshot
+   while plat_draw_off).  The clock as it was: this takes no time. */
+void plat_draw_all(void)
+{
+    unsigned long long clock = vclock_us;
+    void *list[256];
+    int i, n = shown_n, was = plat_draw_off;
+    Window *w;
+    plat_draw_off = 0;
+    for (i = 0; i < n; i++)
+        list[i] = shown[i].surface;
+    for (i = 0; i < n; i++)
+        if (plat_surface_known(list[i]))
+            game_surface_repaint(list[i]);
+    InvalidateRect(NULL, NULL, TRUE);
+    for (w = desktop->children; w; w = w->next)
+        UpdateWindow(w->hwnd);
+    plat_draw_off = was;
+    vclock_us = clock;
+}
+
+int plat_surface_known(void *surface)
+{
+    int i;
+    for (i = 0; i < shown_n; i++)
+        if (shown[i].surface == surface)
+            return 1;
+    return 0;
+}
+
+int plat_dc_off(void *dc)
+{
+    return dc && dc_off((const DC *)dc);
+}
 
 Bitmap *dc_target(DC *dc)
 {
@@ -399,6 +493,7 @@ HDC WINAPI GetDC(HWND h)
 void dc_window_destroyed(Window *w)
 {
     DC *dc = w->own_dc ? get_dc(w->own_dc) : NULL;
+    shown_window_destroyed(w->hwnd);
     if (dc) {
         rgn_free(&dc->clip);
         obj_free(w->own_dc);
@@ -968,6 +1063,8 @@ void dc_fill_rect(DC *dc, const RECT *r, COLORREF c)
     Region clip = {0, 0, NULL};
     Bitmap *b;
     RECT d = *r;
+    if (dc_off(dc))
+        return;
     dc_clip(dc, &clip, &b);
     d.left += dc->origin.x; d.right += dc->origin.x;
     d.top += dc->origin.y; d.bottom += dc->origin.y;
@@ -1063,7 +1160,7 @@ WINBOOL WINAPI LineTo(HDC h, int x1, int y1)
     y0 = dc->pos.y;
     dc->pos.x = x1;
     dc->pos.y = y1;
-    if (!pen || pen->style == PS_NULL)
+    if (!pen || pen->style == PS_NULL || dc_off(dc))
         return TRUE;
     c = dc_resolve_color(dc, pen->color);
     dc_clip(dc, &clip, &b);
@@ -1230,6 +1327,8 @@ static WINBOOL blit(HDC hd, int x, int y, int w, int h, HDC hs, int sx, int sy, 
     int i, flipx = 0, flipy = 0, *sxs, row;
     if (!dd)
         return FALSE;
+    if (dc_off(dd))
+        return TRUE;
     if (rop == BLACKNESS || rop == WHITENESS || rop == PATCOPY || rop == DSTINVERT) {
         RECT r;
         Brush *br = obj_get(dd->hbrush, OBJ_BRUSH);

@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "../platform/hd.h"
+#include "../platform/draw_off.h"
 
 /* 005bb3f0 auto */
 void DibSurface::wnd_create(const char *title,i32 style,i32 x,i32 y ,i32 width,i32 height,GamePalette *palette)
@@ -593,6 +594,8 @@ void DibSurface::replace_color(RECT *rect,i32 from_color,i32 to_color)
   width2 = rect_width(&clipped);
   pixel = (char *)pixel_ptr(clipped.left,clipped.top);
   row = 0;
+  if (plat_bits_off((void *)bits))
+    row = rect_height(&clipped);  /* (port) only shown: not drawn (plat_draw_off) */
   while( true ) {
     height = rect_height(&clipped);
     if (height <= row) break;
@@ -2292,7 +2295,8 @@ int *Sprite::blit_to_surface(int *out_rect,DibSurface *surface,int key_arg,int x
 {
   /* (port) HD graphics (src/platform/hd.h): the sprite's picture too */
   static int hd_nested;
-  if (hd_on && !hd_nested) {
+  /* (port) not on a bitmap only shown while plat_draw_off */
+  if (hd_on && !hd_nested && !plat_bits_off((void *)surface->bits)) {
     int fx = x + gfx_scale_length(offset_x,0,0), fy = y + gfx_scale_length(offset_y,0,0);
     int fw = gfx_scale_length(width(),0,0), fh = gfx_scale_length(height(),0,0);
     int pictured = hd_sprite_begin(this,data_handle,(void *)surface->bits,fx,fy,fw,fh);
@@ -2398,7 +2402,8 @@ int *Sprite::blit_silhouette_to_surface(int *out_rect,DibSurface *surface,int ke
 {
   /* (port) HD graphics (src/platform/hd.h): the sprite's picture too */
   static int hd_nested;
-  if (hd_on && !hd_nested) {
+  /* (port) not on a bitmap only shown while plat_draw_off */
+  if (hd_on && !hd_nested && !plat_bits_off((void *)surface->bits)) {
     int fx = x + gfx_scale_length(offset_x,0,0), fy = y + gfx_scale_length(offset_y,0,0);
     int fw = gfx_scale_length(width(),0,0), fh = gfx_scale_length(height(),0,0);
     int pictured = hd_sprite_begin(this,data_handle,(void *)surface->bits,fx,fy,fw,fh);
@@ -3521,6 +3526,8 @@ dib_fill_rect8(u8 *bits,uint color,int x,int y,uint width,int height,int pitch,
   int abs_pitch;
   uint *dst;
   
+  if (plat_bits_off(bits))
+    return;                     /* (port) only shown: not drawn (plat_draw_off) */
   abs_pitch = pitch;
   if (pitch < 1) {
     y = (surf_height - 1) - y;
@@ -3573,6 +3580,8 @@ gfx_copy_pixels(int src_bits,int dst_bits,int src_x,int src_y,int dst_x,int dst_
   i32 *dst;
   int rows_left;
   
+  if (plat_bits_off((void *)(uptr)dst_bits))
+    return;                     /* (port) only shown: not drawn (plat_draw_off) */
   abs_pitch = src_pitch;
   if (src_pitch < 1) {
     src_y = (src_height - 1) - src_y;
@@ -3627,6 +3636,8 @@ sprite_blit_rows_keyed(u8 *sprite_data,int dst_bits,u8 *scale_tbl,i32 key,int ds
   int run_start;
   int *row_map;
   
+  if (plat_bits_off((void *)(uptr)dst_bits))
+    return;                     /* (port) only shown: not drawn (plat_draw_off) */
   run_len = pitch;
   if (pitch < 1) {
     dst_y = (surf_height - 1) - dst_y;
@@ -3690,6 +3701,8 @@ sprite_blit_rows_solid(u8 *sprite_data,int dst_bits,u8 *scale_tbl,i32 key,int ds
   int run_start;
   int *row_map;
   
+  if (plat_bits_off((void *)(uptr)dst_bits))
+    return;                     /* (port) only shown: not drawn (plat_draw_off) */
   run_len = pitch;
   if (pitch < 1) {
     dst_y = (surf_height - 1) - dst_y;

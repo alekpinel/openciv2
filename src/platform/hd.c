@@ -586,14 +586,14 @@ void hd_bitmap_free(Bitmap *b)
 
 static int valid(const Bitmap *b)
 {
-    return b && b->hd && b->hd_w == b->w && b->hd_h == b->h && b->hd_bits == b->bits && b->hd_d == hd_density;
+    return b && b->hd && !plat_bits_off(b->bits) && b->hd_w == b->w && b->hd_h == b->h && b->hd_bits == b->bits && b->hd_d == hd_density;
 }
 
 /* Gives b a plane, its pixels enlarged.  0: it cannot have one. */
 static int plane(Bitmap *b)
 {
     int x, y, n;
-    if (!hd_on || !b || !(n = pixel_bytes(b)) || b->w <= 0 || b->h <= 0)
+    if (!hd_on || !b || !(n = pixel_bytes(b)) || b->w <= 0 || b->h <= 0 || plat_bits_off(b->bits))
         return 0;
     if (valid(b))
         return 1;
@@ -1096,7 +1096,7 @@ static void draw_shape(DC *dc, const Shape *s, COLORREF colour)
     double l, t, r, bot;
     int d = hd_density, ox, oy, k, L, T, R, B;
     uint32_t c;
-    if (!hd_on || !dc || !(b = dc_target(dc)) || !hd_bitmap_want_plane(b))
+    if (!hd_on || !dc || plat_dc_off(dc) || !(b = dc_target(dc)) || !hd_bitmap_want_plane(b))
         return;
     colour = dc_resolve_color(dc, colour);
     c = (uint32_t)GetRValue(colour) << 16 | (uint32_t)GetGValue(colour) << 8 | GetBValue(colour);
@@ -1438,7 +1438,7 @@ int hd_dc_cover(DC *dc, void *bits, int l, int t, int r, int bot)
     const uint32_t *px;
     int d = hd_density, ox, oy, pid, k, pw, ph, W, H, cx, cy;
     Entry *a;
-    if (!hd_on || !hd_art || !dc || !src || !src->hd_sheet[0] || strncmp(src->hd_sheet, "resource/tiles.dll/gifs/90", 27) ||
+    if (!hd_on || !hd_art || !dc || plat_dc_off(dc) || !src || !src->hd_sheet[0] || strncmp(src->hd_sheet, "resource/tiles.dll/gifs/90", 27) ||
         !(pid = find(src->hd_sheet)) || !(b = dc_target(dc)) || !hd_bitmap_want_plane(b) || !plane(b))
         return 0;
     a = entries + pid - 1;
