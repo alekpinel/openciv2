@@ -25,6 +25,10 @@ extern int plat_color_lut_on;
 extern unsigned char plat_color_lut[256];
 
 static int window_open;
+/* CIV2_FAST without a window (SDL_VIDEODRIVER=dummy): nothing is shown, the
+   screen not composed nor given to the host (a bot's screenshot composes
+   it: plat_bot_screenshot) */
+static int nothing_shown;
 static uint64_t last_present, present_cost;
 /* (when the whole HD frame was last given to the host: plat_present) */
 static uint64_t last_whole;
@@ -56,7 +60,7 @@ void plat_present(void)
 {
     uint64_t now;
     uint32_t sig = 0;
-    if (!window_open)
+    if (!window_open || nothing_shown)
         return;
     now = host_time_us();
     /* at most ~66 a second, and no more than a third of the time: where
@@ -298,6 +302,7 @@ int main(int argc, char **argv)
            clock; with CIV2_SEED at 0, the same each time */
         vclock_us = (unsigned long long)(time(NULL) % 86400) * 1000000 + host_time_us() % 1000000;
     }
+    nothing_shown = plat_fast && getenv("SDL_VIDEODRIVER") && !strcasecmp(getenv("SDL_VIDEODRIVER"), "dummy");
     /* Replays reproduce the reference desktop (Wine without a window
        manager) unless CIV2_NORMAL_DESKTOP is set. */
     plat_normal_desktop = !plat_replay || (getenv("CIV2_NORMAL_DESKTOP") && *getenv("CIV2_NORMAL_DESKTOP"));
