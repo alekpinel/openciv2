@@ -20,7 +20,7 @@
 
     "Hello": {
       "type": "object", "description": "Once, before the first turn (after a new game's set-up questions).",
-      "required": ["type", "version", "civ", "map", "directions", "city_squares", "move_fragments", "unit_types", "improvements", "advances", "terrain", "governments"],
+      "required": ["type", "version", "civ", "map", "directions", "city_squares", "move_fragments", "options", "unit_types", "improvements", "advances", "terrain", "governments"],
       "properties": {
         "type": {"const": "hello"},
         "version": {"const": 2},
@@ -29,6 +29,7 @@
         "directions": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 8, "maxItems": 8},
         "city_squares": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 21, "maxItems": 21},
         "move_fragments": {"type": "integer"},
+        "options": {"type": "array", "items": {"$ref": "#/$defs/option"}, "description": "the Game Options' and Graphic Options' check boxes on"},
         "unit_types": {"type": "array", "items": {"$ref": "#/$defs/UnitType"}},
         "improvements": {"type": "array", "items": {"$ref": "#/$defs/Improvement"}},
         "advances": {"type": "array", "items": {"$ref": "#/$defs/Advance"}},
@@ -158,7 +159,8 @@
         "messages": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
         "squares": {"type": "array", "items": {"$ref": "#/$defs/Square"}, "description": "a unit's action: the squares seen within 2 of the unit (of where it was, if it is gone)"},
         "seen_units": {"type": "array", "items": {"$ref": "#/$defs/SeenUnit"}, "description": "every action but end_turn: as turn's"},
-        "files": {"type": "array", "items": {"type": "string"}, "description": "screenshot: the files written (with HD graphics the frame's second)"}
+        "files": {"type": "array", "items": {"type": "string"}, "description": "screenshot: the files written (with HD graphics the frame's second)"},
+        "options": {"type": "array", "items": {"$ref": "#/$defs/option"}, "description": "options: the options on, after it"}
       }
     },
 
@@ -220,7 +222,7 @@
       "oneOf": [
         {"$ref": "#/$defs/UnitToAction"}, {"$ref": "#/$defs/UnitAction"}, {"$ref": "#/$defs/FoundCity"}, {"$ref": "#/$defs/Airlift"},
         {"$ref": "#/$defs/Build"}, {"$ref": "#/$defs/CityAction"}, {"$ref": "#/$defs/Work"}, {"$ref": "#/$defs/Specialist"},
-        {"$ref": "#/$defs/Rates"}, {"$ref": "#/$defs/Research"}, {"$ref": "#/$defs/Talk"}, {"$ref": "#/$defs/Save"}, {"$ref": "#/$defs/Screenshot"}, {"$ref": "#/$defs/PlainAction"}
+        {"$ref": "#/$defs/Rates"}, {"$ref": "#/$defs/Research"}, {"$ref": "#/$defs/Talk"}, {"$ref": "#/$defs/Save"}, {"$ref": "#/$defs/Screenshot"}, {"$ref": "#/$defs/Options"}, {"$ref": "#/$defs/PlainAction"}
       ]
     },
     "UnitToAction": {"type": "object", "required": ["action", "unit", "to"], "properties": {"action": {"enum": ["move", "goto", "paradrop"]}, "unit": {"type": "integer"}, "to": {"$ref": "#/$defs/point"}}, "additionalProperties": false},
@@ -235,6 +237,8 @@
     "Research": {"type": "object", "required": ["action", "advance"], "properties": {"action": {"const": "research"}, "advance": {"type": "integer"}}, "additionalProperties": false},
     "Talk": {"type": "object", "required": ["action", "civ"], "properties": {"action": {"const": "talk"}, "civ": {"$ref": "#/$defs/civ_id"}}, "additionalProperties": false},
     "Save": {"type": "object", "required": ["action", "file"], "properties": {"action": {"const": "save"}, "file": {"type": "string", "description": "a name in the game's folder or a path; .SAV if it has no extension"}}, "additionalProperties": false},
+    "option": {"enum": ["sound", "music", "always_wait", "autosave", "show_enemy_moves", "no_pause_enemy", "fast_piece_slide", "instant_advice", "tutorial", "move_with_mouse", "enter_closes_city", "throne_room", "diplomacy_screen", "animated_heralds", "pedia_advances", "high_council", "wonder_movies"]},
+    "Options": {"type": "object", "required": ["action"], "anyOf": [{"required": ["set"]}, {"required": ["clear"]}], "properties": {"action": {"const": "options"}, "set": {"type": "array", "items": {"$ref": "#/$defs/option"}, "description": "on"}, "clear": {"type": "array", "items": {"$ref": "#/$defs/option"}, "description": "off"}}, "additionalProperties": false},
     "Screenshot": {"type": "object", "required": ["action", "file"], "properties": {"action": {"const": "screenshot"}, "file": {"type": "string", "description": "a name in CIV2_SHOT_DIR (else the game's folder) or a path; .bmp if it has no extension"}}, "additionalProperties": false},
     "PlainAction": {"type": "object", "required": ["action"], "properties": {"action": {"enum": ["revolution", "spaceship", "state", "end_turn"]}}, "additionalProperties": false},
 

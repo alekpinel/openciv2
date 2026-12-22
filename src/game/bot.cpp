@@ -124,7 +124,7 @@ struct Value {
     double num;
     std::string str;
     double nums[32];
-    std::string strs[8];
+    std::string strs[24];       /* (the first 24 strings) */
     int count;
 };
 
@@ -252,7 +252,7 @@ static int parse(const char *p, Message &m)
                 Value x;
                 if (!parse_scalar(p, x))
                     return 0;
-                if (x.kind == 's' && v.count < 8)
+                if (x.kind == 's' && v.count < 24)
                     v.strs[v.count] = x.str;
                 if (v.count < 32)
                     v.nums[v.count] = x.num;
@@ -346,6 +346,33 @@ EXTERN_C int bot_wanted(void)
 static const char *const gov_names[7] = {"Anarchy", "Despotism", "Monarchy", "Communism",
                                          "Fundamentalism", "Republic", "Democracy"};
 
+/* The Game Options' and Graphic Options' check boxes (game.game_options),
+   by name, in the menus' order. */
+static const struct {
+    const char *name;
+    u32 bit;
+} option_names[] = {
+    {"sound", OPT_SOUND}, {"music", OPT_MUSIC}, {"always_wait", OPT_ALWAYS_WAIT}, {"autosave", OPT_AUTOSAVE},
+    {"show_enemy_moves", OPT_SHOW_ENEMY_MOVES}, {"no_pause_enemy", OPT_NO_PAUSE_ENEMY},
+    {"fast_piece_slide", OPT_FAST_PIECE_SLIDE}, {"instant_advice", OPT_INSTANT_ADVICE}, {"tutorial", OPT_TUTORIAL},
+    {"move_with_mouse", OPT_MOVE_WITH_MOUSE}, {"enter_closes_city", OPT_ENTER_CLOSES_CITY},
+    {"throne_room", OPT_THRONE_ROOM}, {"diplomacy_screen", OPT_DIPLOMACY_SCREEN},
+    {"animated_heralds", OPT_ANIMATED_HERALDS}, {"pedia_advances", OPT_PEDIA_ADVANCES},
+    {"high_council", OPT_HIGH_COUNCIL}, {"wonder_movies", OPT_WONDER_MOVIES},
+};
+#define OPTION_COUNT ((int)(sizeof option_names / sizeof option_names[0]))
+
+/* The options on, by name. */
+static void put_options(std::string &o)
+{
+    int n = 0;
+    o += "[";
+    for (int i = 0; i < OPTION_COUNT; i++)
+        if (game.game_options & option_names[i].bit)
+            put(o, "%s\"%s\"", n++ ? "," : "", option_names[i].name);
+    o += "]";
+}
+
 static void send_hello(void)
 {
     std::string o = "{\"type\":\"hello\",\"version\":2";
@@ -353,6 +380,8 @@ static void send_hello(void)
     put(o, ",\"civ\":%d,\"map\":{\"width\":%d,\"height\":%d,\"flat\":%s}", bot_civ, map.width, map.height,
         map.flat ? "true" : "false");
     put(o, ",\"move_fragments\":%d", cosmic.road_move_mult);
+    o += ",\"options\":";
+    put_options(o);
     o += ",\"directions\":[";
     for (i = 0; i < 8; i++)
         put(o, "%s[%d,%d]", i ? "," : "", dir_dx_table_block.dir_dx_table[i], dir_dy_table_block.dir_dy_table[i]);
@@ -1006,7 +1035,7 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
         const Value *t = m.get("texts");
         for (i = 0; i < (int)d->edit_count && i < 24; i++, edit = edit ? edit->next : 0)
             snprintf((char *)text_args.strings[i], sizeof text_args.strings[i], "%s",
-                     t && t->kind == 'a' && i < t->count && i < 8 ? t->strs[i].c_str()
+                     t && t->kind == 'a' && i < t->count ? t->strs[i].c_str()
                      : edit && edit->buffer ? edit->buffer : "");
     }
     /* checkboxes: "checked": the ids checked (else as they are) */
@@ -1418,6 +1447,51 @@ static int rates(int tax, int sci)
     return 1;
 }
 
+/* The options: those in "set" on, those in "clear" off, by name
+   (option_names), as the Game Options' and Graphic Options' OK sets them;
+   music started or stopped as the menu does.  Not written to CIV2.DAT, as
+   the menus do: a bot leaves the folder's preferences as they were (a game
+   loaded, or a new one, takes CIV2.DAT's: set them again then). */
+static int set_options(const Message &m)
+{
+    const Value *lists[2] = {m.get("set"), m.get("clear")};
+    u32 bits[2] = {0, 0}, now;
+    if (!lists[0] && !lists[1])
+        return fail("\"set\" or \"clear\": lists of options' names");
+    for (int k = 0; k < 2; k++) {
+        const Value *l = lists[k];
+        if (!l)
+            continue;
+        if (l->kind != 'a' || l->count > 24)
+            return fail("\"set\" and \"clear\" are lists of options' names");
+        for (int i = 0; i < l->count; i++) {
+            int j = 0;
+            while (j < OPTION_COUNT && strcmp(l->strs[i].c_str(), option_names[j].name))
+                j++;
+            if (j == OPTION_COUNT) {
+                error = "no such option: " + l->strs[i];
+                return 0;
+            }
+            bits[k] |= option_names[j].bit;
+        }
+    }
+    if (bits[0] & bits[1])
+        return fail("an option both in \"set\" and in \"clear\"");
+    now = (game.game_options | bits[0]) & ~bits[1];
+    if ((bits[1] & OPT_MUSIC) && (game.game_options & OPT_MUSIC))
+        snd_cd_stop();
+    if ((bits[0] & OPT_MUSIC) && !(game.game_options & OPT_MUSIC)) {
+        snd_cd_mci_stop();
+        snd_cd_close();
+        snd_cd_open();
+        snd_cd_detect_layout();
+    }
+    game.game_options = now;
+    if (bits[0] & OPT_MUSIC)
+        snd_sync_music_option();
+    return 1;
+}
+
 /* One action: its result sent; 0 when the turn ends. */
 static int act(const Message &m)
 {
@@ -1441,6 +1515,8 @@ static int act(const Message &m)
         ok = save_game(m.str("file"));
     else if (!strcmp(what, "screenshot"))
         ok = screenshot(m.str("file"));
+    else if (!strcmp(what, "options"))
+        ok = set_options(m);
     else if (m.has("unit")) {
         if (!unit_ok(u))
             ok = fail("not a unit of the player's");
@@ -1562,6 +1638,10 @@ static int act(const Message &m)
     }
     if (!action_files.empty())
         o += ",\"files\":" + action_files;
+    if (what && !strcmp(what, "options")) {
+        o += ",\"options\":";
+        put_options(o);
+    }
     if (m.has("city") && city_ok(c)) {
         o += ",\"city\":";
         put_city(o, c);

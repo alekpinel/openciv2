@@ -86,6 +86,7 @@ Each is an object with a `type`.
 | `directions` | the eight directions as `[dx, dy]` (a unit's neighbours) |
 | `city_squares` | a city's 21 squares as `[dx, dy]`, in the order of the city's `square` numbers |
 | `move_fragments` | the fragments of a move point (`moves_left` counts fragments) |
+| `options` | the Game Options' and Graphic Options' check boxes on, by name (see the `options` action) |
 | `unit_types` | `id`, `name`, `attack`, `defense`, `move` (fragments), `hp`, `firepower`, `cost` (shields), `hold`, `domain` (0 land, 1 air, 2 sea), `role` (5 settlers), `requires` and `obsolete_by` (advances, -1 none), `flags` |
 | `improvements` | `id` (1 to 66), `name`, `cost`, `upkeep`, `requires`, `wonder` (39 and up) |
 | `advances` | `id` (0 to 99), `name`, `requires` (two, -1 none), `category`, `epoch` |
@@ -172,6 +173,7 @@ An action: `{"action": ...}` and its arguments. Each gets a `result`.
 | `state` | | the `turn` message again, as `state` |
 | `save` | `file` | the game saved as `file` (a name in the game's folder, `.SAV` if it has none, or a path), as the Save dialog saves it, without the dialog; `--load=FILE` starts it again |
 | `screenshot` | `file` | the game's screen as a 24-bit BMP, as a replay's `shot`: `file` a name in `CIV2_SHOT_DIR` when it is set, else in the game's folder, or a path (`.bmp` if it has no extension); with HD graphics its frame too, in the name with `-hd` (as `shot`). Without a window (`SDL_VIDEODRIVER=dummy`) as well |
+| `options` | `set`, `clear` (lists of names) | the Game Options' and Graphic Options' check boxes: those in `set` on, those in `clear` off, the others as they are, as the menus' OK sets them (music started or stopped); not written to CIV2.DAT (the folder's preferences, which the menus also write), which a game loaded or begun takes them from, as the original does: so set them on the first turn after `--load` too. The names: `sound`, `music`, `always_wait`, `autosave`, `show_enemy_moves`, `no_pause_enemy`, `fast_piece_slide`, `instant_advice`, `tutorial`, `move_with_mouse`, `enter_closes_city`, `throne_room`, `diplomacy_screen`, `animated_heralds`, `pedia_advances`, `high_council`, `wonder_movies`. The result's `options`: those on after it. Some change the game: the High Council draws a random number every 50 turns (to pick a city), Animated Heralds plays the leaders' videos in talks; so the same seed plays the same game with the same options. On Chieftain a new game turns Tutorial and Instant Advice on, whatever CIV2.DAT's; a bot that sets them on its first turn plays the same game whatever the folder's |
 | `end_turn` | | |
 
 `unit` and `city` are the `index` of `turn`. An answer to a `question` is an object without

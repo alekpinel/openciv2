@@ -158,6 +158,7 @@ class Hello(TypedDict):
     directions: List[Point]
     city_squares: List[Point]
     move_fragments: int
+    options: List[str]                    # the Game Options' and Graphic Options' check boxes on
     unit_types: List[UnitType]
     improvements: List[Improvement]
     advances: List[Advance]
@@ -382,6 +383,7 @@ class _ResultOptional(TypedDict, total=False):
     squares: List[List[int]]              # a unit's action: the squares seen within 2 of it (of where it was)
     seen_units: List[SeenUnit]            # every action but end_turn
     files: List[str]                      # screenshot: the files written
+    options: List[str]                    # options: the options on, after it
 
 
 class Result(_ResultOptional):
@@ -435,6 +437,13 @@ def SpaceshipReport(): return _action('spaceship')
 def RequestState(): return _action('state')
 def Save(file: str): return _action('save', file=file)
 def Screenshot(file: str): return _action('screenshot', file=file)
+def Options(set: Optional[List[str]] = None, clear: Optional[List[str]] = None):
+    """The Game Options' and Graphic Options' check boxes, by name: sound,
+    music, always_wait, autosave, show_enemy_moves, no_pause_enemy,
+    fast_piece_slide, instant_advice, tutorial, move_with_mouse,
+    enter_closes_city, throne_room, diplomacy_screen, animated_heralds,
+    pedia_advances, high_council, wonder_movies."""
+    return _action('options', set=set, clear=clear)
 def EndTurn(): return _action('end_turn')
 
 
