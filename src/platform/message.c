@@ -407,7 +407,7 @@ WINBOOL WINAPI GetMessageA(LPMSG msg, HWND h, UINT lo, UINT hi)
 {
     API_TRACE();
     while (!PeekMessageA(msg, h, lo, hi, PM_REMOVE))
-        if (!plat_replay) {
+        if (!plat_replay && !plat_fast) {
             int was = may_deliver;
             may_deliver = deliverable(h, lo, hi);
             msg_pump_events(10);    /* nothing to do: wait for input (at most 10 ms, for timers) */
@@ -900,6 +900,7 @@ MMRESULT WINAPI timeEndPeriod(UINT p) { API_TRACE(); (void)p; return TIMERR_NOER
 #define CLOCK_BASE_MS 1000000u
 
 int plat_replay;
+int plat_fast;
 int plat_normal_desktop = 1;
 int plat_lock_panels;
 int plat_lbutton_held;
@@ -914,13 +915,17 @@ static uint64_t real_start;
 
 /* CIV2_REALTIME: a replay script on the real clock (its waits are real
  * milliseconds): tests of what only happens in real time.  Not
- * deterministic; the virtual clock is the default. */
+ * deterministic; the virtual clock is the default.
+ * CIV2_FAST (plat_fast): normal play on the virtual clock, the rest as
+ * normal play (its timers, its date, its settings): the game's waits (a
+ * unit's slide, the pause after an enemy's move, a battle's, a report's)
+ * take no time, nor its idle loops, for a bot's games (docs/BOTS.md). */
 static int virtual_clock(void)
 {
     static int realtime = -1;
     if (realtime < 0)
         realtime = getenv("CIV2_REALTIME") && *getenv("CIV2_REALTIME");
-    return plat_replay && !realtime;
+    return (plat_replay && !realtime) || plat_fast;
 }
 
 static void sync_real_clock(void)
@@ -1011,7 +1016,8 @@ void plat_idle(void)
         vclock_us += IDLE_STEP_MS * 1000;
         CLK("clk advance %llu @%llu\n", (unsigned long long)IDLE_STEP_MS * 1000, (unsigned long long)vclock_us);
         timers_fire();
-        replay_run_script();
+        if (plat_replay)
+            replay_run_script();
     } else {
         /* PeekMessage does not wait, as on Windows: the game runs work such
          * as building the world as its idle task, a small step per empty
@@ -1145,6 +1151,10 @@ SHORT WINAPI GetAsyncKeyState(int vk)
         CLK("clk advance %llu @%llu\n", (unsigned long long)QUERY_STEP_US, (unsigned long long)vclock_us);
         timers_fire();
         replay_run_script();
+    } else if (plat_fast) {
+        vclock_us += QUERY_STEP_US;     /* (as a clock query) */
+        msg_pump_events(0);
+        timers_fire();
     } else {
         msg_pump_events(0);
     }
