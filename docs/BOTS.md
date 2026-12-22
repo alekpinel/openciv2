@@ -52,6 +52,10 @@ Otherwise each question until the game has begun takes its default answer, as En
 does not start (no such file), the main menu is shown. The same as `CIV2_START=load:FILE`,
 `CIV2_START=map:FILE` or `CIV2_START=new` in the environment; with no bot, the game starts as well, for you to play.
 
+With `CIV2_SEED=N` a game plays the same each time with the same bot (one that decides the same
+on the same messages): `rand()`'s seed, `rand_range`'s and a new map's (its specials and huts),
+which the game otherwise takes from the clock, are N's.
+
 The command runs under the system's shell (`/bin/sh -c`, or `cmd.exe /c` on Windows). The bot's
 standard error is the game's. One bot plays the player's civilization in a single-player game; the
 browser version and network games have none. If the bot's program ends, its turns are left to

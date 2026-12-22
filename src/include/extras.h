@@ -154,6 +154,9 @@ EXTRAS_C void plat_log(const char *fmt, ...);
 /* src/platform/replay.c: a bot's screenshot in PATH (.bmp; with HD graphics
    also PATH's name with -hd): 1 written, 2 the HD one too, 0 not */
 EXTRAS_C int plat_bot_screenshot(const char *path);
+/* src/platform/replay.c: 1 and the seed if CIV2_SEED forces one (outside a
+   replay, whose clock is virtual) */
+EXTRAS_C int plat_forced_seed(unsigned *seed);
 EXTRAS_C int extras_input(void *msg);           /* a mouse message (MSG *) before dispatch: 1 if used */
 EXTRAS_C int extras_setting(const char *key, int def);   /* [OpenCiv2] key=number */
 EXTRAS_C const char *extras_text(const char *key);   /* an addition's text (translatable) */
