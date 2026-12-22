@@ -256,6 +256,28 @@ void plat_screenshot(const char *path)
     fclose(f);
 }
 
+/* A bot's screenshot (src/game/bot.cpp, docs/BOTS.md): the screen as the
+ * replay's `shot` saves it, in PATH (a .bmp), and with HD graphics the
+ * frame too, in PATH's name with -hd (as `shot`).  1 if PATH was written,
+ * 2 if the HD one as well, 0 if not. */
+int plat_bot_screenshot(const char *path)
+{
+    FILE *f;
+    char hd_path[1300];
+    size_t n = strlen(path);
+    plat_present_now();
+    plat_screenshot(path);
+    f = fopen(path, "rb");
+    if (!f)
+        return 0;
+    fclose(f);
+    if (!hd_on || n < 4 || n + 4 > sizeof hd_path)
+        return 1;
+    snprintf(hd_path, sizeof hd_path, "%.*s-hd%s", (int)(n - 4), path, path + n - 4);
+    hd_screenshot(hd_path);
+    return 2;
+}
+
 int replay_file_dialog(OPENFILENAMEA *ofn, const char *kind)
 {
     const char *base, *dot;
