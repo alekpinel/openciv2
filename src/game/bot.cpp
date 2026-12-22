@@ -578,6 +578,53 @@ static void put_civ(std::string &o)
         x.spaceship_parts[3], x.spaceship_parts[4], x.spaceship_parts[5]);
 }
 
+/* A square the player has seen: x, y, terrain (0-10), its special (0 none,
+   1, 2), river (0/1), its improvements as the player saw them last (the
+   Tile bits: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad, 0x40 fortress,
+   0x42 airbase, 0x80 pollution; 2 a city, 1 units), and a hut (0/1) as the
+   map draws it (tile_has_hut).  0 (nothing written) if not seen. */
+static int put_square(std::string &o, int x, int y, int first)
+{
+    Tile *t;
+    if (!map_in_bounds(x, y) || !tile_visible_to(x, y, bot_civ))
+        return 0;
+    t = tile_at(x, y);
+    put(o, "%s[%d,%d,%d,%d,%d,%d,%d]", first ? "" : ",", x, y, t->terrain & 0xf, tile_resource(x, y),
+        (t->terrain & 0x80) ? 1 : 0, *known_at(x, y, bot_civ), tile_has_hut(x, y) ? 1 : 0);
+    return 1;
+}
+
+/* Others' units where the player sees them (as the map draws them). */
+static void put_seen_units(std::string &o)
+{
+    int first = 1;
+    o += "[";
+    for (int i = 0; i < game.num_units; i++) {
+        const Unit &u = units[i];
+        if (!u.id || u.owner == bot_civ || !map_in_bounds(u.x, u.y) || !tile_visible_to(u.x, u.y, bot_civ) ||
+            !(u.visibility & 1 << bot_civ))
+            continue;
+        put(o, "%s{\"owner\":%d,\"type\":%d,\"x\":%d,\"y\":%d}", first ? "" : ",", u.owner, u.type, u.x, u.y);
+        first = 0;
+    }
+    o += "]";
+}
+
+/* The squares within 2 of (x, y) (5 by 5 on the game's grid: what a unit
+   there can have revealed), those seen. */
+static void put_squares_near(std::string &o, int x, int y)
+{
+    int first = 1;
+    o += "[";
+    for (int du = -2; du <= 2; du++)
+        for (int dv = -2; dv <= 2; dv++) {
+            int x2 = map_wrap_x(x + du - dv), y2 = y + du + dv;     /* (u = (x + y) / 2, v = (y - x) / 2) */
+            if (put_square(o, x2, y2, first))
+                first = 0;
+        }
+    o += "]";
+}
+
 static void send_turn(const char *type)
 {
     std::string o;
@@ -613,18 +660,9 @@ static void send_turn(const char *type)
             put_city(o, i);
             first = 0;
         }
-    /* others' units where the player sees them (as the map draws them) */
-    o += "],\"seen_units\":[";
-    first = 1;
-    for (i = 0; i < game.num_units; i++) {
-        const Unit &u = units[i];
-        if (!u.id || u.owner == bot_civ || !map_in_bounds(u.x, u.y) || !tile_visible_to(u.x, u.y, bot_civ) ||
-            !(u.visibility & 1 << bot_civ))
-            continue;
-        put(o, "%s{\"owner\":%d,\"type\":%d,\"x\":%d,\"y\":%d}", first ? "" : ",", u.owner, u.type, u.x, u.y);
-        first = 0;
-    }
-    o += "],\"seen_cities\":[";
+    o += "],\"seen_units\":";
+    put_seen_units(o);
+    o += ",\"seen_cities\":[";
     first = 1;
     for (i = 0; i < game.num_cities; i++) {
         const City &x = cities[i];
@@ -655,23 +693,12 @@ static void send_turn(const char *type)
             o += ",\"owner\":-1,\"city\":null,\"lost\":true}";
         first = 0;
     }
-    /* each square the player has seen: x, y, terrain (0-10), its special
-       (0 none, 1, 2), river (0/1), its improvements as the player saw them
-       last (the Tile bits: 4 irrigation, 8 mine, 0x10 road, 0x20 railroad,
-       0x40 fortress, 0x42 airbase, 0x80 pollution; 2 a city, 1 units), and
-       a hut (0/1) as the map draws it (tile_has_hut) */
     o += "],\"squares\":[";
     first = 1;
     for (int y = 0; y < map.height; y++)
-        for (int x = y & 1; x < map.width; x += 2) {   /* (x + y even: the squares) */
-            Tile *t;
-            if (!map_in_bounds(x, y) || !tile_visible_to(x, y, bot_civ))
-                continue;
-            t = tile_at(x, y);
-            put(o, "%s[%d,%d,%d,%d,%d,%d,%d]", first ? "" : ",", x, y, t->terrain & 0xf, tile_resource(x, y),
-                (t->terrain & 0x80) ? 1 : 0, *known_at(x, y, bot_civ), tile_has_hut(x, y) ? 1 : 0);
-            first = 0;
-        }
+        for (int x = y & 1; x < map.width; x += 2)     /* (x + y even: the squares) */
+            if (put_square(o, x, y, first))
+                first = 0;
     o += "]}";
     send(o);
 }
@@ -1358,7 +1385,7 @@ static int act(const Message &m)
 {
     const char *what = m.str("action");
     std::string o;
-    int u = m.num("unit", -1), c = m.num("city", -1), ok, unit_id = 0, ends = 0;
+    int u = m.num("unit", -1), c = m.num("city", -1), ok, unit_id = 0, ends = 0, ux = 0, uy = 0;
     error.clear();
     action_messages.clear();
     in_action = 1;
@@ -1378,6 +1405,8 @@ static int act(const Message &m)
             ok = fail("not a unit of the player's");
         else {
             unit_id = units[u].id;
+            ux = units[u].x;
+            uy = units[u].y;
             if (!strcmp(what, "move")) {
                 const Value *to = m.get("to");
                 int d = to && to->kind == 'a' && to->count == 2 ? direction_to(u, (int)to->nums[0], (int)to->nums[1]) : -1;
@@ -1475,11 +1504,20 @@ static int act(const Message &m)
         put_text(o, error.c_str());
     }
     if (unit_id) {
+        int alive = u < game.num_units && units[u].id == unit_id && units[u].owner == bot_civ;
         o += ",\"unit\":";
-        if (u < game.num_units && units[u].id == unit_id && units[u].owner == bot_civ)
+        if (alive)
             put_unit(o, u);
         else
             o += "null";            /* (gone: lost, disbanded, a city founded) */
+        /* what the action can have revealed: the squares around the unit
+           (around where it was, if it is gone) */
+        o += ",\"squares\":";
+        put_squares_near(o, alive ? units[u].x : ux, alive ? units[u].y : uy);
+    }
+    if (!what || strcmp(what, "end_turn")) {
+        o += ",\"seen_units\":";
+        put_seen_units(o);
     }
     if (m.has("city") && city_ok(c)) {
         o += ",\"city\":";

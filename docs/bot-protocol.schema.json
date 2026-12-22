@@ -155,7 +155,9 @@
         "type": {"const": "result"}, "action": {"type": "string"}, "ok": {"type": "boolean"}, "error": {"type": "string"},
         "unit": {"oneOf": [{"$ref": "#/$defs/Unit"}, {"type": "null"}], "description": "null: gone (lost, disbanded, became a city)"},
         "city": {"$ref": "#/$defs/City"}, "civ": {"$ref": "#/$defs/Civ"},
-        "messages": {"type": "array", "items": {"$ref": "#/$defs/Message"}}
+        "messages": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
+        "squares": {"type": "array", "items": {"$ref": "#/$defs/Square"}, "description": "a unit's action: the squares seen within 2 of the unit (of where it was, if it is gone)"},
+        "seen_units": {"type": "array", "items": {"$ref": "#/$defs/SeenUnit"}, "description": "every action but end_turn: as turn's"}
       }
     },
 

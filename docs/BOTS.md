@@ -100,7 +100,10 @@ What you have not seen is not sent (no fog of war beyond the game's own).
 **`result`**, after each action: `action`, `ok`, `error` (if not ok), `unit` (the unit after
 it, or `null` if it is gone: lost in battle, disbanded, become a city), `city` (for a city's
 action), `civ` (as in `turn`), and `messages`: what the game told the player meanwhile (each a
-`message`, below).
+`message`, below). What the action can have shown the player, so that a bot need not ask for
+`state` after each: `seen_units` (after every action but `end_turn`, as in `turn`) and, after a
+unit's, `squares`: the squares seen within 2 of the unit (5 by 5 on the game's grid; of where it
+was, if it is gone), as in `turn` (after `goto`, only around where it stopped).
 
 **`question`**: the game asks the player something, and waits for the bot's answer (also in the
 middle of an action: before its result). `title`, `text` (its lines), and as it has them:

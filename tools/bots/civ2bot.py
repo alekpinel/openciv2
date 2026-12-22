@@ -379,6 +379,8 @@ class _ResultOptional(TypedDict, total=False):
     city: City
     civ: Civ
     messages: List[Message]
+    squares: List[List[int]]              # a unit's action: the squares seen within 2 of it (of where it was)
+    seen_units: List[SeenUnit]            # every action but end_turn
 
 
 class Result(_ResultOptional):
@@ -505,9 +507,12 @@ class Bot:
         return json.loads(line)
 
     def act(self, action: Dict[str, Any]) -> Result:
+        """The action's result (for RequestState, the state message)."""
         self.send(action)
         while True:
             msg = self.receive()
+            if msg.get('type') == 'state' and action.get('action') == 'state':
+                return msg                 # type: ignore[return-value]
             if msg.get('type') == 'result':
                 for m in msg.get('messages', []):
                     self.on_message(m)
