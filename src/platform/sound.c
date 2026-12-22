@@ -22,8 +22,8 @@ void sound_init(void)
     /* CIV2_TEST_AUDIO: audio in a replay too (tests of the music; with
        SDL_AUDIODRIVER=dummy where there is no sound card) */
     cd_virtual = plat_replay && getenv("CIV2_TEST_MUSIC") && !getenv("CIV2_TEST_AUDIO");
-    if ((plat_replay && !getenv("CIV2_TEST_AUDIO")) || getenv("CIV2_NOSOUND"))
-        return;
+    if ((plat_replay && !getenv("CIV2_TEST_AUDIO")) || getenv("CIV2_NOSOUND") || plat_fast)
+        return;                 /* (CIV2_FAST: no sound, its time not the clock's) */
     audio_ok = host_audio_init();
 }
 

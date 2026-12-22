@@ -56,6 +56,16 @@ With `CIV2_SEED=N` a game plays the same each time with the same bot (one that d
 on the same messages): `rand()`'s seed, `rand_range`'s and a new map's (its specials and huts),
 which the game otherwise takes from the clock, are N's.
 
+With `CIV2_FAST=1` the game's waits take no time: it runs on a virtual clock, as a replay does,
+so a unit's slide, the pause after an enemy's move, a battle's and a report's, and its idle loops,
+end at once; the rest is normal play (its timers, date, settings, fixes). No sound. For a bot's
+games (training, tests): with `SDL_VIDEODRIVER=dummy` (no window) and the game's log in a file
+(`CIV2_HOOK_LOG=FILE`: it writes a line for each window it makes, thousands a turn, else to the
+standard error), conqueror played a new game with seven civilizations to its end (A.D. 2020, turn
+571) in some 5.5 minutes, where on the real clock ten of its late turns took two minutes. With
+`CIV2_SEED` the clock starts at 0, so the game is the same each time (twice the same bot's messages,
+every one); without, the clock starts elsewhere each time, so do the seeds the game takes from it.
+
 The command runs under the system's shell (`/bin/sh -c`, or `cmd.exe /c` on Windows). The bot's
 standard error is the game's. One bot plays the player's civilization in a single-player game; the
 browser version and network games have none. If the bot's program ends, its turns are left to

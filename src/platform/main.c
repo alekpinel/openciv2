@@ -11,6 +11,7 @@
 #include "hd.h"
 #include "../host/host.h"
 #include <unistd.h>
+#include <time.h>
 
 void gamedata_init(void);
 int gamedata_check_layout(void);
@@ -289,6 +290,14 @@ int main(int argc, char **argv)
     int classic = getenv("CIV2_CLASSIC") && *getenv("CIV2_CLASSIC");
     plat_unit_test = unit_test;
     plat_replay = !unit_test && getenv("CIV2_SCRIPT") && *getenv("CIV2_SCRIPT");
+    /* CIV2_FAST: the game's waits take no time (a bot's games; docs/BOTS.md) */
+    plat_fast = !unit_test && !plat_replay && getenv("CIV2_FAST") && *getenv("CIV2_FAST");
+    if (plat_fast && !(getenv("CIV2_SEED") && *getenv("CIV2_SEED"))) {
+        /* the clock not at 0 each time: the seeds the game takes from it
+           (a new map's, rand_range's) another each game, as on the real
+           clock; with CIV2_SEED at 0, the same each time */
+        vclock_us = (unsigned long long)(time(NULL) % 86400) * 1000000 + host_time_us() % 1000000;
+    }
     /* Replays reproduce the reference desktop (Wine without a window
        manager) unless CIV2_NORMAL_DESKTOP is set. */
     plat_normal_desktop = !plat_replay || (getenv("CIV2_NORMAL_DESKTOP") && *getenv("CIV2_NORMAL_DESKTOP"));

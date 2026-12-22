@@ -50,6 +50,7 @@ void plat_suspicious(const char *fmt, ...);  /* impossible request: logged, fata
 int plat_sane_extent(int v);
 void crt_exit_process(int code);       /* ExitProcess: exit without the game's atexit list (native/crt.c) */
 extern int plat_replay;                 /* deterministic replay active */
+extern int plat_fast;                   /* CIV2_FAST: normal play on the virtual clock (message.c) */
 extern int plat_normal_desktop;         /* windows framed and captioned as on Windows; 0: as on the
                                            reference (Wine, no window manager), for comparisons */
 extern int plat_host_frame;             /* the host owns the main window's caption and frame */
