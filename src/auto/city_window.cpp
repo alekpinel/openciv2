@@ -3482,7 +3482,7 @@ void CityWindow::open(int city)
 {
   int flushing;
   
-  if ((city_turn.processing != 0) && bot_city_notice(city)) {
+  if (bot_city_notice(city)) {
     return;  /* (port) a bot's city: no window to wait on (docs/BOTS.md) */
   }
   if ((city_turn.processing == 0) ||
