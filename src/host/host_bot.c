@@ -150,6 +150,15 @@ static int fill(int timeout_ms)
         DWORD avail = 0, k, start = GetTickCount();
         if (from_bot == INVALID_HANDLE_VALUE)
             return -1;
+        if (timeout_ms < 0) {
+            /* (no timeout: ReadFile waits for the bot and returns what it
+               has written, at once; not a poll with Sleep(1), which made
+               each answer wait a millisecond or more) */
+            if (!ReadFile(from_bot, pending + pending_n, (DWORD)room, &k, NULL) || !k)
+                return -1;
+            pending_n += (int)k;
+            return 1;
+        }
         for (;;) {
             if (!PeekNamedPipe(from_bot, NULL, 0, NULL, &avail, NULL))
                 return -1;
