@@ -622,6 +622,81 @@ class Land(unittest.TestCase):
             C.escorts.clear()
             C.halted.clear()
 
+    def test_a_square_cleared_is_not_attacked_again(self):
+        T = self.turn()
+        saved = C.OFF
+        try:
+            T.enemy_cities, T.enemy_units = {(20, 0): {'owner': 5}}, {(10, 0): [{'owner': 5}], (20, 0): [{'owner': 5}]}
+            C.beaten(T, (10, 0), {'ok': True, 'unit': None})            # (lost: the enemy is still there)
+            self.assertIn((10, 0), T.enemy_units)
+            C.beaten(T, (20, 0), {'ok': True, 'unit': {'x': 18}})       # (a city: more may be in it)
+            self.assertIn((20, 0), T.enemy_units)
+            C.beaten(T, (10, 0), {'ok': True, 'unit': {'x': 8}})        # (won in the open: nobody left there)
+            self.assertNotIn((10, 0), T.enemy_units)
+        finally:
+            C.OFF = saved
+
+    def test_the_way_by_land_not_across_the_water(self):
+        T = self.turn()
+        # (land along y = 0 to x = 20 and back along y = 4; the city at (8, 4) faces (8, 0))
+        T.walks, T.enemy_cities = {}, {(8, 4): {'owner': 5}}
+        land = [(x, 0) for x in range(0, 21, 2)] + [(21, 1), (22, 2), (21, 3)] + [(x, 4) for x in range(8, 21, 2)]
+        T.cont = {p: 1 for p in land}
+        C.H, saved = 10, C.H
+        try:
+            self.assertEqual(C.dist((8, 0), (8, 4)), 2)
+            self.assertEqual(C.march(T, (8, 0), (8, 4)), 15)
+            self.assertLess(C.march(T, (20, 0), (8, 4)), C.march(T, (8, 0), (8, 4)))
+            T.cont[(0, 8)] = 2
+            self.assertGreaterEqual(C.march(T, (0, 8), (8, 4)), 60)     # (other land)
+        finally:
+            C.H = saved
+
+    def test_units_kept_up_where_there_is_room(self):
+        T = self.turn()
+        SPEAR = {'id': 0, 'name': 'Phalanx', 'domain': 0, 'role': 1, 'attack': 1, 'defense': 2, 'move': 3}
+        full, empty = dict(self.city(0, 0), id=10, index=0, shields=1), dict(self.city(10, 0), id=11, index=1, shields=3)
+        unit = lambda i, x: {'id': i, 'index': i, 'type': 0, 'x': x, 'y': 0, 'orders': 2, 'goto': [0, 0], 'home_city': 0}
+        T.t['cities'], T.my_cities = [full, empty], {(0, 0): full, (10, 0): empty}
+        T.units = [unit(i, 0) for i in range(4)] + [unit(4, 10)]
+        done, saved, types, gov = [], C.act, C.rules['unit_types'], C.this_gov
+        C.act = lambda known, **kw: done.append(kw) or {'ok': True}
+        try:
+            C.rules['unit_types'], C.this_gov = [SPEAR], 'Monarchy'
+            C.relieve(T, set())
+            self.assertEqual([(d['action'], d['unit']) for d in done], [('home_city', 4)])
+            self.assertEqual(T.units[4]['home_city'], 1)
+        finally:
+            C.act, C.rules['unit_types'], C.this_gov = saved, types, gov
+
+    def test_the_escort_keeps_in_step(self):
+        PIKE = dict(SOLDIER, id=2, name='Pikemen', role=1, attack=1, defense=2)
+        gun = lambda i, x: {'id': i, 'index': i, 'type': 1, 'x': x, 'y': 0, 'orders': -1, 'goto': [0, 0], 'home_city': 0}
+        T, g, done = self.turn(), (120, 0), []
+        saved, types = C.act, C.rules['unit_types']
+        T.units = [gun(1, 100), gun(2, 100), dict(gun(9, 100), type=2)]
+        T.my_cities, T.enemy_cities, T.advances = {}, {g: {'owner': 5, 'size': 4}}, {}
+        T.cont = {(x, 0): 1 for x in range(0, 200, 2)}
+        C.rules['unit_types'] = [SOLDIER, STRONGER, PIKE]
+        C.act = lambda known, **kw: done.append(kw) or {'ok': True}
+        C.marching.update({1, 2})
+        C.escorts[9] = g
+        try:
+            C.moved.update({1: (102, 0), 2: (102, 0)})      # (the guns went on this turn)
+            C.escort(T, T.units[2], set(), g)
+            self.assertEqual((done[-1]['action'], done[-1]['to']), ('goto', [102, 0]))
+            C.moved.clear()
+            C.escort(T, T.units[2], set(), g)               # (they stand: it stays)
+            self.assertEqual(done[-1]['action'], 'fortify')
+            for u in T.units[:2]:
+                u.update(orders=11, goto=list(g))
+            C.escort(T, T.units[2], set(), g)                # (they are on their way: it too)
+            self.assertEqual((done[-1]['action'], done[-1]['to']), ('goto', list(g)))
+        finally:
+            C.act, C.rules['unit_types'] = saved, types
+            for x in (C.marching, C.escorts, C.moved, C.halted):
+                x.clear()
+
     def test_strategies_load_and_the_elephants_stop_research(self):
         import importlib
         for name in ('expand', 'elephants', 'turtle', 'space'):

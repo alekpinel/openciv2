@@ -450,8 +450,13 @@ class Conqueror(Bot):
 BOT = Conqueror()
 
 
+moved = {}                   # unit index -> its square after its last action this turn
+
+
 def act(known=(), quiet=False, **action):
     r = BOT.act(action)
+    if r['ok'] and action.get('action') in ('move', 'goto') and 'unit' in action:
+        moved[action['unit']] = (r['unit']['x'], r['unit']['y']) if r.get('unit') else None
     if DEBUG or (not r['ok'] and not quiet):
         u = r.get('unit')
         log('  ', action, 'ok' if r['ok'] else 'FAILED: ' + r.get('error', ''),
@@ -854,6 +859,31 @@ def rehome(T, known):
             u['home_city'] = here['index']
 
 
+def relieve(T, known):
+    """A unit standing in another city of ours than the one that keeps it up is made at home there
+    if its city pays for it and that one would keep it free, or if its city can hardly pay
+    (the game disbands what it cannot) and that one easily can."""
+    free = {'Republic': 0, 'Democracy': 0, 'Fundamentalism': 10}.get(this_gov, 3)
+    by_index = {x['index']: x for x in T.t['cities']}
+    kept = {}
+    for u in T.units:
+        kept[u['home_city']] = kept.get(u['home_city'], 0) + 1
+    left = lambda i: spare_shields(by_index[i], kept.get(i, 0))
+    for u in sorted(T.units, key=lambda v: (left(v['home_city']) if v['home_city'] in by_index else 99, v['index'])):
+        here, home = T.my_cities.get((u['x'], u['y'])), u['home_city']
+        if not here or home not in by_index or here['index'] == home or here['index'] not in by_index or \
+                kept[home] <= free or rules['unit_types'][u['type']]['role'] in (5, 7):
+            continue
+        i = here['index']
+        if not (kept.get(i, 0) < free and here['id'] not in forge_ids or left(home) <= 1 and left(i) >= 4):
+            continue
+        r = act(known, action='home_city', unit=u['index'])
+        if r['ok']:
+            kept[i] = kept.get(i, 0) + 1
+            kept[home] -= 1
+            u['home_city'] = i
+
+
 def trade_build(T, c, known):
     """The trade city's next trade improvement (its growth too: Harbor, Aqueduct, Sewer)."""
     for name, size in TRADE_ORDER:
@@ -1059,6 +1089,7 @@ def play(t):
     del city_history[:-60]
     global this_turn
     this_turn = t['turn']
+    moved.clear()
     note_captures(t)
     if GOAL == 'conquest':
         war_account(T, best_attacker(known))
@@ -1135,6 +1166,7 @@ def play(t):
         log('better attackers: the cities that held tried again')
         hard.clear()
         held.clear()
+    T.walks = {}                        # enemy city -> the steps by land to it
     T.target_city = siege_target(T) if GOAL == 'conquest' else None
     T.advances = {}                     # (square, city) -> the group there goes on this turn
     T.committed = {}                    # enemy city -> our attackers marching on it
@@ -1146,7 +1178,7 @@ def play(t):
     T.stage = None
     if T.target_city:
         mine = [c for c in T.my_cities if T.cont.get(c) == T.cont.get(T.target_city)]
-        T.stage = min(mine, key=lambda c: dist(c, T.target_city)) if mine else None
+        T.stage = min(mine, key=lambda c: march(T, c, T.target_city)) if mine else None
     attacker = best_attacker_against(T, known, skip=unbuildable)
     defender = best_defender(known, skip=unbuildable)
     # (the opening: no enemy near, few cities: Warriors defend (the second explores))
@@ -1195,6 +1227,8 @@ def play(t):
     T.garrison = garrison
     special_cities(T)
     rehome(T, known)
+    if 'support' not in OFF:
+        relieve(T, known)
     need = {p: wanted_defenders(T, c) - len(garrison.get(p, [])) for p, c in T.my_cities.items()}
     for v in T.units:                   # (those on their way)
         if is_defender(v) and v['orders'] == 11 and tuple(v['goto']) in need:
@@ -1237,7 +1271,8 @@ def play(t):
     used |= sea_scout_turn(T, known)
     guard_ids = sorted(u['id'] for u in T.units if is_guard(u))
     stations = guard_stations(T)
-    for u in sorted(T.units, key=lambda u: u['type'] not in settler_ids):
+    # (the groups' escorts last: they go where their attackers are by then)
+    for u in sorted(T.units, key=lambda u: 2 if u['id'] in escorts and 'instep' not in OFF else u['type'] not in settler_ids):
         if u['moves_left'] <= 0 or u.get('automated') or u['id'] in used:
             continue
         if u['id'] in explorers:
@@ -1668,8 +1703,9 @@ def place_workers(T, known):
             if c['worked'] >> k & 1:
                 dx, dy = rules['city_squares'][k]
                 owned[wrap((c['x'] + dx, c['y'] + dy))] = c['id']
-    homed = {}
+    homed, kept = {}, {}
     for u in T.units:
+        kept[u['home_city']] = kept.get(u['home_city'], 0) + 1
         if rules['unit_types'][u['type']]['role'] == 5:
             homed[u['home_city']] = homed.get(u['home_city'], 0) + 1
     harbor_id = imp_id('Harbor')
@@ -1689,6 +1725,9 @@ def place_workers(T, known):
         if not cur or not cur <= set(ys):
             continue
         surplus = food_surplus(c, homed) - sum(ys[k][0] for k in cur)     # (the centre's, less what is eaten)
+        # (the shields its units cost, less those its centre makes: with fewer the game disbands one)
+        owed = 0 if 'support' in OFF else \
+            c['shields'] - spare_shields(c, kept.get(c['index'], 0)) - (c['shields'] - sum(ys[k][1] for k in cur))
         steps = (4, 3 if c['size'] < 3 else 2, 1.2, 0.6)
         if c['specialists'] > 0:
             steps = (3, 0.6, 0.4, 0.3)      # (growth brings only another entertainer)
@@ -1696,7 +1735,8 @@ def place_workers(T, known):
         def worth(ks):
             f = surplus + sum(ys[k][0] for k in ks)
             v = 6 * f if f < 0 else sum(min(1, max(0, f - i)) * steps[min(i, 3)] for i in range(12))
-            return v + 1.5 * sum(ys[k][1] for k in ks) + 0.9 * sum(ys[k][2] for k in ks)
+            h = sum(ys[k][1] for k in ks)
+            return v - 5 * max(0, owed - h) * (owed > 0) + 1.5 * h + 0.9 * sum(ys[k][2] for k in ks)
         best, was = set(cur), worth(cur)
         top = was
         for _ in range(12):
@@ -2881,7 +2921,7 @@ def siege_target(T):
     easy = [p for p in c if p not in hard] or c
     if not easy or not T.my_cities:
         return None
-    return min(easy, key=lambda p: min(dist(p, m) for m in T.my_cities))
+    return min(easy, key=lambda p: min(march(T, m, p) for m in T.my_cities))
 
 
 def group_needed(T, g, ut):
@@ -2940,10 +2980,17 @@ def escort(T, u, known, g):
     """A group's defender stays on its attackers' square (most of them, within five squares, with no
     other escort there), and goes on with them.  A stack beaten in the open is lost whole, and a
     Catapult or Cannon alone hardly defends itself."""
-    at = (u['x'], u['y'])
+    # (where each is now, not where it was as the turn began: else the attackers go on, their escort
+    # stays, and the next turn they go back to it)
+    now = (lambda v: (v['x'], v['y'])) if 'instep' in OFF else (lambda v: moved.get(v['index'], (v['x'], v['y'])))
+    at = now(u)
+    if at is None:
+        return
     guns, others = {}, {}
     for v in T.units:
-        p = (v['x'], v['y'])
+        p = now(v)
+        if p is None:
+            continue
         if v['id'] in marching and siege_unit(v) and p not in T.my_cities and dist(p, at) <= 5 and \
                 T.cont.get(p) == T.cont.get(at):
             guns[p] = guns.get(p, 0) + 1
@@ -2957,7 +3004,10 @@ def escort(T, u, known, g):
         if not (u['orders'] == 11 and tuple(u['goto']) == best):
             act(known, action='goto', unit=u['index'], to=list(best))
         return
-    if dist(at, g) <= 1 or not advance(T, at, g) or best is None and at not in T.my_cities and dist(at, g) <= 3:
+    # (its attackers here stand still: it does not go ahead of them)
+    halt = 'instep' not in OFF and at in guns and not any(
+        now(v) == at and v['orders'] == 11 and v['id'] in marching and siege_unit(v) for v in T.units)
+    if halt or dist(at, g) <= 1 or not advance(T, at, g) or best is None and at not in T.my_cities and dist(at, g) <= 3:
         if u['orders'] not in (1, 2):
             act(known, action='fortify', unit=u['index'])
     elif not (u['orders'] == 11 and tuple(u['goto']) == g):
@@ -2991,6 +3041,33 @@ def with_escort(T, u, at, known):
     return True
 
 
+def march(T, a, g):
+    """The squares to walk by land from a to the city at g (as the crow flies when no way over
+    the land we know is found): a city of ours just across the water is no place to set off."""
+    if 'overland' in OFF:
+        return dist(a, g)
+    if g not in T.walks:
+        steps, edge, here = {g: 0}, [g], T.cont.get(g)
+        while edge:
+            new = []
+            for p in edge:
+                for q in neighbours(p):
+                    if q not in steps and T.cont.get(q) == here and q not in T.enemy_cities:
+                        steps[q] = steps[p] + 1
+                        new.append(q)
+            edge = new
+        T.walks[g] = steps
+    return T.walks[g].get(a, 60 + dist(a, g))
+
+
+def beaten(T, n, r):
+    """After an attack on a square in the open that we survived: no enemy is left there (a stack
+    beaten in the open is lost whole).  Not attacked again this turn: the next of ours would walk
+    onto the empty square and stand there alone."""
+    if 'cleared' not in OFF and r.get('unit') and n not in T.enemy_cities:
+        T.enemy_units.pop(n, None)
+
+
 def attack(T, u, ut, known):
     at = (u['x'], u['y'])
     if u['hp'] * 2 < ut['hp']:
@@ -3013,6 +3090,7 @@ def attack(T, u, ut, known):
         if odds(T, ut, u, n) >= 0.9 or (with_us >= 3 and odds(T, ut, u, n) >= 0.4):
             r = act(known, action='move', unit=u['index'], to=list(n))
             if r['ok']:
+                beaten(T, n, r)
                 return
     # (waiting for more beside it, fortified; beside a city that held, three stay to block it
     # and the others go on)
@@ -3032,13 +3110,13 @@ def attack(T, u, ut, known):
     if targets:
         # (several sieges at once: a city with enough on their way is left to them)
         open_ = [c for c in targets if T.committed.get(c, 0) < 1.5 * group_needed(T, c, ut)] or targets
-        g = min(open_, key=lambda c: dist(c, at))
+        g = min(open_, key=lambda c: march(T, at, c))
         if u['orders'] == 11 and tuple(u['goto']) == g:
             return
         # (together: they gather in our city nearest it, and set off in a group)
         mine = [c for c in T.my_cities if T.cont.get(c) == here]
-        stage = min(mine, key=lambda c: dist(c, g)) if mine else None
-        if u['id'] not in marching and stage and dist(stage, g) < dist(at, g):
+        stage = min(mine, key=lambda c: march(T, c, g)) if mine else None
+        if u['id'] not in marching and stage and march(T, stage, g) < march(T, at, g):
             if u['orders'] != 11 or tuple(u['goto']) != stage:
                 act(known, action='goto', unit=u['index'], to=list(stage))
             return
