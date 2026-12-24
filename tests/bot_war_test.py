@@ -502,6 +502,10 @@ class Land(unittest.TestCase):
             C.forge_ids.clear()
             C.trade_ids.clear()
 
+    def test_workers_kept_for_the_land(self):
+        # (one Settlers for each two and a half cities, whatever sites are left)
+        self.assertEqual([C.workers_kept(n) for n in (3, 5, 10, 60)], [1, 2, 4, 20])
+
     def test_strategies_load_and_the_elephants_stop_research(self):
         import importlib
         for name in ('expand', 'elephants', 'turtle', 'space'):

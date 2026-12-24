@@ -36,7 +36,8 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   twelve), Engineers once Settlers are obsolete. Coastal cities with much ocean build a
   Harbor early.
 * **The land:** Settlers (Engineers, counting two) work it, one for each two cities, twenty-four
-  at most, built before more cities while fewer than half of them are had; its own and not the
+  at most, built before more cities while fewer than half of them are had; from the third
+  city on two for each five cities are kept for it, whatever sites are left; its own and not the
   game's automation: pollution cleaned first, then roads on the grassland, plains and desert the
   cities work (trade, and the army's way), then those squares irrigated, then mines on their hills
   no water reaches, then roads joining each city to its nearest within eight squares. More are disbanded in a city.

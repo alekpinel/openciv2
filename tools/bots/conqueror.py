@@ -1129,6 +1129,16 @@ def play(t):
     worker_ids.intersection_update(alive)
     crew.intersection_update(alive)
     workers = [u for u in T.units if u['type'] in settler_ids and (u.get('automated') or u['id'] in worker_ids)]
+    if 'workers' not in OFF and n >= 3:
+        # (some of the Settlers kept for the land from the third city on, whatever sites are
+        # left: else all of them found cities, and nothing the cities work is ever improved)
+        for u in T.units:
+            if len(workers) >= workers_kept(n):
+                break
+            if u['type'] in settler_ids and u['id'] not in worker_ids and u['id'] not in crew and \
+                    not u.get('automated') and u['orders'] in (-1, 3) and (u['x'], u['y']) in T.my_cities:
+                worker_ids.add(u['id'])
+                workers.append(u)
     for u in workers[workers_wanted(n) + 2:]:
         if (u['x'], u['y']) in T.my_cities:
             log('too many workers: one disbanded in', T.my_cities[(u['x'], u['y'])].get('name'))
@@ -1267,6 +1277,9 @@ def play(t):
             settlers_coming < min(room, 2 + n // 4) and not at_war_near(T, at) and spare
         improve = worker and working + settlers_coming < workers_wanted(n) and c['size'] >= 3 and \
             surplus >= 1 and len(T.my_cities) >= 4
+        if 'workers' not in OFF and worker and n >= 3 and working + settlers_coming < workers_kept(n) and \
+                c['size'] >= 2 and surplus >= 1 and not at_war_near(T, at):
+            improve = True                  # (the land's own: from size 2, before anything but defence)
         road = worker and roads and at == T.stage and c['size'] >= 3 and \
             len(crew) + sum(1 for i, k in crew_coming.items() if k > t['turn'] - 15 and i != c['id']) < \
             (2 if len(roads) > 6 else 1)
@@ -1321,7 +1334,8 @@ def play(t):
             want = ('unit_type', attacker['id'])         # (the war early: the enemy is near)
         elif harbor:
             want = harbor                   # (the ocean's squares: 2 food, not 1)
-        elif improve and working + settlers_coming < workers_wanted(n) // 2:
+        elif improve and working + settlers_coming < max(workers_wanted(n) // 2,
+                                                         workers_kept(n) if 'workers' not in OFF else 0):
             want = ('unit_type', worker['id'])           # (too few workers: before more cities)
         elif expand:
             want = ('unit_type', settlers['id'])
@@ -1572,6 +1586,7 @@ def land_jobs(T, known):
                     ('roads' not in OFF or imp & 0xc or s[2] not in IRRIGABLE):
                 job = ('road', 1)                   # (first: trade, and the army's way)
             elif not imp & 0xc and s[2] in IRRIGABLE and \
+                    ('workers' in OFF or this_gov != 'Despotism' or s[2] != 2) and \
                     (s[4] or any(T.ocean(n) or n in T.my_cities or (n in T.squares and (T.squares[n][4] or T.squares[n][5] & 4))
                                  for n in neighbours(q))):
                 job = ('irrigation', 1)
@@ -2063,6 +2078,12 @@ def explore(T, u, known, toward=None):
     if u['orders'] == 11 and tuple(u['goto']) == g:
         return
     act(known, action='goto', unit=u['index'], to=list(g))
+
+
+def workers_kept(n):
+    """The Settlers kept for the land before more cities are founded: one for each two and a
+    half cities."""
+    return min(20, max(1, 2 * n // 5))
 
 
 def settle(T, u, known, claimed):
