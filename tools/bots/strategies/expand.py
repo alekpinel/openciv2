@@ -24,6 +24,12 @@ WONDERS = ('Hanging Gardens', "Michelangelo's Chapel", "King Richard's Crusade",
 def research_goals(C):
     """The advances to research, in order."""
     main = GOALS
+    if C.LEVEL >= 5 and C.GOAL == 'conquest' and 'content' not in C.OFF:
+        # (Deity: each six cities make one more citizen unhappy in every city under Monarchy, none
+        # under Communism: the Hanging Gardens, Temples doubled, Michelangelo's Chapel, Communism)
+        first = ('Bronze Working', 'Monarchy', 'Pottery', 'Mysticism', 'Feudalism', 'Currency', 'Writing',
+                 'Philosophy', 'Monotheism', 'Invention', 'Gunpowder', 'Industrialization', 'Communism')
+        main = first + tuple(g for g in GOALS if g not in first)
     if C.n_cities >= 20 and 'Gunpowder' in main:
         # (a big empire: unhappy under Monarchy; Michelangelo's Chapel (Monotheism), then
         # Communism, Gunpowder first for Musketeers)

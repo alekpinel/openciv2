@@ -50,7 +50,13 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   Settlers; under four cities, every city builds Settlers, begun at size 1 only when it will
   reach size 2 before they are finished (finished at size 1, the game would take the shields
   or the city; asked, it holds them off).
-  Warriors defend while no enemy is near and it has fewer than six cities.
+  Warriors defend while no enemy is near and it has fewer than six cities. Then every city with a
+  defender goes on building Settlers, before Temples, workers and wonders, until there are twelve
+  cities, turn 150 or no site left. No city is founded on forest, swamp or jungle, or where its own
+  square and its best one give less than 3 food. The squares each city works are chosen for food
+  first while it is small, then for shields and trade.
+* **The capital** keeps three defenders (four near the enemy), City Walls when an enemy is within
+  twelve squares; lost, a new Palace is built in the best producing city away from the front.
 * **Order:** a city in disorder (or about to be) gets entertainers, its least-food squares left
   first, until it is calm, and builds a Temple (bought when there is gold); luxuries go up
   while many cities would riot. Once calm, its entertainers go back to the best squares free,
@@ -83,9 +89,14 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   the shields go to the next wonder. Once the others' ships are seen, a few warships (Ironclads and on) guard
   the coastal cities nearest them and attack ships beside them.
 * **Deity:** citizens are born unhappier and the others out-produce it, so: a Temple in
-  every city from size 2; under Monarchy or Communism, units keeping martial law in cities of size 3 and up
-  (three at the front; inside, as many as there are citizens to calm); luxuries up (to 20% at most, science keeping its share) while a third of its cities keep
-  entertainers; a war of its own only with twelve attackers, fought through without a cease-fire
+  every city from size 2; under Monarchy or Communism, units keeping martial law in every city
+  (three at the front from size 3; inside, as many as there are citizens to calm); luxuries up (to 20% at most, science keeping its share) while a third of its cities keep
+  entertainers. The game makes one more citizen unhappy in each city of a human's for every six
+  cities under Monarchy (four under Despotism, none under Communism), so from four cities the best
+  producing city away from the front builds the Hanging Gardens, then Michelangelo's Chapel, before
+  all but a defender; Pottery and Mysticism come right after Monarchy, and Communism before the
+  other late advances. From twelve cities, with an enemy city in reach by land, two cities of three
+  build attackers until there are three for each two cities and six more. A war of its own only with twelve attackers, fought through without a cease-fire
   unless it is losing cities.
 * **War:** it fights one civilization at a time, the nearest, and makes peace with the others;
   with six cities, or four when an enemy city is near (at Deity ten, or eight, and eight

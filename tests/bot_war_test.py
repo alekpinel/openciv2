@@ -198,7 +198,7 @@ class Land(unittest.TestCase):
     def test_opening_a_defender_at_home(self):
         T = self.turn(n=5, cities=[self.city(10, 10)])
         T.calm, T.at_war = True, False
-        self.assertEqual(C.wanted_defenders(T, self.city(10, 10)), 1)
+        self.assertEqual(C.wanted_defenders(T, dict(self.city(10, 10), improvements=[])), 1)
 
     def test_settlers_never_finished_at_size_1(self):
         c = dict(self.city(10, 10, size=1), food_box=16, shield_box=0, shields=2)
@@ -505,6 +505,40 @@ class Land(unittest.TestCase):
     def test_workers_kept_for_the_land(self):
         # (one Settlers for each two and a half cities, whatever sites are left)
         self.assertEqual([C.workers_kept(n) for n in (3, 5, 10, 60)], [1, 2, 4, 20])
+
+    def test_the_wonders_that_calm_every_city(self):
+        # (Deity, four cities: the Hanging Gardens, then Michelangelo's Chapel, in the city making
+        # most shields, which keeps at it; one built elsewhere is passed over)
+        cities = [dict(self.city(4 + 8 * i, 10), index=i, id=i + 1, name='C%d' % i, shields=2 + (i == 2),
+                       building={}, improvements=[], disorder=False) for i in range(4)]
+        saved = (C.LEVEL, C.imp_ok, C.near_enemy, C.imp_id, C.is_wonder)
+        ids = {'Hanging Gardens': 40, "Michelangelo's Chapel": 49}
+        try:
+            C.LEVEL, C.calm_city[0] = 5, None
+            C.imp_id, C.is_wonder = ids.get, lambda k: k in (40, 49)
+            C.imp_ok, C.near_enemy = lambda T, c, known, name: ('improvement', ids[name]), lambda *a: False
+            self.assertIsNone(C.calm_wonder(self.turn(cities=cities[:3]), ()))      # (three cities)
+            self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (3, 40))
+            cities[2]['building'], cities[0]['shields'] = {'improvement': 40}, 9
+            self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (3, 40))  # (kept at it)
+            C.wonders_gone[40], cities[2]['building'] = True, {}
+            self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (1, 49))
+            C.LEVEL = 4
+            self.assertIsNone(C.calm_wonder(self.turn(cities=cities), ()))
+        finally:
+            C.LEVEL, C.imp_ok, C.near_enemy, C.imp_id, C.is_wonder = saved
+            C.wonders_gone.clear()
+            C.calm_city[0] = None
+
+    def test_the_capital_keeps_three(self):
+        T, saved = self.turn(), C.imp_id
+        try:
+            C.imp_id = lambda name: 1 if name == 'Palace' else None
+            T.t['turn'], T.at_war = 100, False
+            self.assertEqual(C.wanted_defenders(T, dict(self.city(10, 10), improvements=[1]), martial=False), 3)
+            self.assertEqual(C.wanted_defenders(T, dict(self.city(10, 10), improvements=[]), martial=False), 1)
+        finally:
+            C.imp_id = saved
 
     def test_strategies_load_and_the_elephants_stop_research(self):
         import importlib

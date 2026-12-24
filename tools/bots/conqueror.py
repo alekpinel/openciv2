@@ -43,7 +43,8 @@ W = H = 0
 _env = os.environ
 LEVEL = int(_env.get('CONQ_LEVEL', '0'))
 # (the changes since 2026-12-17 that can be turned off, to find which one made a game worse:
-# CONQ_OFF=groups,roads,special,spacing,courthouse,diplomats,navigation)
+# CONQ_OFF=groups,roads,special,spacing,courthouse,diplomats,navigation,workers,tiles,sites,
+# opening,capital,campaign,content)
 OFF = set(x for x in _env.get('CONQ_OFF', '').split(',') if x)
 # the set-up's answers, by option id: world 0 small, 1 normal, 2 large;
 # difficulty 0 Chieftain to 5 Deity; rivals: 7 - the civilizations;
@@ -513,13 +514,33 @@ class Turn:
                 v += 0.7                    # (unseen: about the average)
             else:
                 v += SITE_FOOD.get(s[2], 0) + (0.5 if s[4] else 0) + (0.7 if s[3] else 0)
+        if 'sites' not in OFF and p in self.squares:
+            # (a new city lives on its own square and its best two or three: food there first)
+            centre, best = self.first_food(p)
+            v += 2 * (centre - 2) + 1.5 * sum(f - 1.5 for f in best)
         return v
+
+    def first_food(self, p):
+        """The food of a city's own square there, and of its three best squares."""
+        def food(q):
+            s = self.squares.get(q)
+            return 0 if s is None else SPECIALS[(s[2], s[3])][0] if (s[2], s[3]) in SPECIALS \
+                else rules['terrain'][s[2]]['food']
+        ring = sorted((food(wrap((p[0] + dx, p[1] + dy))) for dx, dy in rules['city_squares'][:20]
+                       if 0 <= p[1] + dy < H), reverse=True)
+        s = self.squares.get(p)
+        return food(p) + (1 if s and s[2] in (0, 1, 2, 4) else 0), ring[:3]
 
     def city_site_ok(self, p):
         if not self.land(p) or p in self.enemy_units:
             return False
         if self.squares[p][2] in (5, 6, 7) or not 3 <= p[1] < H - 3:     # (nor near the poles)
             return False
+        if 'sites' not in OFF:
+            # (not where a new city cannot grow: a forest among hills)
+            centre, best = self.first_food(p)
+            if self.squares[p][2] in (3, 8, 9) or centre + (best[0] if best else 0) < 3:
+                return False
         cities = list(self.my_cities) + list(self.enemy_cities)
         # (small cities close together, a square between: more of them, more shields and science,
         # each easier to keep calm)
@@ -914,6 +935,33 @@ def wonder_city(T):
     return max(ok, key=lambda x: (x['shields'], x['size'])) if ok else None
 
 
+calm_city = [None]          # (the city building the wonders that calm every city)
+
+
+def calm_wonder(T, known):
+    """(city id, wonder id) to build now for the citizens of every city, or None: the Hanging
+    Gardens (one more happy in each city), then Michelangelo's Chapel (a Cathedral in each), in
+    the city making most shields away from the enemy, which keeps at it until it is finished."""
+    if 'content' in OFF or LEVEL < 5 or GOAL != 'conquest' or len(T.my_cities) < 4:
+        return None
+    have = {i for c in T.t['cities'] for i in c['improvements']}
+    for name in ('Hanging Gardens', "Michelangelo's Chapel"):
+        k = imp_id(name)
+        if k in have or wonders_gone.get(k):
+            continue
+        by = {c['id']: c for c in T.t['cities']}
+        at = by.get(calm_city[0])
+        if at is not None and at['building'].get('improvement') == k:
+            return at['id'], k
+        can = [c for c in T.t['cities'] if imp_ok(T, c, known, name) and not c['disorder'] and
+               not is_wonder(c['building'].get('improvement'))]
+        away = [c for c in can if not near_enemy(T, (c['x'], c['y']), 7)] or can
+        if away:
+            calm_city[0] = max(away, key=lambda c: (c['shields'], c['size']))['id']
+            return calm_city[0], k
+    return None
+
+
 def wonder_build(T, c, known):
     """The wonder the wonder city builds (one at a time)."""
     cur = c['building'].get('improvement')
@@ -950,11 +998,13 @@ def wanted_defenders(T, c, martial=True):
     if at == getattr(T, 'stage', None):
         n += 1                              # (the gathering city: one to go with each group)
     n += 1 if losing and front and c['size'] >= 5 else 0
+    if 'capital' not in OFF and imp_id('Palace') in c['improvements'] and T.t['turn'] > 60:
+        n = max(n, 4 if front else 3)       # (the capital: lost, the empire's trade goes to corruption)
     if martial and getattr(S, 'MARTIAL_LAW', True) and LEVEL >= 5 and this_gov in ('Monarchy', 'Communism') and \
-            c['size'] >= 3:
+            c['size'] >= (3 if 'content' in OFF else 1):
         # (Deity: martial law, each unit calming an unhappy citizen: at the front three; inside,
         # as many as there are unhappy citizens or entertainers to calm)
-        if front:
+        if front and c['size'] >= 3:
             n = max(n, 3)
         else:
             have = len(getattr(T, 'garrison', {}).get(at, []))
@@ -1031,6 +1081,8 @@ def play(t):
             calm(T, c, known)
         elif c['specialists'] > 0:
             to_work(T, c, known)
+    if 'tiles' not in OFF:
+        place_workers(T, known)
     # rates: science high, tax enough; luxury when a city still riots
     riots = sum(1 for c in t['cities'] if c['unhappy'] > c['happy'])     # (disorder at the turn's end)
     most = civ['max_rate']
@@ -1129,7 +1181,7 @@ def play(t):
     worker_ids.intersection_update(alive)
     crew.intersection_update(alive)
     workers = [u for u in T.units if u['type'] in settler_ids and (u.get('automated') or u['id'] in worker_ids)]
-    if 'workers' not in OFF and n >= 3:
+    if 'workers' not in OFF and n >= (6 if 'opening' not in OFF else 3):
         # (some of the Settlers kept for the land from the third city on, whatever sites are
         # left: else all of them found cities, and nothing the cities work is ever improved)
         for u in T.units:
@@ -1238,6 +1290,16 @@ def play(t):
     warship = warship_type(known) if GOAL == 'conquest' else None
     guards = sum(1 for u in T.units if is_guard(u)) + sum(
         1 for c in t['cities'] if 'unit_type' in c['building'] and is_guard({'type': c['building']['unit_type']}))
+    calming = calm_wonder(T, known)
+    T.others_war = any(o['war'] or o['ceasefire'] for o in t['others'])
+    # (the capital lost: a new Palace in the city making most shields, away from the enemy)
+    no_palace = None
+    if t['cities'] and not any(imp_id('Palace') in c['improvements'] for c in t['cities']):
+        under = [c for c in t['cities'] if c['building'].get('improvement') == imp_id('Palace')]
+        no_palace = max(under or t['cities'], key=lambda c: (not near_enemy(T, (c['x'], c['y']), 7), c['shields'], c['size']))['id']
+    # (the opening: every city with a defender builds Settlers, before Temples, workers or
+    # wonders, until twelve cities, or the sites are taken)
+    opening = 'opening' not in OFF and GOAL == 'conquest' and n < 12 and t['turn'] < 150 and not losing
     for c in t['cities']:
         at = (c['x'], c['y'])
         b = c['building']
@@ -1277,7 +1339,7 @@ def play(t):
             settlers_coming < min(room, 2 + n // 4) and not at_war_near(T, at) and spare
         improve = worker and working + settlers_coming < workers_wanted(n) and c['size'] >= 3 and \
             surplus >= 1 and len(T.my_cities) >= 4
-        if 'workers' not in OFF and worker and n >= 3 and working + settlers_coming < workers_kept(n) and \
+        if 'workers' not in OFF and worker and n >= (6 if 'opening' not in OFF else 3) and working + settlers_coming < workers_kept(n) and \
                 c['size'] >= 2 and surplus >= 1 and not at_war_near(T, at):
             improve = True                  # (the land's own: from size 2, before anything but defence)
         road = worker and roads and at == T.stage and c['size'] >= 3 and \
@@ -1298,6 +1360,26 @@ def play(t):
             'expand': expand, 'improve': improve and working + settlers_coming < workers_wanted(n) // 2,
             'settlers': settlers, 'near_site': near_site and room and not at_war_near(T, at) and
             len(T.my_cities) + settlers_coming < MAX_CITIES})
+        if opening and settlers and not own and not front and not (need_def and not g) and near_site and room and \
+                not at_war_near(T, at) and settlers_coming < max(2, min(len(T.sites) or 2, n + 1)) and \
+                not (c['disorder'] or c['unhappy'] > c['happy']) and \
+                settlers_after_growth(c, settlers, surplus) and (c['size'] >= 2 or surplus >= 1):
+            own = ('unit_type', settlers['id'])      # (the opening: Settlers from every city)
+        if not own and not need_def and 'campaign' not in OFF and LEVEL >= 5 and GOAL == 'conquest' and attacker and \
+                upkeep_ok and not losing and n >= 12 and not building_settlers and c['shields'] >= 3 and \
+                land_targets and army < 3 * n // 2 + 6 and c['index'] % 3 and \
+                not (c['disorder'] or c['unhappy'] > c['happy']) and c['specialists'] == 0:
+            own = ('unit_type', attacker['id'])      # (an enemy in reach by land: two cities of three make
+            #                                          attackers, until the army is one)
+        if calming and calming[0] == c['id'] and not need_def:
+            own = ('improvement', calming[1])        # (every city's citizens: before all but a defender)
+        if 'capital' not in OFF and n >= 3:
+            if no_palace == c['id']:
+                own = ('improvement', imp_id('Palace'))
+            elif not own and not need_def and walls and walls not in c['improvements'] and T.others_war and \
+                    (front and c['size'] >= 2 and len(g) >= 2 or
+                     imp_id('Palace') in c['improvements'] and near_enemy(T, at, 12)):
+                own = ('improvement', walls) if imp_ok(T, c, known, 'City Walls') else None
         if own:
             want = own                      # (the strategy's)
         elif need_def:
@@ -1416,7 +1498,7 @@ def play(t):
                                                                           or c['unhappy'] > c['happy'])
         # (the first cities: Settlers bought when the gold covers them, the city at size 2 or more
         # (never finished at size 1); expansion is what the opening waits for)
-        if want[0] == 'unit_type' and want[1] in settler_ids and n < 8 and c['size'] >= 2 and \
+        if want[0] == 'unit_type' and want[1] in settler_ids and n < (12 if opening else 8) and c['size'] >= 2 and \
                 not c['disorder'] and gold >= buy_price(rules['unit_types'][want[1]], c) + 20 and \
                 want == cur:
             r = act(known, action='buy', city=c['index'])
@@ -1424,7 +1506,7 @@ def play(t):
                 gold = r['civ']['gold']
                 log('Settlers bought in', c['name'])
             continue
-        if (need_def and gold >= 60) or (unhappy_temple and gold >= 80) or (upgrade and want == ('unit_type', defender['id']) and gold > 200) or (gold > (150 if losing else 400) and want[0] == 'unit_type'
+        if ((need_def and gold >= 60) or no_palace == c['id'] and gold >= 100 or want == ('improvement', walls) and front and gold >= 80) or (unhappy_temple and gold >= 80) or (upgrade and want == ('unit_type', defender['id']) and gold > 200) or (gold > (150 if losing else 400) and want[0] == 'unit_type'
                                          and want[1] not in settler_ids) or \
                 (GOAL == 'conquest' and gold > 300 and want[0] == 'improvement' and not a_wonder) or \
                 (GOAL == 'space' and gold > 300 and want[0] == 'improvement' and want[1] in sparts):
@@ -1496,6 +1578,103 @@ def square_yield(T, c, k):
         return None
     ter = rules['terrain'][s[2]]
     return (ter['food'] + s[3], ter['shields'], ter.get('trade', 0))
+
+
+# the squares with a special: (terrain, special) -> (food, shields, trade), the game's rules
+SPECIALS = {(0, 1): (3, 1, 0), (0, 2): (0, 4, 0), (1, 1): (1, 3, 0), (1, 2): (3, 1, 0),
+            (3, 1): (3, 2, 0), (3, 2): (1, 2, 3), (4, 1): (1, 2, 0), (4, 2): (1, 0, 4),
+            (5, 1): (0, 1, 6), (5, 2): (0, 4, 0), (6, 1): (3, 1, 0), (6, 2): (2, 0, 3),
+            (7, 1): (1, 1, 4), (7, 2): (0, 4, 0), (8, 1): (1, 4, 0), (8, 2): (3, 0, 4),
+            (9, 1): (1, 0, 4), (9, 2): (4, 0, 1), (10, 1): (3, 0, 2), (10, 2): (2, 2, 3)}
+not_worked = {}              # (city id, square 0-19) -> the turn it could not be worked
+
+
+def full_yield(s, harbor):
+    """(food, shields, trade) of a seen square as a city works it: its terrain or special, the
+    river, irrigation, mine and road, the government (every other grassland has a shield: half)."""
+    ter = rules['terrain'][s[2]]
+    f, h, t = SPECIALS.get((s[2], s[3]), (ter['food'], 0.5 if s[2] == 2 else ter['shields'], ter['trade']))
+    imp = s[5]
+    if s[2] != 10:
+        if s[4]:
+            t += 1
+        if imp & 0x4 and s[2] in IRRIGABLE:
+            f += 1
+        elif imp & 0x8:
+            h += 3 if s[2] == 4 else 1
+        if imp & 0x30 and s[2] in (0, 1, 2):
+            t += 1
+    elif harbor:
+        f += 1
+    if this_gov == 'Despotism':
+        f, h, t = (v - 1 if v >= 3 else v for v in (f, h, t))
+    elif this_gov in ('Republic', 'Democracy') and t:
+        t += 1
+    if imp & 0x80:
+        f, h, t = f / 2, h / 2, t / 2
+    return f, h, t
+
+
+def place_workers(T, known):
+    """The squares each city works: food to grow first (two to spare in a small city, one when
+    the citizens are unhappy), then shields and trade.  Left to the game, a new city works a
+    forest and does not grow."""
+    now = T.t['turn']
+    owned = {}
+    for c in T.t['cities']:
+        for k in range(20):
+            if c['worked'] >> k & 1:
+                dx, dy = rules['city_squares'][k]
+                owned[wrap((c['x'] + dx, c['y'] + dy))] = c['id']
+    homed = {}
+    for u in T.units:
+        if rules['unit_types'][u['type']]['role'] == 5:
+            homed[u['home_city']] = homed.get(u['home_city'], 0) + 1
+    harbor_id = imp_id('Harbor')
+    for c in T.t['cities']:
+        if c['disorder'] or c['unhappy'] > c['happy']:
+            continue
+        ys = {}
+        for k in range(20):
+            dx, dy = rules['city_squares'][k]
+            q = wrap((c['x'] + dx, c['y'] + dy))
+            s = T.squares.get(q)
+            if s is None or q in T.enemy_units or q in T.my_cities or q in T.enemy_cities or \
+                    owned.get(q, c['id']) != c['id'] or not_worked.get((c['id'], k), -99) > now - 8:
+                continue
+            ys[k] = full_yield(s, harbor_id in c['improvements'])
+        cur = {k for k in range(20) if c['worked'] >> k & 1}
+        if not cur or not cur <= set(ys):
+            continue
+        surplus = food_surplus(c, homed) - sum(ys[k][0] for k in cur)     # (the centre's, less what is eaten)
+        steps = (4, 3 if c['size'] < 3 else 2, 1.2, 0.6)
+        if c['specialists'] > 0:
+            steps = (3, 0.6, 0.4, 0.3)      # (growth brings only another entertainer)
+
+        def worth(ks):
+            f = surplus + sum(ys[k][0] for k in ks)
+            v = 6 * f if f < 0 else sum(min(1, max(0, f - i)) * steps[min(i, 3)] for i in range(12))
+            return v + 1.5 * sum(ys[k][1] for k in ks) + 0.9 * sum(ys[k][2] for k in ks)
+        best, was = set(cur), worth(cur)
+        top = was
+        for _ in range(12):
+            swap = max(((worth(best - {a} | {b}), -a, -b) for a in best for b in ys if b not in best), default=None)
+            if swap is None or swap[0] <= top + 1e-6:
+                break
+            top = swap[0]
+            best = best - {-swap[1]} | {-swap[2]}
+        if top < was + 0.5:
+            continue
+        for a, b in zip(sorted(cur - best), sorted(best - cur, key=lambda k: -sum(ys[k]))):
+            r = act(known, quiet=True, action='work', city=c['index'], square=a, work=False)
+            if not r['ok']:
+                break
+            r = act(known, quiet=True, action='work', city=c['index'], square=b, work=True)
+            if not r['ok']:                 # (an enemy there, or another civilization's square)
+                not_worked[(c['id'], b)] = now
+                r = act(known, quiet=True, action='work', city=c['index'], square=a, work=True)
+            if r.get('city'):
+                c.update(r['city'])
 
 
 def buy_price(ut, c):
