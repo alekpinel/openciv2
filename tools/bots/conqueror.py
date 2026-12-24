@@ -44,7 +44,7 @@ _env = os.environ
 LEVEL = int(_env.get('CONQ_LEVEL', '0'))
 # (the changes since 2026-12-17 that can be turned off, to find which one made a game worse:
 # CONQ_OFF=groups,roads,special,spacing,courthouse,diplomats,navigation,workers,tiles,sites,
-# opening,capital,campaign,content)
+# opening,capital,campaign,content,wonders,scouts,swarm)
 OFF = set(x for x in _env.get('CONQ_OFF', '').split(',') if x)
 # the set-up's answers, by option id: world 0 small, 1 normal, 2 large;
 # difficulty 0 Chieftain to 5 Deity; rivals: 7 - the civilizations;
@@ -733,21 +733,22 @@ def diplomacy(T, known):
     for o in T.t['others']:
         civ = o['civ']
         urgent = (civ in peace_with or truce(civ)) and o['war']
-        if turn - talked.get(civ, -99) < (3 if urgent else 12):
+        blind = 'scouts' not in OFF and not any(c['owner'] == civ for c in T.enemy_cities.values())
+        if turn - talked.get(civ, -99) < (3 if urgent else 6 if blind else 12):
             continue
         plan = []
         if o['war'] and (losing or not ready or civ != target_civ or truce(civ)):
             plan = [Role.PROPOSE_PEACE]
         elif not o['war'] and civ != target_civ:
             plan = ([Role.PROPOSE_PEACE] if o['ceasefire'] else []) + [Role.OFFER]
-        elif not o['war'] and civ == target_civ and (losing or truce()):
+        elif not o['war'] and civ == target_civ and (losing or truce() or blind):
             plan = [Role.OFFER]
         if not plan:
             continue
         talked[civ] = turn
         talks_held[civ] = talks_held.get(civ, 0) + 1
         # (an offer: world maps swapped one time in two, advances traded the other)
-        proposal[:] = [Role.SWAP_MAPS if talks_held[civ] % 2 else Role.TRADE_ADVANCES]
+        proposal[:] = [Role.SWAP_MAPS if blind or talks_held[civ] % 2 else Role.TRADE_ADVANCES]
         talk_plan[:] = plan
         log('talks with', o['name'], plan)
         act(known, action='talk', civ=civ)
@@ -935,6 +936,18 @@ def wonder_city(T):
     return max(ok, key=lambda x: (x['shields'], x['size'])) if ok else None
 
 
+def unrest(n, size=4):
+    """The unhappy citizens to expect in a city of a size with n cities, before Temples, soldiers and
+    wonders (the game's rule for a human: fewer content citizens the harder the level, and one more
+    unhappy in each city for every so many cities, by the level and the government; none
+    under Communism).  Rules' own: 7 content, riot factor 14."""
+    if this_gov == 'Fundamentalism':
+        return 0
+    k = max(1, ({'Monarchy': 3, 'Republic': 4, 'Democracy': 5}.get(this_gov, 2)) * (14 - 2 * LEVEL) // 2)
+    empire = 0 if this_gov == 'Communism' else max(0, (n - k / 2) / k)
+    return max(0, size - 6 + LEVEL) + empire
+
+
 calm_city = [None]          # (the city building the wonders that calm every city)
 
 
@@ -942,7 +955,7 @@ def calm_wonder(T, known):
     """(city id, wonder id) to build now for the citizens of every city, or None: the Hanging
     Gardens (one more happy in each city), then Michelangelo's Chapel (a Cathedral in each), in
     the city making most shields away from the enemy, which keeps at it until it is finished."""
-    if 'content' in OFF or LEVEL < 5 or GOAL != 'conquest' or len(T.my_cities) < 4:
+    if 'content' in OFF or GOAL != 'conquest' or len(T.my_cities) < 4 or unrest(max(12, len(T.my_cities))) < 2:
         return None
     have = {i for c in T.t['cities'] for i in c['improvements']}
     for name in ('Hanging Gardens', "Michelangelo's Chapel"):
@@ -951,8 +964,10 @@ def calm_wonder(T, known):
             continue
         by = {c['id']: c for c in T.t['cities']}
         at = by.get(calm_city[0])
-        if at is not None and at['building'].get('improvement') == k:
-            return at['id'], k
+        if at is not None and (at['building'].get('improvement') == k or
+                               'wonders' not in OFF and imp_ok(T, at, known, name) and not at['disorder'] and
+                               3 * at['shields'] >= max(c['shields'] for c in T.t['cities'])):
+            return at['id'], k          # (the same city, its shields kept from one to the next)
         can = [c for c in T.t['cities'] if imp_ok(T, c, known, name) and not c['disorder'] and
                not is_wonder(c['building'].get('improvement'))]
         away = [c for c in can if not near_enemy(T, (c['x'], c['y']), 7)] or can
@@ -981,6 +996,11 @@ wonders_gone = {}            # (wonders built elsewhere: the build refused)
 def note_wonders_gone(T):
     """A wonder ours builds with its shields all there, not finished: another civilization's
     (the game moves its own cities off it, not a human's; the shields would pile up)."""
+    if 'wonders' not in OFF:
+        for w in T.t.get('wonders', []):        # (the game's list of those built, ours too)
+            if not wonders_gone.get(w['improvement']):
+                wonders_gone[w['improvement']] = True
+                log(rules['improvements'][w['improvement'] - 1]['name'], 'built in', w['city'], 'by', w['owner'])
     for x in T.t['cities']:
         k = x['building'].get('improvement')
         if is_wonder(k) and not wonders_gone.get(k) and x['shield_box'] >= rules['improvements'][k - 1]['cost']:
@@ -1000,7 +1020,8 @@ def wanted_defenders(T, c, martial=True):
     n += 1 if losing and front and c['size'] >= 5 else 0
     if 'capital' not in OFF and imp_id('Palace') in c['improvements'] and T.t['turn'] > 60:
         n = max(n, 4 if front else 3)       # (the capital: lost, the empire's trade goes to corruption)
-    if martial and getattr(S, 'MARTIAL_LAW', True) and LEVEL >= 5 and this_gov in ('Monarchy', 'Communism') and \
+    if martial and getattr(S, 'MARTIAL_LAW', True) and \
+            (LEVEL >= 5 or 'content' not in OFF and unrest(len(T.my_cities), c['size']) >= 1) and this_gov in ('Monarchy', 'Communism') and \
             c['size'] >= (3 if 'content' in OFF else 1):
         # (Deity: martial law, each unit calming an unhappy citizen: at the front three; inside,
         # as many as there are unhappy citizens or entertainers to calm)
@@ -1272,6 +1293,8 @@ def play(t):
     steal_from = steal_targets(T)
     army = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]))
     army_ok = army >= max(3, n // 2) and not losing
+    # (the siege: attackers proper, not the Alpine Troops on guard)
+    siege = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]) and not is_defender(u))
     # (an enemy city near: an army early, from every other city)
     rush = GOAL == 'conquest' and n >= 4 and near_home and army < max(6, n // 2) and not truce()
     wcity = wonder_city(T) if GOAL == 'conquest' else None
@@ -1299,7 +1322,8 @@ def play(t):
         no_palace = max(under or t['cities'], key=lambda c: (not near_enemy(T, (c['x'], c['y']), 7), c['shields'], c['size']))['id']
     # (the opening: every city with a defender builds Settlers, before Temples, workers or
     # wonders, until twelve cities, or the sites are taken)
-    opening = 'opening' not in OFF and GOAL == 'conquest' and n < 12 and t['turn'] < 150 and not losing
+    opening = 'opening' not in OFF and GOAL == 'conquest' and \
+        n < (12 if 'swarm' in OFF else 24) and t['turn'] < (150 if 'swarm' in OFF else 200) and not losing
     for c in t['cities']:
         at = (c['x'], c['y'])
         b = c['building']
@@ -1320,7 +1344,9 @@ def play(t):
         # (all at once away from the front; at it, a few at a time: its builds are soldiers)
         # (not the cheap units keeping martial law inside)
         martial_only = LEVEL >= 5 and not front and len(g) > wanted_defenders(T, c, martial=False)
+        # (swarm: only within twelve squares of the enemy: inside, the shields go on attackers)
         upgrade = defender and g and not martial_only and \
+            ('swarm' in OFF or front or near_enemy(T, at, 12)) and \
             defence_value(rules['unit_types'][g[-1]['type']]) * 1.6 <= defence_value(defender) and \
             (not front or upgrading.get(c['id'], -99) > t['turn'] - 10 or
              sum(1 for k in upgrading.values() if k > t['turn'] - 10) < max(2, n // 4))
@@ -1365,13 +1391,20 @@ def play(t):
                 not (c['disorder'] or c['unhappy'] > c['happy']) and \
                 settlers_after_growth(c, settlers, surplus) and (c['size'] >= 2 or surplus >= 1):
             own = ('unit_type', settlers['id'])      # (the opening: Settlers from every city)
-        if not own and not need_def and 'campaign' not in OFF and LEVEL >= 5 and GOAL == 'conquest' and attacker and \
-                upkeep_ok and not losing and n >= 12 and not building_settlers and c['shields'] >= 3 and \
-                land_targets and army < 3 * n // 2 + 6 and c['index'] % 3 and \
+        if not own and not need_def and 'campaign' not in OFF and (LEVEL >= 5 or 'swarm' not in OFF) and \
+                GOAL == 'conquest' and attacker and \
+                upkeep_ok and not losing and n >= (12 if 'swarm' in OFF else 8) and not building_settlers and \
+                c['shields'] >= (3 if 'swarm' in OFF else 2) and land_targets and \
+                (army < 3 * n // 2 + 6 if 'swarm' in OFF else siege < 2 * n + 6) and c['index'] % 3 and \
                 not (c['disorder'] or c['unhappy'] > c['happy']) and c['specialists'] == 0:
             own = ('unit_type', attacker['id'])      # (an enemy in reach by land: two cities of three make
             #                                          attackers, until the army is one)
-        if calming and calming[0] == c['id'] and not need_def:
+        if 'scouts' not in OFF and scout and not T.enemy_cities and not front and n >= 3 and not need_def and \
+                c['shields'] >= 2 and not (calming and calming[0] == c['id']):
+            own = ('unit_type', scout['id'])         # (before more Settlers: the enemy to be found)
+            if scout_coming.get(c['id'], -99) <= t['turn'] - 15:
+                scout_coming[c['id']] = t['turn']
+        if calming and calming[0] == c['id'] and (not need_def or g and 'wonders' not in OFF):
             own = ('improvement', calming[1])        # (every city's citizens: before all but a defender)
         if 'capital' not in OFF and n >= 3:
             if no_palace == c['id']:
@@ -1505,6 +1538,14 @@ def play(t):
             if r['ok']:
                 gold = r['civ']['gold']
                 log('Settlers bought in', c['name'])
+            continue
+        if calming and calming[0] == c['id'] and want == ('improvement', calming[1]) and 'wonders' not in OFF and \
+                want == cur and c['shield_box'] >= rules['improvements'][calming[1] - 1]['cost'] // 2 and \
+                gold >= wonder_price(c, calming[1]) + 20:
+            r = act(known, action='buy', city=c['index'])        # (the wonder that calms every city: bought)
+            if r['ok']:
+                gold = r['civ']['gold']
+                log('wonder bought in', c['name'])
             continue
         if ((need_def and gold >= 60) or no_palace == c['id'] and gold >= 100 or want == ('improvement', walls) and front and gold >= 80) or (unhappy_temple and gold >= 80) or (upgrade and want == ('unit_type', defender['id']) and gold > 200) or (gold > (150 if losing else 400) and want[0] == 'unit_type'
                                          and want[1] not in settler_ids) or \
@@ -1682,6 +1723,11 @@ def buy_price(ut, c):
     left = max(0, ut['cost'] - c['shield_box'])
     price = left * left // 20 + left * 2
     return price * 2 if c['shield_box'] == 0 else price
+
+
+def wonder_price(c, k):
+    """A wonder's price to buy now: four gold a shield left."""
+    return 4 * max(0, rules['improvements'][k - 1]['cost'] - c['shield_box'])
 
 
 def spare_shields(c, units):
@@ -2213,7 +2259,9 @@ def choose_explorers(T, known):
                 act(known, action='disband', unit=u['index'])      # (nothing left to see)
     want = []
     if exploring_left(T):
-        want += ['home'] * (2 if T.t['turn'] < 100 and len(T.my_cities) >= 3 else 1)
+        # (three until an enemy city is known: no war is won before)
+        want += ['home'] * (3 if 'scouts' not in OFF and not T.enemy_cities and len(T.my_cities) >= 3 else
+                            2 if T.t['turn'] < 100 and len(T.my_cities) >= 3 else 1)
     if target_frontier(T):
         want.append('target')
     if sea_scout.get('ship') in alive and not sea_scout.get('alone') and \

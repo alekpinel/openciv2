@@ -342,7 +342,11 @@ class Land(unittest.TestCase):
         self.assertEqual(C.explorers_missing, 1)        # (one city: one, Settlers first)
         T = self.turn(n=10, cities=[self.city(10, 10), self.city(4, 4), self.city(4, 16)], seen=lambda x, y: x < 20)
         C.choose_explorers(T, set())
-        self.assertEqual(C.explorers_missing, 2)        # (three: two, for the huts)
+        self.assertEqual(C.explorers_missing, 3)        # (three: three, no enemy city known)
+        T = self.turn(n=10, cities=[self.city(10, 10), self.city(4, 4), self.city(4, 16)], seen=lambda x, y: x < 20,
+                      seen_cities=[{'x': 16, 'y': 10, 'owner': 5, 'name': 'Bonn', 'size': 3}])
+        C.choose_explorers(T, set())
+        self.assertEqual(C.explorers_missing, 2)        # (one known: two, for the huts)
         T = self.turn(n=150, cities=[self.city(10, 10)], seen=lambda x, y: x < 20)
         C.choose_explorers(T, set())
         self.assertEqual(C.explorers_missing, 1)
@@ -522,13 +526,48 @@ class Land(unittest.TestCase):
             cities[2]['building'], cities[0]['shields'] = {'improvement': 40}, 9
             self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (3, 40))  # (kept at it)
             C.wonders_gone[40], cities[2]['building'] = True, {}
-            self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (1, 49))
-            C.LEVEL = 4
+            self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (3, 49))  # (its shields kept)
+            cities[0]['shields'] = 10
+            self.assertEqual(C.calm_wonder(self.turn(cities=cities), ()), (1, 49))  # (far better)
+            C.LEVEL = 1                                         # (Warlord: content enough)
             self.assertIsNone(C.calm_wonder(self.turn(cities=cities), ()))
         finally:
             C.LEVEL, C.imp_ok, C.near_enemy, C.imp_id, C.is_wonder = saved
             C.wonders_gone.clear()
             C.calm_city[0] = None
+
+    def test_unrest_by_level_cities_and_government(self):
+        # (the game's rule: at Deity one more unhappy citizen in each city for every six cities under
+        # Monarchy, at Emperor every nine; four under Despotism; none under Communism)
+        saved = (C.LEVEL, C.this_gov)
+        try:
+            C.LEVEL, C.this_gov = 5, 'Monarchy'
+            self.assertEqual(C.unrest(3, 4), 3)                 # (few cities: the size alone)
+            self.assertEqual(C.unrest(21, 4) - C.unrest(15, 4), 1)
+            C.this_gov = 'Despotism'
+            self.assertEqual(C.unrest(14, 4) - C.unrest(10, 4), 1)
+            C.this_gov = 'Communism'
+            self.assertEqual(C.unrest(60, 4), 3)
+            C.LEVEL, C.this_gov = 4, 'Monarchy'
+            self.assertEqual(C.unrest(4, 4), 2)
+            self.assertAlmostEqual(C.unrest(27, 4) - C.unrest(18, 4), 1)
+            C.LEVEL = 0
+            self.assertEqual(C.unrest(4, 4), 0)                 # (Chieftain: nothing to calm)
+        finally:
+            C.LEVEL, C.this_gov = saved
+
+    def test_the_game_s_list_of_wonders(self):
+        # (one built, ours or another's, is not begun again)
+        T, saved = self.turn(), dict(C.rules)
+        T.t['cities'], T.t['wonders'] = [], [{'wonder': 1, 'improvement': 40, 'owner': 3, 'city': 'Paris', 'lost': False}]
+        try:
+            C.rules['improvements'] = [{'name': 'I%d' % i, 'cost': 10, 'wonder': i >= 38} for i in range(66)]
+            C.note_wonders_gone(T)
+            self.assertEqual(set(C.wonders_gone), {40})
+        finally:
+            C.rules.clear()
+            C.rules.update(saved)
+            C.wonders_gone.clear()
 
     def test_the_capital_keeps_three(self):
         T, saved = self.turn(), C.imp_id

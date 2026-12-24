@@ -51,8 +51,8 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   reach size 2 before they are finished (finished at size 1, the game would take the shields
   or the city; asked, it holds them off).
   Warriors defend while no enemy is near and it has fewer than six cities. Then every city with a
-  defender goes on building Settlers, before Temples, workers and wonders, until there are twelve
-  cities, turn 150 or no site left. No city is founded on forest, swamp or jungle, or where its own
+  defender goes on building Settlers, before Temples, workers and wonders, until there are
+  twenty-four cities, turn 200 or no site left. No city is founded on forest, swamp or jungle, or where its own
   square and its best one give less than 3 food. The squares each city works are chosen for food
   first while it is small, then for shields and trade.
 * **The capital** keeps three defenders (four near the enemy), City Walls when an enemy is within
@@ -91,13 +91,19 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
 * **Deity:** citizens are born unhappier and the others out-produce it, so: a Temple in
   every city from size 2; under Monarchy or Communism, units keeping martial law in every city
   (three at the front from size 3; inside, as many as there are citizens to calm); luxuries up (to 20% at most, science keeping its share) while a third of its cities keep
-  entertainers. The game makes one more citizen unhappy in each city of a human's for every six
-  cities under Monarchy (four under Despotism, none under Communism), so from four cities the best
-  producing city away from the front builds the Hanging Gardens, then Michelangelo's Chapel, before
-  all but a defender; Pottery and Mysticism come right after Monarchy, and Communism before the
-  other late advances. From twelve cities, with an enemy city in reach by land, two cities of three
-  build attackers until there are three for each two cities and six more. A war of its own only with twelve attackers, fought through without a cease-fire
+  entertainers; a war of its own only with twelve attackers, fought through without a cease-fire
   unless it is losing cities.
+* **Contentment, by the game's own rule** (`unrest`): fewer citizens are born content the harder the
+  level, and the game makes one more unhappy in each city of a human's for every six cities under
+  Monarchy at Deity, nine at Emperor (fewer under Despotism, none under Communism). Where a city of
+  four would have two unhappy citizens or more, from four cities the best producing city away from the front builds the
+  Hanging Gardens, then Michelangelo's Chapel, before all but a defender (bought when the gold
+  covers it, passed over when the game's list of wonders has it); Pottery and Mysticism come early,
+  and Communism before the other late advances.
+* **Many small cities, and an army:** from eight cities, with an enemy city in reach by land, two
+  cities of three build attackers until there are two for each city and six more (Alpine Troops on
+  guard not counted). A defender is replaced by a better one only within twelve squares of an
+  enemy city, or with an enemy unit near.
 * **War:** it fights one civilization at a time, the nearest, and makes peace with the others;
   with six cities, or four when an enemy city is near (at Deity ten, or eight, and eight
   attackers) (half its cities then build attackers). A civilization it has a cease-fire or
@@ -122,8 +128,9 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   gather builds Settlers of its own to lay a road toward the city attacked, stopping two
   squares short. An old defender no longer wanted charges an enemy unit it can reach in a few
   turns (more for a unit that cost more), else is disbanded.
-* **Exploring:** units explore all game (Explorers, else fast attackers): two on its continent for
-  the first hundred turns (from its third city), then one, to the huts it has seen, then the edge of the unseen land;
+* **Exploring:** units explore all game (Explorers, else fast attackers): three on its continent from its
+  third city until an enemy city is known (built before more Settlers; Horseback Riding right after
+  Monarchy), two for the first hundred turns, then one, to the huts it has seen, then the edge of the unseen land;
   one toward the target's unseen land. With four cities and ships to be had, one ship, from a port
   on the open sea, explores the seas its own way, a square at a time (a Trireme beside the coast;
   a ship that can cross the open sea replaces it), and carries an explorer, landing it on other
@@ -131,7 +138,8 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   and explores alone if there is none or the explorer has not come aboard in six turns; it
   gives up a sea it has come no nearer in six turns (a Trireme can follow the polar ice to
   other land). In talks it
-  offers to swap world maps one time in two, to trade advances the other.
+  offers to swap world maps until one of that civilization's cities is known, then one time in two,
+  to trade advances the other.
 
 When no enemy is left within reach by land, two ships explore the seas,
 and the attackers gather in a port, board ships and land beside an enemy city. Once it
