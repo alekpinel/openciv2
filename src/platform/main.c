@@ -256,6 +256,7 @@ static void set_dirs(const char *argv0, const char *gamedir)
         plat_fatal("no current directory");
     d = getenv("CIV2_WINDIR");
     snprintf(plat_win_dir, 1024, "%s", d && *d ? d : plat_game_dir);
+    plat_set_files_dir(getenv("CIV2_GAME_FILES"));
     d = getenv("CIV2_DATA");
     if (d && *d)
         snprintf(plat_data_dir, 1024, "%s", d);

@@ -295,7 +295,7 @@ FILE *__fsopen(const char *path, const char *mode, int share)
 {
     char host[1024];
     (void)share;
-    plat_host_path(path, host, sizeof host, mode[0] != 'r');
+    plat_host_path(path, host, sizeof host, mode[0] != 'r' || strchr(mode, '+'));
     return crt_fopen_host(host, mode);
 }
 
@@ -399,7 +399,7 @@ i32 __filelength(int fd)
 int crt_rename(const char *from, const char *to)      /* rename */
 {
     char a[1024], b[1024];
-    plat_host_path(from, a, sizeof a, 0);
+    plat_host_path(from, a, sizeof a, 1);
     plat_host_path(to, b, sizeof b, 1);
     return rename(a, b) ? -1 : 0;
 }
@@ -407,7 +407,7 @@ int crt_rename(const char *from, const char *to)      /* rename */
 int crt_remove(const char *path)                      /* remove */
 {
     char a[1024];
-    plat_host_path(path, a, sizeof a, 0);
+    plat_host_path(path, a, sizeof a, 1);
     return remove(a) ? -1 : 0;
 }
 

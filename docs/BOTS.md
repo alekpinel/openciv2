@@ -68,6 +68,14 @@ standard error), conqueror played a new game with seven civilizations to its end
 `CIV2_SEED` the clock starts at 0, so the game is the same each time (twice the same bot's messages,
 every one); without, the clock starts elsewhere each time, so do the seeds the game takes from it.
 
+With `CIV2_GAME_FILES=DIR` the game reads a file its folder lacks from `DIR` (a game's original
+files: the pictures, the libraries, the texts, the videos), and never writes there: what it writes
+(CIV.INI, CIV2.DAT, the saves) goes to its folder, a scenario's in a folder of `DIR` to the same
+folder in the game's, made if need be. An INI file's first write starts from `DIR`'s, but for the
+folders the file dialogs remember. The file dialogs list both folders' files. `DIR` is a full path,
+or one from the game's folder.
+Several games played at once share one copy of the original that way, each in a folder of its own.
+
 The command runs under the system's shell (`/bin/sh -c`, or `cmd.exe /c` on Windows). The bot's
 standard error is the game's. One bot plays the player's civilization in a single-player game; the
 browser version and network games have none. If the bot's program ends, its turns are left to

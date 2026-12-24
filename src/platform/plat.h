@@ -345,7 +345,8 @@ void cursor_set_image(HCURSOR c);
 DC *dc_get(HDC h);
 extern unsigned wnd_generation;
 extern unsigned long long vclock_us;
-extern char plat_game_dir[], plat_win_dir[], plat_data_dir[];
+extern char plat_game_dir[], plat_win_dir[], plat_data_dir[], plat_files_dir[];
+void plat_set_files_dir(const char *dir);       /* files.c: CIV2_GAME_FILES */
 void replay_run_script(void);
 extern int replay_hold;         /* > 0: the replay's script waits */
 void test_main_menu_shown(void);  /* CIV2_TEST_QUIT_AT_MENU: the main menu about to wait (replay.c) */
