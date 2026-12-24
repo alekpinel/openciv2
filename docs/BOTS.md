@@ -119,7 +119,11 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   fortified, City Walls in a big city, Pikemen against two-move horse). Attackers gather in the
   city nearest it, which builds Barracks, and set off with a defender in a group big enough for
   the defenders expected (one and a half to four attackers each, by the odds; more after a group
-  failed), with a defender for each five attackers. A group waits for all of them (one sent short
+  failed), with a defender for each four attackers, one at least (the city where they gather keeps
+  three more for it; after twenty-five turns they go without). The defender stays on its attackers'
+  square, for a stack beaten in the open is lost whole; two squares from the city the group stops
+  until six in ten of those needed are there (six turns at most); one left without a defender
+  goes to the nearest escort, else back to a city near. A group waits for all of them (one sent short
   is beaten a few at a time); after fifteen turns' waiting, three-quarters will do. Tired units (part of their move used) rest
   rather than attack at part strength. Several cities are attacked at once: one with enough on their way is left to them. A
   city that holds against two groups is left until better attackers are known, three staying

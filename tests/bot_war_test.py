@@ -579,6 +579,49 @@ class Land(unittest.TestCase):
         finally:
             C.imp_id = saved
 
+    def test_a_group_and_its_escort_keep_together(self):
+        PIKE = dict(SOLDIER, id=2, name='Pikemen', role=1, attack=1, defense=2)
+        gun = lambda i, x: {'id': i, 'index': i, 'type': 1, 'x': x, 'y': 0, 'orders': -1, 'goto': [0, 0], 'home_city': 0}
+        pike = lambda i, x: dict(gun(i, x), type=2)
+        g = (120, 0)                                    # (C30, theirs)
+        done, saved = [], (C.act, C.group_needed)
+        types, C.rules['unit_types'] = C.rules['unit_types'], [SOLDIER, STRONGER, PIKE]
+        C.act = lambda known, **kw: done.append(kw) or {'ok': True}
+        C.group_needed = lambda T, c, ut: 5
+
+        def at(turn, units):
+            T = self.turn(turn)
+            T.units, T.advances = units, {}
+            T.cont = {(x, 0): 1 for x in range(0, 200, 2)}
+            done.clear()
+            return T
+        try:
+            # two squares from the city: it waits for three of the five wanted, six turns at most
+            T = at(50, [gun(1, 116), gun(2, 116)])
+            self.assertFalse(C.advance(T, (116, 0), g))
+            self.assertTrue(C.advance(at(51, [gun(1, 116), gun(2, 116), gun(3, 116)]), (116, 0), g))
+            self.assertFalse(C.advance(at(60, [gun(1, 116)]), (116, 0), g))
+            self.assertTrue(C.advance(at(66, [gun(1, 116)]), (116, 0), g))
+            self.assertTrue(C.advance(at(67, [gun(1, 110)]), (110, 0), g))      # (farther off: always)
+            # the escort goes to its guns' square, not ahead to the city
+            C.marching.update({1, 2})
+            C.escorts[9] = g
+            T = at(70, [gun(1, 110), gun(2, 110), pike(9, 114)])
+            C.escort(T, T.units[2], set(), g)
+            self.assertEqual([(d['action'], d['to']) for d in done], [('goto', [110, 0])])
+            # a gun alone in the open: to the escort near it; with it on its square, on
+            T = at(71, [gun(1, 110), pike(9, 114)])
+            self.assertTrue(C.with_escort(T, T.units[0], (110, 0), set()))
+            self.assertEqual(done[-1]['to'], [114, 0])
+            T = at(72, [gun(1, 110), pike(9, 110)])
+            self.assertFalse(C.with_escort(T, T.units[0], (110, 0), set()))
+        finally:
+            C.act, C.group_needed = saved
+            C.rules['unit_types'] = types
+            C.marching.clear()
+            C.escorts.clear()
+            C.halted.clear()
+
     def test_strategies_load_and_the_elephants_stop_research(self):
         import importlib
         for name in ('expand', 'elephants', 'turtle', 'space'):

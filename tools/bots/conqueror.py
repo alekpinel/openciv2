@@ -1016,7 +1016,7 @@ def wanted_defenders(T, c, martial=True):
     # (deep inside our land: one; near the enemy: two)
     n = 2 if front or (T.at_war and c['size'] >= 6 and near_enemy(T, at, 12)) else 1
     if at == getattr(T, 'stage', None):
-        n += 1                              # (the gathering city: one to go with each group)
+        n += 1 if 'convoy' in OFF else 3    # (the gathering city: some to go with each group)
     n += 1 if losing and front and c['size'] >= 5 else 0
     if 'capital' not in OFF and imp_id('Palace') in c['improvements'] and T.t['turn'] > 60:
         n = max(n, 4 if front else 3)       # (the capital: lost, the empire's trade goes to corruption)
@@ -1136,6 +1136,7 @@ def play(t):
         hard.clear()
         held.clear()
     T.target_city = siege_target(T) if GOAL == 'conquest' else None
+    T.advances = {}                     # (square, city) -> the group there goes on this turn
     T.committed = {}                    # enemy city -> our attackers marching on it
     for v in T.units:
         if v['id'] in marching and v['orders'] == 11 and tuple(v['goto']) in T.enemy_cities:
@@ -2358,7 +2359,9 @@ def guard(T, u, ut, known, garrison, need, defender):
         if g not in T.enemy_cities:
             del escorts[u['id']]
         else:
-            if dist(at, g) <= 1:
+            if 'convoy' not in OFF:
+                escort(T, u, known, g)
+            elif dist(at, g) <= 1:
                 if u['orders'] not in (1, 2):
                     act(known, action='fortify', unit=u['index'])
             elif not (u['orders'] == 11 and tuple(u['goto']) == g):
@@ -2909,6 +2912,85 @@ def best_attacker_against(T, known, skip=()):
     return max(c, key=lambda t: (odds(T, t, None, g), -t['cost']), default=None)
 
 
+def siege_unit(v):
+    return attacks(rules['unit_types'][v['type']]) and not is_defender(v)
+
+
+def advance(T, at, g):
+    """A group at a square goes on toward g: always, but for the last step, beside the city, where
+    it waits for six in ten of the attackers g needs (six turns at most).  The same answer for all
+    of the group this turn."""
+    if (at, g) not in T.advances:
+        ok = True
+        if dist(at, g) == 2:
+            near = [v for v in T.units if siege_unit(v) and dist((v['x'], v['y']), at) <= 1]
+            ut = rules['unit_types'][near[0]['type']] if near else None
+            since = halted.setdefault((at, g), T.t['turn'])
+            ok = ut is None or 10 * len(near) >= 6 * group_needed(T, g, ut) or T.t['turn'] - since >= 6
+            if ok:
+                halted.pop((at, g), None)
+        T.advances[(at, g)] = ok
+    return T.advances[(at, g)]
+
+
+halted = {}                  # (square, city) -> the turn a group stopped there for more
+
+
+def escort(T, u, known, g):
+    """A group's defender stays on its attackers' square (most of them, within five squares, with no
+    other escort there), and goes on with them.  A stack beaten in the open is lost whole, and a
+    Catapult or Cannon alone hardly defends itself."""
+    at = (u['x'], u['y'])
+    guns, others = {}, {}
+    for v in T.units:
+        p = (v['x'], v['y'])
+        if v['id'] in marching and siege_unit(v) and p not in T.my_cities and dist(p, at) <= 5 and \
+                T.cont.get(p) == T.cont.get(at):
+            guns[p] = guns.get(p, 0) + 1
+        elif v['id'] in escorts and v['id'] != u['id']:
+            others[p] = others.get(p, 0) + 1
+    want = {p: k - 6 * others.get(p, 0) for p, k in guns.items()}
+    best = max(want, key=lambda p: (want[p], -dist(p, at)), default=None)
+    if at in guns and (best is None or want[at] >= 1 or want[best] < 1):
+        best = at
+    if best is not None and best != at and want[best] >= 1:
+        if not (u['orders'] == 11 and tuple(u['goto']) == best):
+            act(known, action='goto', unit=u['index'], to=list(best))
+        return
+    if dist(at, g) <= 1 or not advance(T, at, g) or best is None and at not in T.my_cities and dist(at, g) <= 3:
+        if u['orders'] not in (1, 2):
+            act(known, action='fortify', unit=u['index'])
+    elif not (u['orders'] == 11 and tuple(u['goto']) == g):
+        act(known, action='goto', unit=u['index'], to=list(g))
+
+
+def with_escort(T, u, at, known):
+    """An attacker marching in the open: with a defender on its square it goes on (False), or
+    waits for the rest before the last step; without one, to the nearest escort within four
+    squares, else back to a city of ours within five to go with the next group."""
+    g = tuple(u['goto']) if u['orders'] == 11 and tuple(u['goto']) in T.enemy_cities else None
+    if any((v['x'], v['y']) == at and is_defender(v) for v in T.units):
+        g = g or min((c for c, e in T.enemy_cities.items() if e['owner'] in T.foes() and
+                      T.cont.get(c) == T.cont.get(at)), key=lambda c: dist(c, at), default=None)
+        if g and not advance(T, at, g):
+            if u['orders'] not in (1, 2):
+                act(known, action='fortify', unit=u['index'])
+            return True
+        return False
+    same = lambda p: T.cont.get(p) == T.cont.get(at)
+    to = min(((v['x'], v['y']) for v in T.units if v['id'] in escorts and same((v['x'], v['y'])) and
+              dist((v['x'], v['y']), at) <= 4), key=lambda p: dist(p, at), default=None)
+    if to is None:
+        to = min((c for c in T.my_cities if same(c) and dist(c, at) <= 5), key=lambda c: dist(c, at), default=None)
+        if to is not None:
+            marching.discard(u['id'])
+    if to is None:
+        return False
+    if not (u['orders'] == 11 and tuple(u['goto']) == to):
+        act(known, action='goto', unit=u['index'], to=list(to))
+    return True
+
+
 def attack(T, u, ut, known):
     at = (u['x'], u['y'])
     if u['hp'] * 2 < ut['hp']:
@@ -2940,6 +3022,8 @@ def attack(T, u, ut, known):
     if any(n not in hard or u['index'] in blockers(n) for n in near):
         if u['orders'] not in (1, 2):
             act(known, action='fortify', unit=u['index'])
+        return
+    if 'convoy' not in OFF and u['id'] in marching and at not in T.my_cities and with_escort(T, u, at, known):
         return
     here = T.cont.get(at)
     targets = [c for c, e in T.enemy_cities.items() if T.cont.get(c) == here and e['owner'] in foes
@@ -2976,6 +3060,12 @@ def attack(T, u, ut, known):
                 if u['orders'] not in (1, 2):
                     act(known, action='fortify', unit=u['index'])
                 return
+            if 'convoy' not in OFF and T.t['turn'] - since < 25 and \
+                    not any((v['x'], v['y']) == at and is_defender(v) and v['id'] not in escorts and k >= 1
+                            for k, v in enumerate(w for w in T.units if (w['x'], w['y']) == at and is_defender(w))):
+                if u['orders'] not in (1, 2):       # (no defender to go with them yet)
+                    act(known, action='fortify', unit=u['index'])
+                return
             gathering.pop(at, None)
             # (a city two groups have not taken: left until better attackers)
             held[g] = held.get(g, 0) + 1
@@ -2996,8 +3086,10 @@ def attack(T, u, ut, known):
             spare = [v for v in T.units if (v['x'], v['y']) == at and is_defender(v) and v['id'] not in escorts]
             spare.sort(key=lambda v: -defence_value(rules['unit_types'][v['type']]))
             keep = wanted_defenders(T, T.my_cities[at]) - 1     # (the city's own, the escort apart)
+            if 'convoy' not in OFF:
+                keep = min(keep - 2, len(spare) - 1)            # (one at least goes)
             # (one for each five attackers: a big group in the open is the enemy's target)
-            for e in spare[max(0, keep):max(0, keep) + max(1, len(group) // 5)]:
+            for e in spare[max(0, keep):max(0, keep) + max(1, len(group) // (5 if 'convoy' in OFF else 4))]:
                 escorts[e['id']] = g
                 act(known, action='goto', unit=e['index'], to=list(g))
         marching.add(u['id'])
