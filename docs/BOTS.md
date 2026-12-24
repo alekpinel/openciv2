@@ -29,7 +29,7 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
 
 * **Cities:** it founds cities while good sites are left (`CONQ_MAX_CITIES` sets a limit), a
   site judged by the food its squares can give (grassland, the ocean, rivers and specials most;
-  hills, forest and mountains little); small cities close together, a square between them
+  hills, forest and mountains little); the first four three squares apart, then small cities close together, a square between them
   (more cities: more shields and science, each easier to keep calm). Settlers come from cities that can spare the citizen and
   the food (size 3 and a food a turn over, or size 5), and only with a site within fifteen
   squares on its continent (the settlers go no farther; under eight cities, unseen land within
@@ -57,7 +57,7 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   once the units have moved (a unit gone takes its martial law with it).
 * **Defence:** each city keeps the best defender known, two near the enemy. An older one is
   replaced and then disbanded.
-* **Military and trade cities:** from six cities, one military city for each eight and one
+* **Military and trade cities:** from ten cities and a city taken, one military city for each eight and one
   trade city for each ten, chosen away from the front (then kept while ours), by what they make
   and by what their squares could give (hills, forest, mountains and specials for shields; the ocean, rivers,
   roadable land and specials for trade). A military city builds Barracks, then veteran

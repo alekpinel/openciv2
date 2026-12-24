@@ -42,6 +42,9 @@ me = None
 W = H = 0
 _env = os.environ
 LEVEL = int(_env.get('CONQ_LEVEL', '0'))
+# (the changes since 2026-12-17 that can be turned off, to find which one made a game worse:
+# CONQ_OFF=groups,roads,special,spacing,courthouse,diplomats,navigation)
+OFF = set(x for x in _env.get('CONQ_OFF', '').split(',') if x)
 # the set-up's answers, by option id: world 0 small, 1 normal, 2 large;
 # difficulty 0 Chieftain to 5 Deity; rivals: 7 - the civilizations;
 # barbarians 0 villages only
@@ -520,9 +523,13 @@ class Turn:
         cities = list(self.my_cities) + list(self.enemy_cities)
         # (small cities close together, a square between: more of them, more shields and science,
         # each easier to keep calm)
-        if not (all(dist(p, c) >= S.CITY_SPACING for c in cities) and all(dist(p, c) >= 5 for c in self.enemy_cities)):
+        spacing, site_min = (S.CITY_SPACING, S.SITE_MIN)
+        if 'spacing' in OFF or len(self.my_cities) < S.FIRST_SPREAD:
+            spacing, site_min = (3, 12)     # (the first cities on the best sites, apart: the
+            #                                 close ones fill in around them)
+        if not (all(dist(p, c) >= spacing for c in cities) and all(dist(p, c) >= 5 for c in self.enemy_cities)):
             return False
-        return self.site_value(p) >= S.SITE_MIN    # (the average square: about 0.8)
+        return self.site_value(p) >= site_min      # (the average square: about 0.8)
 
     def frontier(self, cont=None):
         """Seen land squares next to unseen ones (on a continent)."""
@@ -762,12 +769,16 @@ def site_potential(T, c):
 
 def special_cities(T):
     """The military cities (one for each eight cities) and the trade cities (one for each ten),
-    from six cities, chosen away from the front: by what they make now and what their squares
-    could give. Kept while they are ours."""
+    from ten cities and a city taken (before, every city's shields go on the first war's
+    soldiers: Barracks and Libraries early cost the first attack, docs/BOTS.md), chosen away
+    from the front: by what they make now and what their squares could give. Kept while they
+    are ours."""
     global forge_ids, trade_ids
     cs = {x['id']: x for x in T.t['cities']}
     n = len(cs)
-    if GOAL != 'conquest' or n < 6:
+    started = bool(forge_ids or trade_ids) or 'special' in OFF or \
+        (n >= S.SPECIAL_FROM and any(k == 'took' for _, k, _, _ in captures))
+    if GOAL != 'conquest' or n < 6 or not started:
         forge_ids, trade_ids = set(), set()
         return
 
@@ -779,6 +790,8 @@ def special_cities(T):
     trade_ids = {i for i in trade_ids if i in cs and i not in forge_ids}
     pot = {i: site_potential(T, cs[i]) for i in cs if ok(i)}
     free = [i for i in pot if i not in forge_ids and i not in trade_ids]
+    if 'special' in OFF:
+        return
     while S.FORGES_PER and len(forge_ids) < max(1, n // S.FORGES_PER) and free:
         i = max(free, key=lambda i: (2 * cs[i]['shields'] + pot[i][0], i))
         forge_ids.add(i)
@@ -835,7 +848,8 @@ def econ_build(T, c, known):
     trade = c['trade']
     palace = imp_id('Palace')
     capital = next(((x['x'], x['y']) for x in T.t['cities'] if palace in x['improvements']), None)
-    far = capital is not None and dist(capital, (c['x'], c['y'])) >= 8 and this_gov != 'Communism'
+    far = capital is not None and dist(capital, (c['x'], c['y'])) >= 8 and this_gov != 'Communism' and \
+        'courthouse' not in OFF
     for name, ok in (('Courthouse', far and size >= 3),   # (far from the capital: its trade lost to corruption)
                      ('Temple', size >= 5), ('Harbor', coastal and size >= 2), ('Library', trade >= 3),
                      ('MarketPlace', trade >= 7), ('Granary', size >= 6),
@@ -1321,7 +1335,8 @@ def play(t):
                 c['shields'] >= 6 and not front:
             want = ('unit_type', warship['id'])          # (the coast guarded against their ships)
             guards += 1
-        elif diplomat and spies < min(6, len(steal_from)) and not losing and c['size'] >= 3 and \
+        elif diplomat and spies < (2 if 'diplomats' in OFF else min(6, len(steal_from))) and not losing and \
+                c['size'] >= 3 and (front if 'diplomats' in OFF else True) and \
                 any(T.cont.get(p) == T.cont.get(at) and dist(p, at) <= 12 for p in steal_from):
             want = ('unit_type', diplomat['id'])
             spies += 1
@@ -1553,7 +1568,8 @@ def land_jobs(T, known):
                 job = ('pollution', 0)
             elif not worked:
                 continue
-            elif not imp & 0x30 and s[2] in (0, 1, 2) and (bridges or not s[4]):
+            elif not imp & 0x30 and s[2] in (0, 1, 2) and (bridges or not s[4]) and \
+                    ('roads' not in OFF or imp & 0xc or s[2] not in IRRIGABLE):
                 job = ('road', 1)                   # (first: trade, and the army's way)
             elif not imp & 0xc and s[2] in IRRIGABLE and \
                     (s[4] or any(T.ocean(n) or n in T.my_cities or (n in T.squares and (T.squares[n][4] or T.squares[n][5] & 4))
@@ -1569,7 +1585,7 @@ def land_jobs(T, known):
                 jobs[q] = job
     # (then roads joining each city to its nearest on the same land: the army moves a square for a
     # third of a move)
-    mine = list(T.my_cities)
+    mine = list(T.my_cities) if 'roads' not in OFF else []
     for a in mine:
         near = [b for b in mine if b != a and T.cont.get(b) == T.cont.get(a) and dist(a, b) <= 8]
         if not near:
@@ -1887,6 +1903,8 @@ def board(T, u, known):
 def workers_wanted(n):
     """Settlers (Engineers) improving the land: one for each two cities, twenty-four at most
     (roads to build: trade, and the army's way)."""
+    if 'roads' in OFF:
+        return min(16, max(2, n // 3))
     return min(24, max(2, n // 2))
 
 
@@ -2700,6 +2718,12 @@ def attack(T, u, ut, known):
             needed = group_needed(T, g, ut)
             since = gathering.setdefault(at, T.t['turn'])
             short_ok = T.t['turn'] - since >= 15 and len(group) >= max(3, (3 * needed + 3) // 4)
+            if 'groups' in OFF or LEVEL < 5:  # (below Deity all the free ones, if fewer: an early
+                #                               strike before their defenders grow beats a full
+                #                               group later; at Deity a short one is beaten)
+                free = sum(1 for v in T.units if attacks(rules['unit_types'][v['type']]) and v['id'] not in marching
+                           and v['hp'] * 2 >= rules['unit_types'][v['type']]['hp'])
+                short_ok = len(group) >= min(needed, max(3, free))
             if len(group) < needed and not short_ok:
                 if u['orders'] not in (1, 2):
                     act(known, action='fortify', unit=u['index'])

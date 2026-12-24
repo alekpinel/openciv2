@@ -8,6 +8,8 @@ SITE_MIN = 10                        # (a site's worth: about 0.8 a square is 16
 MAX_CITIES = None                    # (no limit but the sites: CONQ_MAX_CITIES)
 FORGES_PER = 8                       # (a military city for each eight cities; 0: none)
 TRADES_PER = 10                      # (a trade city for each ten; 0: none)
+SPECIAL_FROM = 10                    # (military and trade cities from ten cities and a city taken)
+FIRST_SPREAD = 4                     # (the first four cities three squares apart on the best sites)
 
 # the advances wanted, in order (each reached by its path)
 GOALS = ('Bronze Working', 'Monarchy', 'Currency', 'Writing', 'Feudalism', 'Philosophy',
@@ -27,7 +29,7 @@ def research_goals(C):
         # Communism, Gunpowder first for Musketeers)
         i = main.index('Gunpowder') + 1
         main = main[:i] + ('Communism',) + tuple(g for g in main[i:] if g != 'Communism')
-    if C.n_cities >= 8 and C.n_ports and 'Feudalism' in main:
+    if C.n_cities >= 8 and C.n_ports and 'Feudalism' in main and 'navigation' not in C.OFF:
         # (a ship that crosses the open sea, to find the civilizations overseas: the Trireme
         # keeps beside the coast; after Feudalism, before no enemy is left by land)
         i = main.index('Feudalism') + 1

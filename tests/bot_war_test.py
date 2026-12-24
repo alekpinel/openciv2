@@ -478,19 +478,29 @@ class Land(unittest.TestCase):
 
     def test_military_and_trade_cities(self):
         # (one military city for each eight, one trade city for each ten, away from the front;
-        # the military city by its shields, the trade city by its trade)
+        # the military city by its shields, the trade city by its trade; none before ten cities
+        # and a city taken: the first war's soldiers first)
         cities = [dict(self.city(4 + 4 * i, 10), index=i, id=i + 1, name='C%d' % i, shields=2, trade=2,
-                       building={}, improvements=[]) for i in range(8)]
+                       building={}, improvements=[]) for i in range(10)]
         cities[3]['shields'] = 9
         cities[5]['trade'] = 9
-        T = self.turn(cities=cities)
         C.forge_ids.clear()
         C.trade_ids.clear()
-        C.special_cities(T)
-        self.assertEqual(C.forge_ids, {4})
-        self.assertEqual(C.trade_ids, {6})
-        C.forge_ids.clear()
-        C.trade_ids.clear()
+        saved = list(C.captures)
+        try:
+            C.captures[:] = []
+            C.special_cities(self.turn(cities=cities[:8]))
+            self.assertEqual((C.forge_ids, C.trade_ids), (set(), set()))     # (no city taken yet)
+            C.captures[:] = [(5, 'took', 3, (40, 40))]
+            C.special_cities(self.turn(cities=cities[:9]))
+            self.assertEqual((C.forge_ids, C.trade_ids), (set(), set()))     # (nine cities)
+            C.special_cities(self.turn(cities=cities))
+            self.assertEqual(C.forge_ids, {4})
+            self.assertEqual(C.trade_ids, {6})
+        finally:
+            C.captures[:] = saved
+            C.forge_ids.clear()
+            C.trade_ids.clear()
 
     def test_strategies_load_and_the_elephants_stop_research(self):
         import importlib
