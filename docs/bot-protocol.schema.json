@@ -6,6 +6,7 @@
   "oneOf": [{"$ref": "#/$defs/GameMessage"}, {"$ref": "#/$defs/BotMessage"}],
   "$defs": {
     "GameMessage": {
+      "properties": {"player": {"$ref": "#/$defs/civ_id", "description": "the civilization the message is for; absent in the set-up and, in a hot-seat game, between two players' turns"}},
       "oneOf": [
         {"$ref": "#/$defs/Hello"}, {"$ref": "#/$defs/Turn"}, {"$ref": "#/$defs/State"},
         {"$ref": "#/$defs/Result"}, {"$ref": "#/$defs/Question"}, {"$ref": "#/$defs/Message"},
@@ -19,12 +20,13 @@
     "civ_id": {"type": "integer", "minimum": 0, "maximum": 7},
 
     "Hello": {
-      "type": "object", "description": "Once, before the first turn (after a new game's set-up questions).",
+      "type": "object", "description": "Once to each player, before its first turn (after a new game's set-up questions).",
       "required": ["type", "version", "civ", "map", "directions", "city_squares", "move_fragments", "options", "unit_types", "improvements", "advances", "terrain", "governments"],
       "properties": {
         "type": {"const": "hello"},
         "version": {"const": 2},
         "civ": {"$ref": "#/$defs/civ_id"},
+        "seat": {"type": "integer", "description": "the player's place in a hot-seat game's set-up, from 0"},
         "map": {"type": "object", "required": ["width", "height", "flat"], "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}, "flat": {"type": "boolean"}}},
         "directions": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 8, "maxItems": 8},
         "city_squares": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 21, "maxItems": 21},
@@ -134,9 +136,10 @@
 
     "TurnBody": {
       "type": "object",
-      "required": ["turn", "year", "civ", "others", "units", "cities", "seen_units", "seen_cities", "wonders", "squares"],
+      "required": ["turn", "year", "score", "civ", "others", "units", "cities", "seen_units", "seen_cities", "wonders", "squares"],
       "properties": {
         "turn": {"type": "integer"}, "year": {"type": "integer", "description": "negative: before Christ"},
+        "score": {"type": "integer", "description": "the civilization's score"},
         "civ": {"$ref": "#/$defs/Civ"},
         "others": {"type": "array", "items": {"$ref": "#/$defs/Other"}},
         "units": {"type": "array", "items": {"$ref": "#/$defs/Unit"}},
@@ -165,7 +168,7 @@
     },
 
     "Ask": {
-      "enum": ["world_size", "world_custom_size", "difficulty", "rivals", "barbarians", "rules", "gender", "tribe", "leader_name", "shuffle_map", "shuffle_starts",
+      "enum": ["world_size", "world_custom_size", "difficulty", "rivals", "barbarians", "rules", "gender", "tribe", "leader_name", "players", "shuffle_map", "shuffle_starts",
                "city_name", "research", "research_goal", "government", "revolution", "keep_playing", "launch", "spaceship_component", "spaceship_module",
                "audience", "ceasefire", "peace", "alliance", "ceasefire_for_gold", "ceasefire_for_advance", "surrender", "peace_for_gold", "tribute", "demand_advance", "sell_advance", "sweetener", "exchange_advances", "diplomacy_menu",
                "declare_war", "break_peace", "break_ceasefire", "attack_recent_ally"],
@@ -190,6 +193,7 @@
         "file": {"type": "string", "description": "the text file of section, as GAME"},
         "section": {"type": "string", "description": "the dialog's text section: the same in every language, as PROPOSECEASE"},
         "ask": {"$ref": "#/$defs/Ask"},
+        "seat": {"type": "integer", "description": "gender, tribe, leader_name: the player choosing, from 0 (hot seat)"},
         "civ": {"$ref": "#/$defs/civ_id", "description": "diplomacy: the other civilization; declare_war, break_*: the one to attack"},
         "gold": {"type": "integer", "description": "tribute, sell_advance, sweetener: the gold asked; ceasefire_for_gold, peace_for_gold, surrender: the gold offered"},
         "chance": {"type": "integer", "description": "launch: the percent likelihood of success"},

@@ -15,6 +15,9 @@
  * the map's moves and the city window call, so the rules, the questions and
  * the messages are a human's.  The civilization stays a human player's for
  * the other civilizations and the rules.
+ *
+ * In a hot-seat game (CIV2_START=hotseat) the one program plays every human
+ * player, each in its turn: each message says whose it is ("player").
  */
 #include <stdarg.h>
 #include <stdlib.h>
@@ -30,8 +33,10 @@ extern "C" {
 enum { BOT_OFF, BOT_RUNNING, BOT_GONE };
 
 static int state = BOT_OFF;
-static int bot_civ = -1;
-static int hello_sent;
+static int bot_civ = -1;                /* (hot seat: the player whose turn it is, -1 between turns) */
+static int hello_sent;                  /* (a bit for each civilization) */
+static int setup_seat;                  /* the player choosing a tribe in the set-up, from 0 */
+static int seat_of_civ[8];
 static int in_action;                   /* the messages go in the action's result */
 static std::string action_messages;     /* (JSON objects, comma separated) */
 static const char *name_for_city;       /* found_city's "name": the name dialog answered */
@@ -109,6 +114,8 @@ static void put_name(std::string &o, i32 string_id)
 static void send(const std::string &o)
 {
     std::string line = o + "\n";
+    if (bot_civ >= 0)
+        line.insert(1, "\"player\":" + std::to_string(bot_civ) + ",");
     if (state == BOT_RUNNING && host_bot_write(line.data(), (int)line.size()) < 0) {
         plat_log("bot: its program has gone (writing)\n");
         state = BOT_GONE;
@@ -311,11 +318,17 @@ static void stop(void)
     state = BOT_GONE;
 }
 
-/* 1 if the bot plays civ (started now if CIV2_BOT asks for one). */
+static int hot_seat(void)
+{
+    return game.multiplayer == 1;
+}
+
+/* 1 if the bot plays civ, in a hot-seat game in its turn; -1: if it plays
+   (started now if CIV2_BOT asks for one). */
 static int running_for(int civ)
 {
     const char *command = bot_command;
-    int in_game = game_session_active && !game.multiplayer && human_civ[0] >= 1 && human_civ[0] <= 7;
+    int in_game = game_session_active && (!game.multiplayer || hot_seat()) && human_civ[0] >= 1 && human_civ[0] <= 7;
     if (state == BOT_OFF) {
         /* (in a game; or in a new game's set-up, --new: its questions) */
         if (!command || !*command || !(in_game || start_setup()))
@@ -329,7 +342,7 @@ static int running_for(int civ)
         state = BOT_RUNNING;
         atexit(stop);
     }
-    if (state == BOT_RUNNING && bot_civ < 0 && in_game) {
+    if (state == BOT_RUNNING && bot_civ < 0 && in_game && !hot_seat()) {
         bot_civ = human_civ[0];
         plat_log("bot: it plays civilization %d\n", bot_civ);
     }
@@ -339,6 +352,23 @@ static int running_for(int civ)
 EXTERN_C int bot_wanted(void)
 {
     return bot_command && *bot_command;
+}
+
+/* A hot-seat game's turns (game_play_loop): civ's begins, or -1 between two
+   players' (the computer's turns and the turn's end). */
+EXTERN_C void bot_player(int civ)
+{
+    if (hot_seat())
+        bot_civ = civ;
+}
+
+/* The set-up's player seat (from 0) chooses its tribe (setup_choose_tribe);
+   civ: the civilization chosen, -1 not yet. */
+EXTERN_C void bot_note_seat(int seat, int civ)
+{
+    setup_seat = seat;
+    if (civ >= 0 && civ < 8)
+        seat_of_civ[civ] = seat;
 }
 
 /* ---- the state ---- */
@@ -377,8 +407,8 @@ static void send_hello(void)
 {
     std::string o = "{\"type\":\"hello\",\"version\":2";
     int i;
-    put(o, ",\"civ\":%d,\"map\":{\"width\":%d,\"height\":%d,\"flat\":%s}", bot_civ, map.width, map.height,
-        map.flat ? "true" : "false");
+    put(o, ",\"civ\":%d,\"seat\":%d,\"map\":{\"width\":%d,\"height\":%d,\"flat\":%s}", bot_civ,
+        seat_of_civ[bot_civ], map.width, map.height, map.flat ? "true" : "false");
     put(o, ",\"move_fragments\":%d", cosmic.road_move_mult);
     o += ",\"options\":";
     put_options(o);
@@ -427,6 +457,15 @@ static void send_hello(void)
         put(o, "%s\"%s\"", i ? "," : "", gov_names[i]);
     o += "]}";
     send(o);
+}
+
+/* The hello, once to each player. */
+static void greet(void)
+{
+    if (bot_civ >= 0 && !(hello_sent & 1 << bot_civ)) {
+        hello_sent |= 1 << bot_civ;
+        send_hello();
+    }
 }
 
 static int unit_ok(int u)
@@ -654,11 +693,22 @@ static void put_squares_near(std::string &o, int x, int y)
     o += "]";
 }
 
+/* A civilization's score, and what civ_calc_score changes put back (its
+   spaceship's arrival year and flags, computed anew on the way). */
+static int score_of(int civ)
+{
+    Civ saved = civs[civ];
+    int score = civ_calc_score(civ);
+    civs[civ] = saved;
+    return score;
+}
+
 static void send_turn(const char *type)
 {
     std::string o;
     int i, c, first;
-    put(o, "{\"type\":\"%s\",\"turn\":%d,\"year\":%d,\"civ\":", type, game.turn, game.year);
+    put(o, "{\"type\":\"%s\",\"turn\":%d,\"year\":%d,\"score\":%d,\"civ\":", type, game.turn, game.year,
+        score_of(bot_civ));
     put_civ(o);
     o += ",\"others\":[";
     first = 1;
@@ -790,11 +840,13 @@ static const struct Ask {
     {"CUSTOMSIZE", "world_custom_size", "", "", ""},
     {"DIFFICULTY", "difficulty", "", "", ""},
     {"ENEMIES", "rivals", "", "", ""},
+    {"ENEMIES2", "rivals", "", "", ""},
     {"BARBARITY", "barbarians", "", "", ""},
     {"RULES", "rules", "", "", ""},
-    {"GENDER", "gender", "", "", ""},
-    {"TRIBE", "tribe", "", "", ""},
-    {"NAME", "leader_name", "", "", ""},
+    {"HOTSEAT2", "players", "", "", ""},
+    {"GENDER", "gender", "", "", "seat"},
+    {"TRIBE", "tribe", "", "", "seat"},
+    {"NAME", "leader_name", "", "", "seat"},
     {"USESEED", "shuffle_map", "", "yes,no", ""},
     {"USESTARTLOC", "shuffle_starts", "", "yes,no", ""},
     {"NAMECITY", "city_name", "", "", ""},
@@ -882,6 +934,8 @@ static int civ_named(const char *name)
 static void put_ask(std::string &o, const Ask *a)
 {
     put(o, ",\"ask\":\"%s\"", a->ask);
+    if (strstr(a->extra, "seat"))
+        put(o, ",\"seat\":%d", setup_seat);
     if (strstr(a->extra, "diplomacy") && diplo_meeting.ai_meeting_active) {
         int other = diplo_eval.attitude_target == bot_civ ? diplo_eval.attitude_civ : diplo_eval.attitude_target;
         if (other >= 1 && other < 8)
@@ -919,10 +973,7 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
     Message m;
     if (!running_for(-1))
         return 0;
-    if (!hello_sent && bot_civ >= 0) {
-        send_hello();
-        hello_sent = 1;
-    }
+    greet();
     for (i = 0; i < (int)d->std_button_count && i < 9; i++)
         if (d->buttons[i].kind == DLG_BUTTON_CANCEL)
             has_cancel = 1;
@@ -1017,6 +1068,11 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
         snprintf(out_text, 256, "%s", name_for_city);
         name_for_city = 0;
         d->result_id = 0;
+        return 1;
+    }
+    /* (hot seat, between two players' turns: nobody's, its default) */
+    if (hot_seat() && game_session_active && bot_civ < 0) {
+        d->result_id = d->selected_option ? (u32)d->selected_option->id : 0;
         return 1;
     }
     plat_log("bot: question (%d options, %d fields, style %x)\n", (int)d->option_count, (int)d->edit_count,
@@ -1122,6 +1178,41 @@ EXTERN_C int bot_victory(const char *text)
     return 1;
 }
 
+/* A hot-seat game over: reason 4 for civ alone, else for every player left,
+   each with its own reason; retired, the highest score wins. */
+static void hot_seat_over(int civ, int reason)
+{
+    int c, most = 0, player = bot_civ, winner = turn_flags.spaceship_winner_civ;
+    for (c = 1; c < 8; c++)
+        if ((net.hotseat_human_players & 1 << c) && score_of(c) > most)
+            most = score_of(c);
+    for (c = 1; c < 8; c++) {
+        std::string o;
+        const char *kind = reason == 4 ? "defeat" : reason == 3 ? "conquest" : reason == 5 ? "retired"
+                           : c == winner ? "spaceship" : "lost";
+        int won = reason == 3 || (reason == 5 ? score_of(c) == most : reason < 3 && c == winner);
+        if (reason == 4 ? c != civ : !(net.hotseat_human_players & 1 << c))
+            continue;
+        bot_civ = c;
+        plat_log("bot: game over for %d (%s)\n", c, kind);
+        put(o, "{\"type\":\"game_over\",\"reason\":\"%s\",\"won\":%s,\"score\":%d,\"turn\":%d,\"year\":%d}",
+            kind, won ? "true" : "false", score_of(c), (int)game.turn, (int)game.year);
+        send(o);
+    }
+    bot_civ = player;
+}
+
+/* A hot-seat player's civilization destroyed in another's turn
+   (civ_check_destroyed): its game is over, and if the game makes a new
+   civilization in its place, it is the computer's. */
+EXTERN_C void bot_destroyed(int civ)
+{
+    if (!hot_seat() || !running_for(-1) || !(net.hotseat_human_players & 1 << civ))
+        return;
+    hot_seat_over(civ, 4);
+    net.hotseat_human_players &= ~(1 << civ);
+}
+
 /* The game over (game_handle_game_over's reason: 1 lost, 2 the spaceship,
    3 conquest, 4 defeated, 5 retired or the scenario's end): its score sent
    to the bot. 1 if sent (the score's windows then not shown). */
@@ -1129,6 +1220,10 @@ EXTERN_C int bot_game_over(int civ, int reason)
 {
     static const char *const kinds[6] = {"", "spaceship", "lost", "conquest", "defeat", "retired"};  /* (2: a rival's spaceship arrived) */
     std::string o;
+    if (hot_seat() && running_for(-1)) {
+        hot_seat_over(civ, reason);
+        return 1;
+    }
     if (!running_for(civ))
         return 0;
     plat_log("bot: game over (%d)\n", reason);
@@ -1146,7 +1241,7 @@ EXTERN_C int bot_playing(void)
 
 EXTERN_C int bot_city_notice(int city)
 {
-    return city >= 0 && city < game.num_cities && running_for(cities[city].owner);
+    return city >= 0 && city < game.num_cities && running_for(hot_seat() ? -1 : cities[city].owner);
 }
 
 /* ---- the actions ---- */
@@ -1664,10 +1759,7 @@ EXTERN_C int bot_play_turn(int civ)
     Message m;
     if (!running_for(civ))
         return 0;
-    if (!hello_sent) {
-        send_hello();
-        hello_sent = 1;
-    }
+    greet();
     player_turn_active = 1;
     moving_units_mode = 1;
     game.active_unit = -1;

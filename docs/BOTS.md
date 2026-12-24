@@ -48,9 +48,12 @@ the bot then plays. With one, no menu is shown:
   `hello`; without one each takes its default answer: the choices made last time, as the menus
   preselect them. Building the world takes a moment.
 
+* `--hotseat`: Multiplayer Game, Begin a New Hot Seat Game, with its set-up's questions as `--new`'s
+  (A hot-seat game, below).
+
 Otherwise each question until the game has begun takes its default answer, as Enter would. If the game
 does not start (no such file), the main menu is shown. The same as `CIV2_START=load:FILE`,
-`CIV2_START=map:FILE` or `CIV2_START=new` in the environment; with no bot, the game starts as well, for you to play.
+`CIV2_START=map:FILE`, `CIV2_START=new` or `CIV2_START=hotseat` in the environment; with no bot, the game starts as well, for you to play.
 
 With `CIV2_SEED=N` a game plays the same each time with the same bot (one that decides the same
 on the same messages): `rand()`'s seed, `rand_range`'s and a new map's (its specials and huts),
@@ -77,20 +80,22 @@ or one from the game's folder.
 Several games played at once share one copy of the original that way, each in a folder of its own.
 
 The command runs under the system's shell (`/bin/sh -c`, or `cmd.exe /c` on Windows). The bot's
-standard error is the game's. One bot plays the player's civilization in a single-player game; the
-browser version and network games have none. If the bot's program ends, its turns are left to
+standard error is the game's. The bot plays the player's civilization in a single-player game and
+every player's in a hot-seat game (below); the browser version and network games have none. If the bot's program ends, its turns are left to
 you.
 
 ## Messages from the game
 
-Each is an object with a `type`.
+Each is an object with a `type`, and with `player`, the civilization it is for (1 to 7). In the set-up,
+and between two players' turns of a hot-seat game, there is no `player`.
 
-**`hello`**, once, before anything else:
+**`hello`**, once (to each player of a hot-seat game), before anything else:
 
 | key | |
 |---|---|
 | `version` | 2 |
 | `civ` | the bot's civilization (1 to 7) |
+| `seat` | the player's place in a hot-seat game's set-up, from 0 |
 | `map` | `width`, `height`, `flat` |
 | `directions` | the eight directions as `[dx, dy]` (a unit's neighbours) |
 | `city_squares` | a city's 21 squares as `[dx, dy]`, in the order of the city's `square` numbers |
@@ -111,6 +116,7 @@ terrain work, have been carried out as a human's are):
 | key | |
 |---|---|
 | `turn`, `year` | the year negative before Christ |
+| `score` | the civilization's score, as the Civilization Score shows it |
 | `civ` | `gold`, `tax`, `science`, `luxury` (tenths), `max_rate`, `government`, `researching`, `research_progress`, `research_cost`, `advances`, `spaceship` (`exists`, `launched`, `arrival_year`, `parts`: structurals, the two components and the three modules) |
 | `others` | each civilization yours has met, as the Foreign Minister shows it: `civ`, `name`, `leader`, `leader_title`, `attitude` (towards you: 0 worshipful to 8 enraged) and `attitude_name` (in the game's language), `war`, `ceasefire`, `peace`, `alliance`, `embassy`; with an embassy (or the Marco Polo's Embassy or the United Nations) `intel`, its intelligence report: `government`, `gold`, `researching` (-1 nothing), `capital` (its name), `military_units` (below Prince, as the report), `character` (the leader's `attack`, `civilize`, `expand`: -1, 0 or 1), `contacts` (the civilizations it has met: `civ` and its treaty with each), `advances` |
 | `units` | yours: `index` (for actions), `id`, `type`, `x`, `y`, `moves_left`, `hp`, `veteran`, `orders` (-1 none, 1 fortifying, 2 fortified, 3 sentry, 4 to 10 terrain work, 11 Go To), `home_city`, `goto`, `automated` |
@@ -207,7 +213,8 @@ The questions bots decide on also have `ask`, the options a `role`, and what goe
 
 | `ask` | section | options | with |
 |---|---|---|---|
-| `world_size`, `difficulty`, `rivals`, `barbarians`, `rules`, `gender`, `tribe`, `leader_name` | the set-up's | ids: world 0 small, 1 normal, 2 large; difficulty 0 Chieftain to 5 Deity; rivals 7 − the civilizations; barbarians 0 villages only to 3 raging hordes | |
+| `world_size`, `difficulty`, `rivals`, `barbarians`, `rules`, `gender`, `tribe`, `leader_name` | the set-up's | ids: world 0 small, 1 normal, 2 large; difficulty 0 Chieftain to 5 Deity; rivals 7 − the civilizations; barbarians 0 villages only to 3 raging hordes | `gender`, `tribe`, `leader_name`: `seat` |
+| `players` | `HOTSEAT2` | ids: 0 two players, 1 three ... | |
 | `shuffle_map`, `shuffle_starts` | `USESEED`, `USESTARTLOC` | `yes`, `no` | |
 | `city_name` | `NAMECITY` | (a field) | |
 | `research`, `research_goal` | `RESEARCH`, `RESEARCHGOAL` | `advance` (the id) | |
@@ -241,6 +248,34 @@ and `Bot`, a base class that runs the loop (`on_turn`, `on_question`, `on_messag
 `CIV2BOT_RECORD=FILE` it records the session, and `tools/bots/check_protocol.py FILE` checks every
 message against the schema.
 
+## A hot-seat game
+
+With `CIV2_START=hotseat` (`--hotseat`) the bot's program plays every human player, each in its turn,
+over the same standard input and output; the civilizations left over are the computer's. After
+`barbarians` and `rules` the set-up asks for the number of `players`, then for the `gender`, `tribe`
+and `leader_name` of each, with the player's `seat` (from 0). Two tribes of the same colour cannot
+play together: the second one is `disabled`. Leave the turn's time limit (section `GAMETIMER`) at none, its
+default: with one the turns are not the bot's. Each player's `hello` has its `civ` and its `seat`; from then on every
+message has its `player`, and what one player may know is never in another's messages. The turns go
+by the civilization's number, not by seat.
+
+It is the game's own hot seat, so:
+
+* In a player's turn the others are the computer's for the diplomacy: the computer answers a `talk` or
+  a proposal for another player, with that player's attitude and treaties, and nothing tells the other
+  player but its next `turn` (`others`). The computer's civilizations treat the players as the
+  computer's too, and propose nothing to them in their own turns.
+* A message between two players' turns (a civilization destroyed, a historian's report) has no `player`:
+  it is what everyone at the table sees. A question then takes its default.
+* The Game Options are one set for all.
+* A saved game is loaded as a single-player one (`--load`).
+
+`game_over` comes to a player whose civilization is destroyed (`defeat`), and the others play on; if
+the game begins a new civilization in its place, the computer plays it. At the first victory (a
+spaceship's arrival, a conquest) or the retirement the game ends for every player left, each with its
+own `reason`; `won` is the winner's, and at the retirement that of the highest score.
+There is no `keep_playing`.
+
 ## Tests
 
 `harness/extras/x-bot.txt` (`make test-extras NAMES=x-bot`) has `tools/bots/example.py` play a
@@ -256,4 +291,4 @@ Foreign Minister's on a new embassy, a movie, ...) returns at once; and these ar
 Civilopedia on a new advance, a wonder's movie, the throne room, the spaceship's window (its
 report is a question instead), the victory screen and the score's windows, and the tax rate
 window (rates over the government's most are
-lowered, and the bot told). One bot plays a game.
+lowered, and the bot told).

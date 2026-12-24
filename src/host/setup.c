@@ -600,14 +600,16 @@ int setup_choose_game(int argc, char **argv, char *game, size_t size)
 #else
             putenv(strdup(kv));
 #endif
-        } else if (same_flag(argv[i], "--new") || !strncmp(argv[i], "--load=", 7) || !strncmp(argv[i], "--LOAD=", 7) ||
+        } else if (same_flag(argv[i], "--new") || same_flag(argv[i], "--hotseat") || !strncmp(argv[i], "--load=", 7) || !strncmp(argv[i], "--LOAD=", 7) ||
                    !strncmp(argv[i], "--map=", 6) || !strncmp(argv[i], "--MAP=", 6)) {
             /* the game started without its menus (docs/BOTS.md): --new a
-               new game, --map=FILE one on a premade world, --load=FILE a
+               new game, --hotseat a new hot-seat game, --map=FILE one on a premade world, --load=FILE a
                saved game, as CIV2_START */
             char kv[SETUP_PATH + 32];
             if (argv[i][2] == 'n' || argv[i][2] == 'N')
                 snprintf(kv, sizeof kv, "CIV2_START=new");
+            else if (argv[i][2] == 'h' || argv[i][2] == 'H')
+                snprintf(kv, sizeof kv, "CIV2_START=hotseat");
             else if (argv[i][2] == 'm' || argv[i][2] == 'M')
                 snprintf(kv, sizeof kv, "CIV2_START=map:%s", argv[i] + 6);
             else
