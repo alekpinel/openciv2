@@ -53,8 +53,13 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   Warriors defend while no enemy is near and it has fewer than six cities. Then every city with a
   defender goes on building Settlers, before Temples, workers and wonders, until there are
   twenty-four cities, turn 200 or no site left. No city is founded on forest, swamp or jungle, or where its own
-  square and its best one give less than 3 food. The squares each city works are chosen for food
-  first while it is small, then for shields and trade.
+  square and its best one give less than 3 food; a site is worth more with squares near that give
+  shields as well as food (which grassland has a shield is worked out as the game does, from its
+  place). The squares each city works are chosen for food first while it is small, then for shields
+  and trade; in a city of five or fewer making Settlers, for the most Settlers a turn (a citizen's food
+  and forty shields: whichever is slower counts most); from eight cities, a content one under size 8
+  goes for four food to spare. Until there are forty cities, one with no enemy within twelve squares
+  is guarded by the cheapest soldier (Warriors), not the best defender.
 * **The capital** keeps three defenders (four near the enemy), City Walls when an enemy is within
   twelve squares; lost, a new Palace is built in the best producing city away from the front.
 * **Order:** a city in disorder (or about to be) gets entertainers, its least-food squares left
@@ -100,8 +105,10 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   Monarchy at Deity, nine at Emperor (fewer under Despotism, none under Communism). Where a city of
   four would have two unhappy citizens or more, from four cities the best producing city away from the front builds the
   Hanging Gardens, then Michelangelo's Chapel, before all but a defender (bought when the gold
-  covers it, passed over when the game's list of wonders has it); Pottery and Mysticism come early,
-  and Communism before the other late advances.
+  covers it, passed over when the game's list of wonders has it), and every second city away from the
+  enemy, within fourteen squares by land, sends it Caravans, as many as it lacks. So Horseback Riding,
+  Pottery, Currency, Writing, Trade, Philosophy and Monotheism come straight after Monarchy, then
+  Mysticism and Feudalism, and Communism before the other late advances.
 * **Many small cities, and an army:** from eight cities, with an enemy city in reach by land, two
   cities of three build attackers until there are two for each city and six more (Alpine Troops on
   guard not counted). A defender is replaced by a better one only within twelve squares of an

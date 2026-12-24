@@ -30,6 +30,12 @@ def research_goals(C):
         first = ('Bronze Working', 'Monarchy') + (('Horseback Riding',) if 'scouts' not in C.OFF else ()) + ('Pottery', 'Mysticism', 'Feudalism', 'Currency', 'Writing',
                  'Philosophy', 'Monotheism', 'Invention', 'Gunpowder', 'Industrialization', 'Communism')
         main = first + tuple(g for g in GOALS if g not in first)
+        if 'chapel' not in C.OFF:
+            # (Caravans for the Hanging Gardens, then Michelangelo's Chapel, before the war's
+            # advances: contented cities grow, and need no soldiers to keep order)
+            early = ('Bronze Working', 'Monarchy', 'Horseback Riding', 'Pottery', 'Currency', 'Writing',
+                     'Trade', 'Philosophy', 'Monotheism')
+            main = early + tuple(g for g in main if g not in early)
     if C.n_cities >= 20 and 'Gunpowder' in main:
         # (a big empire: unhappy under Monarchy; Michelangelo's Chapel (Monotheism), then
         # Communism, Gunpowder first for Musketeers)

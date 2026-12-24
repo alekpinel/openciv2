@@ -652,6 +652,29 @@ class Land(unittest.TestCase):
         finally:
             C.H = saved
 
+    def test_shield_grassland_by_its_place(self):
+        # (the game's tile_grassland_has_shield)
+        self.assertEqual([C.shield_grass(x, 0) for x in range(0, 16, 2)],
+                         [((-(x >> 1) - x) & 2) == 0 for x in range(0, 16, 2)])
+        self.assertTrue(C.shield_grass(0, 0))
+        self.assertFalse(C.shield_grass(4, 0))
+
+    def test_caravans_and_monotheism_straight_after_monarchy(self):
+        from strategies import expand
+        saved = (C.LEVEL, C.n_cities, C.n_ports, C.this_gov, set(C.OFF))
+        try:
+            C.LEVEL, C.n_cities, C.n_ports, C.this_gov = 4, 12, 0, 'Monarchy'
+            goals = expand.research_goals(C)
+            order = [goals.index(g) for g in ('Monarchy', 'Pottery', 'Trade', 'Monotheism', 'Feudalism')]
+            self.assertEqual(order, sorted(order))
+            C.OFF.add('chapel')
+            goals = expand.research_goals(C)
+            self.assertLess(goals.index('Feudalism'), goals.index('Monotheism'))
+        finally:
+            C.LEVEL, C.n_cities, C.n_ports, C.this_gov = saved[:4]
+            C.OFF.clear()
+            C.OFF.update(saved[4])
+
     def test_units_kept_up_where_there_is_room(self):
         T = self.turn()
         SPEAR = {'id': 0, 'name': 'Phalanx', 'domain': 0, 'role': 1, 'attack': 1, 'defense': 2, 'move': 3}

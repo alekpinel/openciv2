@@ -523,7 +523,22 @@ class Turn:
             # (a new city lives on its own square and its best two or three: food there first)
             centre, best = self.first_food(p)
             v += 2 * (centre - 2) + 1.5 * sum(f - 1.5 for f in best)
+            if 'shields' not in OFF:
+                v += self.first_shields(p)
         return v
+
+    def first_shields(self, p):
+        """A site's worth in shields: a new city makes Settlers as fast as it makes forty shields,
+        not as it grows: the best three squares that feed their own citizen or nearly."""
+        def give(q):
+            s = self.squares.get(q)
+            if s is None:
+                return 0
+            f, h, _ = full_yield(s, False)
+            return min(h, 3) * (1 if f >= 2 else 0.6 if f >= 1 else 0.2)
+        ring = sorted((give(wrap((p[0] + dx, p[1] + dy))) for dx, dy in rules['city_squares'][:20]
+                       if 0 <= p[1] + dy < H), reverse=True)
+        return 2 * sum(ring[:3])
 
     def first_food(self, p):
         """The food of a city's own square there, and of its three best squares."""
@@ -1440,6 +1455,18 @@ def play(t):
             own = ('unit_type', scout['id'])         # (before more Settlers: the enemy to be found)
             if scout_coming.get(c['id'], -99) <= t['turn'] - 15:
                 scout_coming[c['id']] = t['turn']
+        if 'chapel' not in OFF and calming and calming[0] != c['id'] and caravan and not need_def and not front and \
+                c['index'] % 2 and c['shields'] >= 2 and not c['disorder']:
+            # (every second city away from the enemy: a Caravan to the wonder that calms every city,
+            # as many as it lacks; one city alone makes one in sixty turns)
+            w = next(x for x in t['cities'] if x['id'] == calming[0])
+            wp = (w['x'], w['y'])
+            lacks = rules['improvements'][calming[1] - 1]['cost'] - w['shield_box']
+            mine = cur == ('unit_type', caravan['id'])
+            if T.cont.get(at) == T.cont.get(wp) and dist(at, wp) <= 14 and \
+                    (caravans - mine) * caravan['cost'] < lacks:
+                own = ('unit_type', caravan['id'])
+                caravans += not mine
         if calming and calming[0] == c['id'] and (not need_def or g and 'wonders' not in OFF):
             own = ('improvement', calming[1])        # (every city's citizens: before all but a defender)
         if 'capital' not in OFF and n >= 3:
@@ -1453,7 +1480,11 @@ def play(t):
             want = own                      # (the strategy's)
         elif need_def:
             want = ('unit_type', defender['id'])
-            if len(g) >= wanted_defenders(T, c, martial=False):
+            # (no enemy known within twelve squares while the empire grows: Warriors do, at half a
+            # Phalanx's shields; a Settlers costs two)
+            inland = 'warriors' not in OFF and GOAL == 'conquest' and n < 40 and not near_enemy(T, at, 12) and \
+                not (imp_id('Palace') in c['improvements'] and len(g) >= 1)
+            if len(g) >= wanted_defenders(T, c, martial=False) or inland:
                 cheap = cheapest_soldier(known, skip=unbuildable)
                 if cheap:
                     want = ('unit_type', cheap['id'])       # (martial law only: the cheapest)
@@ -1666,11 +1697,18 @@ SPECIALS = {(0, 1): (3, 1, 0), (0, 2): (0, 4, 0), (1, 1): (1, 3, 0), (1, 2): (3,
 not_worked = {}              # (city id, square 0-19) -> the turn it could not be worked
 
 
+def shield_grass(x, y):
+    """Whether a grassland square has its shield, by the game's rule (its place alone)."""
+    return ((-((x + y) >> 1) - x) & 2) == 0
+
+
 def full_yield(s, harbor):
     """(food, shields, trade) of a seen square as a city works it: its terrain or special, the
     river, irrigation, mine and road, the government (every other grassland has a shield: half)."""
     ter = rules['terrain'][s[2]]
-    f, h, t = SPECIALS.get((s[2], s[3]), (ter['food'], 0.5 if s[2] == 2 else ter['shields'], ter['trade']))
+    f, h, t = SPECIALS.get((s[2], s[3]), (ter['food'], ter['shields'], ter['trade']))
+    if s[2] == 2:
+        h = 0.5 if 'shields' in OFF else 1 if shield_grass(s[0], s[1]) else 0
     imp = s[5]
     if s[2] != 10:
         if s[4]:
@@ -1731,8 +1769,31 @@ def place_workers(T, known):
         steps = (4, 3 if c['size'] < 3 else 2, 1.2, 0.6)
         if c['specialists'] > 0:
             steps = (3, 0.6, 0.4, 0.3)      # (growth brings only another entertainer)
+        elif 'feed' not in OFF and GOAL == 'conquest' and len(T.my_cities) >= 8 and c['size'] < 8 and \
+                c['unhappy'] < max(1, c['happy'] + (c['size'] > 3)):
+            # (room for more citizens, and content: four to spare, a citizen in ten turns and not
+            # in thirty; each works another square)
+            steps = (4, 3, 2.6, 2.4)
+
+        b = c['building'].get('unit_type')
+        settling = 'shields' not in OFF and GOAL == 'conquest' and b is not None and b >= 0 and \
+            rules['unit_types'][b]['role'] == 5 and c['size'] <= 5 and \
+            not c['specialists']
+        centre_h = c['shields'] - sum(ys[k][1] for k in cur)
+        units = kept.get(c['index'], 0)
 
         def worth(ks):
+            if settling:
+                # (Settlers take a citizen and forty shields: what is slower counts, the food that
+                # grows a citizen back or the shields; the other a little)
+                f = surplus + sum(ys[k][0] for k in ks)
+                h = centre_h + sum(ys[k][1] for k in ks)
+                h -= c['shields'] - spare_shields(c, units)
+                if f < 0 or h < 0:
+                    return 40 * min(f, 0) + 20 * min(h, 0)
+                need = max(1, 10 * min(c['size'] + 1, 3) - c['food_box']) if c['size'] < 2 else 20
+                food, work = f / need, h / 40
+                return 300 * min(food, work) + 40 * (food + work) + 0.6 * sum(ys[k][2] for k in ks)
             f = surplus + sum(ys[k][0] for k in ks)
             v = 6 * f if f < 0 else sum(min(1, max(0, f - i)) * steps[min(i, 3)] for i in range(12))
             h = sum(ys[k][1] for k in ks)
