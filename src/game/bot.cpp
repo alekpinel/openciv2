@@ -654,6 +654,35 @@ static void put_squares_near(std::string &o, int x, int y)
     o += "]";
 }
 
+/* CIV2_BOT_STANDINGS=1: each turn, in the log (CIV2_HOOK_LOG), never to the bot: what each
+   civilization alive has of the game's own score (civ_calc_score: its citizens, the happy added
+   and the unhappy taken off, 20 a wonder, 5 a future technology; not the parts that are
+   the world's, pollution, peace and barbarians), and its cities. To judge test games. */
+static void log_standings(void)
+{
+    static const char *const on = getenv("CIV2_BOT_STANDINGS");
+    int score[8] = {0}, count[8] = {0}, i;
+    std::string o;
+    if (!on || !*on)
+        return;
+    for (i = 0; i < game.num_cities; i++) {
+        const City &x = cities[i];
+        if (!x.id || x.owner < 1 || x.owner > 7)
+            continue;
+        score[(int)x.owner] += (int)x.size + (signed char)x.happy - (signed char)x.unhappy;
+        count[(int)x.owner]++;
+    }
+    for (i = 0; i < WONDER_COUNT; i++) {
+        int c = game.wonder_city[i];
+        if (c >= 0 && c < game.num_cities && cities[c].id && cities[c].owner >= 1 && cities[c].owner <= 7)
+            score[(int)cities[c].owner] += 20;
+    }
+    for (i = 1; i < 8; i++)
+        if (game.civs_alive >> i & 1)
+            put(o, " %d:%d:%d", i, score[i] + civs[i].future_techs * 5, count[i]);
+    plat_log("bot: standings %d%s\n", (int)game.turn, o.c_str());
+}
+
 static void send_turn(const char *type)
 {
     std::string o;
@@ -1142,6 +1171,7 @@ EXTERN_C int bot_game_over(int civ, int reason)
     if (!running_for(civ))
         return 0;
     plat_log("bot: game over (%d)\n", reason);
+    log_standings();
     put(o, "{\"type\":\"game_over\",\"reason\":\"%s\",\"won\":%s,\"score\":%d,\"turn\":%d,\"year\":%d}",
         reason >= 0 && reason < 6 ? kinds[reason] : "", (game.game_flags & GAME_WON) ? "true" : "false",
         civ_calc_score(civ), (int)game.turn, (int)game.year);
@@ -1684,6 +1714,7 @@ EXTERN_C int bot_play_turn(int civ)
     for (int u = 0; u < game.num_units && turn_loop.active; u++)
         if (unit_ok(u))
             carry_out_orders(u);
+    log_standings();
     send_turn("turn");
     while (turn_loop.active && receive(m) && act(m))
         ;

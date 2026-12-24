@@ -380,6 +380,10 @@ turn by turn (the land as the bot had seen it, the cities, its units and the oth
 each turn's figures, the other civilizations, and what happened: the game's messages, the
 questions and the bot's notes.
 
+With `CIV2_BOT_STANDINGS=1` the game writes a line a turn to its log (`CIV2_HOOK_LOG`), `bot: standings TURN
+CIV:SCORE:CITIES ...`: each civilization's share of the game's score and its cities, to judge test games by.
+The bot is not told.
+
 ## Tests
 
 `harness/extras/x-bot.txt` (`make test-extras NAMES=x-bot`) has `tools/bots/example.py` play a
