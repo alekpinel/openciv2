@@ -1181,6 +1181,7 @@ def play(t):
         log('better attackers: the cities that held tried again')
         hard.clear()
         held.clear()
+    T.no_assault = set()                # (cities not to be stormed this turn)
     T.walks = {}                        # enemy city -> the steps by land to it
     T.target_city = siege_target(T) if GOAL == 'conquest' else None
     T.advances = {}                     # (square, city) -> the group there goes on this turn
@@ -2974,6 +2975,48 @@ def odds(T, ut, u, n, veteran=None):
     return mine / best if best else 9
 
 
+def worn_down(T, u, n):
+    """How much of the best defender expected at n our unit u wears down before it falls (1: all of
+    it), by the game's battle: each round both roll, up to their strengths, and the lower loses the
+    other's firepower in hit points."""
+    ut = rules['unit_types'][u['type']]
+    a = ut['attack'] * (1.5 if u['veteran'] else 1)
+    worst = 1
+    for k in expected_defenders(T, n):
+        et = rules['unit_types'][k]
+        d = defence_against(T, ut, et, n) / max(1, et['hp'] * et['firepower'])
+        if d <= 0:
+            continue
+        win = a / (2 * d) if a < d else 1 - d / (2 * a)
+        falls_after = u['hp'] / max(1, et['firepower'])             # (rounds lost)
+        worst = min(worst, falls_after * win / (1 - win) * ut['firepower'] / et['hp'])
+    return worst
+
+
+assault = {}                 # city -> the turn all our attackers beside it go in
+
+
+def all_out(T, n):
+    """An enemy city our attackers beside it can take together this turn, though none has fair odds
+    alone: what each wears down adds up, for the defenders heal only between turns.  Forty-four
+    Catapults stood a hundred turns beside a city, waiting for better odds."""
+    if 'mass' in OFF or n not in T.enemy_cities:
+        return False
+    if assault.get(n) == T.t['turn']:
+        return True                         # (begun: carried through)
+    if n in T.no_assault:
+        return False
+    ours = [u for u in T.units if dist((u['x'], u['y']), n) == 1 and siege_unit(u) and
+            u['moves_left'] >= rules['move_fragments']]
+    there = max(len(T.enemy_units.get(n, [])), seen_count.get(n, 0), 2 + T.enemy_cities[n]['size'] // 3)
+    if len(ours) >= 4 and sum(worn_down(T, u, n) for u in ours) >= 1.1 * there:
+        assault[n] = T.t['turn']
+        log('all', len(ours), 'attack', T.enemy_cities[n]['name'], '(%d defenders expected)' % there)
+        return True
+    T.no_assault.add(n)
+    return False
+
+
 def siege_target(T):
     """The enemy city the next group goes for: the target's nearest on our land (not one that held)."""
     foes = T.foes()
@@ -2994,6 +3037,10 @@ def group_needed(T, g, ut):
     # each three of its size)
     n = max(len(T.enemy_units.get(g, [])), seen_count.get(g, 0), 2 + c.get('size', 4) // 3)
     o = odds(T, ut, None, g)
+    if 'whole' not in OFF:
+        # (by the game's battle: as many as wear down every defender in one turn, and a few more)
+        one = worn_down(T, {'type': ut['id'], 'hp': ut['hp'], 'veteran': False}, g)
+        return max(3, min(40, math.ceil(n * max(1.5, 1.15 / max(one, 0.05)) * (1 + 0.25 * held.get(g, 0)))))
     per = 1.5 if o >= 1.5 else 2 if o >= 1 else 3 if o >= 0.6 else 4
     return max(3, min(24, math.ceil(n * per * (1 + 0.5 * held.get(g, 0)))))
 
@@ -3102,6 +3149,15 @@ def with_escort(T, u, at, known):
     return True
 
 
+def neutral_ground(T):
+    """(squares, squares beside them) of the units of civilizations we are not at war with: ours
+    cannot enter the first, nor go from one of the second to another (their zone of control).
+    Seventeen Crusaders stood forty turns before two such Pikemen."""
+    foes = T.foes()
+    shut = {p for p, us in T.enemy_units.items() if us and all(e['owner'] not in foes for e in us)}
+    return shut, {q for p in shut for q in neighbours(p)}
+
+
 def march(T, a, g):
     """The squares to walk by land from a to the city at g (as the crow flies when no way over
     the land we know is found): a city of ours just across the water is no place to set off."""
@@ -3109,16 +3165,47 @@ def march(T, a, g):
         return dist(a, g)
     if g not in T.walks:
         steps, edge, here = {g: 0}, [g], T.cont.get(g)
+        shut, zone = neutral_ground(T) if 'around' not in OFF else (set(), set())
         while edge:
             new = []
             for p in edge:
                 for q in neighbours(p):
-                    if q not in steps and T.cont.get(q) == here and q not in T.enemy_cities:
+                    if q not in steps and T.cont.get(q) == here and q not in T.enemy_cities and \
+                            q not in shut and not (p in zone and q in zone and p not in T.my_cities and
+                                                   q not in T.my_cities):
                         steps[q] = steps[p] + 1
                         new.append(q)
             edge = new
         T.walks[g] = steps
     return T.walks[g].get(a, 60 + dist(a, g))
+
+
+still = {}                   # unit id -> (its square, the turn it came there)
+laned = set()                # (units led along the land's way, square by square)
+
+
+def go(T, u, known, g):
+    """An attacker sent to g by land.  The game's Go To heads straight for it and gives up in a
+    bay or on a cape (forty-six Catapults stood ninety turns on one): where the way winds, or a
+    unit has stood two turns in the open, it is led along the way march() found, four squares at a
+    time."""
+    at = (u['x'], u['y'])
+    if 'lane' not in OFF and 'overland' not in OFF:
+        far = march(T, at, g)               # (60 and more: no way known)
+        stood = T.t['turn'] - still.get(u['id'], (at, T.t['turn']))[1]
+        if at not in T.my_cities and stood >= 2 or far >= dist(at, g) + 4:
+            laned.add(u['id'])
+        if dist(at, g) <= 2 or far >= 60:
+            laned.discard(u['id'])
+        if u['id'] in laned:
+            steps, q = T.walks[g], at
+            for _ in range(4):
+                q = min((n for n in neighbours(q) if n in steps),
+                        key=lambda n: (steps[n], bool(T.enemy_units.get(n))), default=q)
+            if u['orders'] != 11 or tuple(u['goto']) != q or stood >= 2:
+                act(known, action='goto', unit=u['index'], to=list(q))
+            return
+    act(known, action='goto', unit=u['index'], to=list(g))
 
 
 def beaten(T, n, r):
@@ -3131,6 +3218,8 @@ def beaten(T, n, r):
 
 def attack(T, u, ut, known):
     at = (u['x'], u['y'])
+    if still.get(u['id'], (None,))[0] != at:
+        still[u['id']] = (at, T.t['turn'])
     if u['hp'] * 2 < ut['hp']:
         # wounded: rest in a city
         if at in T.my_cities:
@@ -3148,7 +3237,7 @@ def attack(T, u, ut, known):
             or any(e['owner'] in foes for e in T.enemy_units.get(n, []))]
     for n in sorted(near, key=lambda n: -odds(T, ut, u, n)):
         with_us = sum(1 for v in T.units if dist((v['x'], v['y']), n) <= 1 and attacks(rules['unit_types'][v['type']]))
-        if odds(T, ut, u, n) >= 0.9 or (with_us >= 3 and odds(T, ut, u, n) >= 0.4):
+        if odds(T, ut, u, n) >= 0.9 or (with_us >= 3 and odds(T, ut, u, n) >= 0.4) or all_out(T, n):
             r = act(known, action='move', unit=u['index'], to=list(n))
             if r['ok']:
                 beaten(T, n, r)
@@ -3171,7 +3260,9 @@ def attack(T, u, ut, known):
     if targets:
         # (several sieges at once: a city with enough on their way is left to them)
         open_ = [c for c in targets if T.committed.get(c, 0) < 1.5 * group_needed(T, c, ut)] or targets
-        g = min(open_, key=lambda c: march(T, at, c))
+        # (the nearest, a weak one before a strong one: an attacker more is a square farther)
+        g = min(open_, key=lambda c: march(T, at, c) + (group_needed(T, c, ut) if 'whole' not in OFF and
+                                                        u['id'] not in marching else 0))
         if u['orders'] == 11 and tuple(u['goto']) == g:
             return
         # (together: they gather in our city nearest it, and set off in a group)
@@ -3179,7 +3270,7 @@ def attack(T, u, ut, known):
         stage = min(mine, key=lambda c: march(T, c, g)) if mine else None
         if u['id'] not in marching and stage and march(T, stage, g) < march(T, at, g):
             if u['orders'] != 11 or tuple(u['goto']) != stage:
-                act(known, action='goto', unit=u['index'], to=list(stage))
+                go(T, u, known, stage)
             return
         if u['id'] not in marching and at == stage:
             group = [v for v in T.units if (v['x'], v['y']) == at and attacks(rules['unit_types'][v['type']])
@@ -3189,7 +3280,7 @@ def attack(T, u, ut, known):
             needed = group_needed(T, g, ut)
             since = gathering.setdefault(at, T.t['turn'])
             short_ok = T.t['turn'] - since >= 15 and len(group) >= max(3, (3 * needed + 3) // 4)
-            if 'groups' in OFF or LEVEL < 5:  # (below Deity all the free ones, if fewer: an early
+            if 'groups' in OFF or LEVEL < 5 and 'whole' in OFF:  # (below Deity all the free ones, if fewer: an early
                 #                               strike before their defenders grow beats a full
                 #                               group later; at Deity a short one is beaten)
                 free = sum(1 for v in T.units if attacks(rules['unit_types'][v['type']]) and v['id'] not in marching
@@ -3232,7 +3323,7 @@ def attack(T, u, ut, known):
                 escorts[e['id']] = g
                 act(known, action='goto', unit=e['index'], to=list(g))
         marching.add(u['id'])
-        act(known, action='goto', unit=u['index'], to=list(g))
+        go(T, u, known, g)
         return
     prey = [p for p, us in T.enemy_units.items() if T.cont.get(p) == here and p not in T.enemy_cities
              and any(e['owner'] in foes for e in us)]

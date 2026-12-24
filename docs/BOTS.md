@@ -127,14 +127,18 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   goes for next: those seen there, or with that civilization, judged as the game does (terrain,
   fortified, City Walls in a big city, Pikemen against two-move horse). Attackers gather in the
   city nearest it by land (not one just across the water from it), which builds Barracks, and set off with a defender in a group big enough for
-  the defenders expected (one and a half to four attackers each, by the odds; more after a group
-  failed), with a defender for each four attackers, one at least (the city where they gather keeps
+  the defenders expected (by the game's battle, as many as wear them all down in one turn and a few
+  more, forty at most; more after a group failed; a weak city before a strong one as near), with a defender for each four attackers, one at least (the city where they gather keeps
   three more for it; after twenty-five turns they go without). The defender stays on its attackers'
   square (it moves after them, to where they are by then), for a stack beaten in the open is lost whole; two squares from the city the group stops
   until six in ten of those needed are there (six turns at most); one left without a defender
   goes to the nearest escort, else back to a city near. A group waits for all of them (one sent short
   is beaten a few at a time); after fifteen turns' waiting, three-quarters will do. Tired units (part of their move used) rest
-  rather than attack at part strength. An enemy square in the open
+  rather than attack at part strength. Beside a city where none
+  has fair odds alone, all attack in one turn once together they can wear down every defender
+  expected (defenders heal between turns). Where the way by land winds, or a unit has stood two
+  turns in the open, they are led along it four squares at a time (the game's Go To gives up on a
+  cape or in a bay), round the units of civilizations at peace with us. An enemy square in the open
   that one of them has cleared is not attacked again that turn (the next would walk onto it and stand there alone). Several cities are attacked at once: one with enough on their way is left to them. A
   city that holds against two groups is left until better attackers are known, three staying
   beside it to block it. With no enemy city known, six attackers look for the enemy, at the

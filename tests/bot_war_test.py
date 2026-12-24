@@ -652,6 +652,87 @@ class Land(unittest.TestCase):
         finally:
             C.H = saved
 
+    def test_an_army_is_led_along_a_winding_way(self):
+        T = self.turn()
+        # (the city at (8, 4) two squares off across the water, fifteen by land)
+        T.walks, T.enemy_cities, T.enemy_units = {}, {(8, 4): {'owner': 5}}, {}
+        land = [(x, 0) for x in range(0, 21, 2)] + [(21, 1), (22, 2), (21, 3)] + [(x, 4) for x in range(8, 21, 2)]
+        T.cont = {p: 1 for p in land}
+        u = {'id': 70, 'index': 7, 'x': 4, 'y': 0, 'orders': -1, 'goto': None}
+        done, saved, h = [], C.act, C.H
+        C.act = lambda known, **kw: done.append(kw) or {'ok': True}
+        C.H = 10
+        C.laned.clear()
+        C.still.clear()
+        try:
+            C.go(T, u, set(), (8, 4))
+            self.assertEqual(done.pop()['to'], [12, 0])         # (four squares on, away from the city)
+            u.update(x=16, y=4)
+            C.go(T, u, set(), (8, 4))
+            self.assertEqual(done.pop()['to'], [8, 4])          # (the way straight again: led to its end)
+            C.laned.clear()
+            C.go(T, u, set(), (8, 4))
+            self.assertEqual(done.pop()['to'], [8, 4])          # (a straight way: the game's Go To)
+            C.still[70] = ((16, 4), T.t['turn'] - 2)
+            C.go(T, u, set(), (8, 4))
+            self.assertIn(70, C.laned)                          # (stood two turns: led)
+        finally:
+            C.act, C.H = saved, h
+            C.laned.clear()
+            C.still.clear()
+
+    def test_the_way_round_a_neutral_unit(self):
+        T = self.turn()
+        # (open land; Pikemen of a civilization we are at peace with on the straight way)
+        T.walks, T.enemy_cities = {}, {(20, 4): {'owner': 5}}
+        T.cont = {(x, y): 1 for x in range(0, 30) for y in range(0, 10) if (x + y) % 2 == 0}
+        T.foes = lambda: {5}
+        h, C.H = C.H, 10
+        try:
+            T.enemy_units = {}
+            straight = C.march(T, (4, 4), (20, 4))
+            T.walks, T.enemy_units = {}, {(12, 4): [{'owner': 3, 'type': 0}]}
+            shut, zone = C.neutral_ground(T)
+            self.assertEqual(shut, {(12, 4)})
+            self.assertIn((10, 4), zone)
+            around = C.march(T, (4, 4), (20, 4))
+            self.assertGreater(around, straight)
+            self.assertLess(around, 60)
+            self.assertNotIn((12, 4), T.walks[(20, 4)])
+            T.walks, T.enemy_units = {}, {(12, 4): [{'owner': 5, 'type': 0}]}
+            self.assertEqual(C.march(T, (4, 4), (20, 4)), straight)     # (an enemy's: fought)
+        finally:
+            C.H = h
+
+    def test_all_beside_a_city_attack_together(self):
+        T = self.turn()
+        GUN = {'id': 0, 'name': 'Catapult', 'domain': 0, 'role': 0, 'attack': 6, 'defense': 1, 'move': 3, 'hp': 10,
+               'firepower': 1, 'flags': 0}
+        MUSKET = {'id': 1, 'name': 'Musketeers', 'domain': 0, 'role': 1, 'attack': 3, 'defense': 3, 'move': 3, 'hp': 20,
+                  'firepower': 1, 'flags': 0}
+        T.enemy_cities, T.enemy_units = {(10, 4): {'owner': 5, 'name': 'Leipzig', 'size': 6}}, {}
+        T.squares = {(10, 4): (10, 4, 2, 0, 0, 0)}
+        gun = lambda i, moves=3: {'id': i, 'index': i, 'type': 0, 'x': 8, 'y': 4, 'hp': 10, 'veteran': False,
+                                  'moves_left': moves}
+        types, terrain = C.rules['unit_types'], C.rules.get('terrain')
+        C.assault.clear()
+        try:
+            C.rules['unit_types'], C.rules['terrain'] = [GUN, MUSKET], [{'defense': 2}] * 11
+            T.enemy_units = {(10, 4): [{'owner': 5, 'type': 1}]}
+            one = C.worn_down(T, gun(0), (10, 4))
+            self.assertTrue(0.2 < one < 1)              # (6 against 4.5: two or three a defender)
+            few = int(4.4 / one)                        # (four defenders expected)
+            for units, storm in (([gun(i) for i in range(few - 1)], False), ([gun(i, 0) for i in range(40)], False),
+                                 ([gun(i) for i in range(few + 1)], True)):
+                T.units, T.no_assault = units, set()
+                self.assertEqual(C.all_out(T, (10, 4)), storm)
+            T.units = []
+            self.assertTrue(C.all_out(T, (10, 4)))      # (carried through this turn)
+        finally:
+            C.rules['unit_types'] = types
+            C.rules.pop('terrain') if terrain is None else C.rules.update(terrain=terrain)
+            C.assault.clear()
+
     def test_shield_grassland_by_its_place(self):
         # (the game's tile_grassland_has_shield)
         self.assertEqual([C.shield_grass(x, 0) for x in range(0, 16, 2)],
@@ -674,6 +755,28 @@ class Land(unittest.TestCase):
             C.LEVEL, C.n_cities, C.n_ports, C.this_gov = saved[:4]
             C.OFF.clear()
             C.OFF.update(saved[4])
+
+    def test_whole_groups_by_the_game_s_battle(self):
+        T = self.turn()
+        GUN = {'id': 0, 'name': 'Catapult', 'domain': 0, 'role': 0, 'attack': 6, 'defense': 1, 'move': 3, 'hp': 10,
+               'firepower': 1, 'flags': 0}
+        MUSKET = {'id': 1, 'name': 'Musketeers', 'domain': 0, 'role': 1, 'attack': 3, 'defense': 3, 'move': 3, 'hp': 20,
+                  'firepower': 1, 'flags': 0}
+        types, terrain, g = C.rules['unit_types'], C.rules.get('terrain'), (10, 4)
+        T.squares = {g: (10, 4, 2, 0, 0, 0)}
+        try:
+            C.rules['unit_types'], C.rules['terrain'] = [GUN, MUSKET], [{'defense': 2}] * 11
+            T.enemy_units = {g: [{'owner': 5, 'type': 1}]}
+            T.enemy_cities = {g: {'owner': 5, 'name': 'Leipzig', 'size': 6}}
+            small = C.group_needed(T, g, GUN)
+            one = C.worn_down(T, {'type': 0, 'hp': 10, 'veteran': False}, g)
+            self.assertGreaterEqual(small * one, 4)                     # (enough for the four expected)
+            T.enemy_cities = {g: {'owner': 5, 'name': 'Leipzig', 'size': 9}}
+            self.assertGreater(C.group_needed(T, g, GUN), small)        # (City Walls likely)
+            self.assertLessEqual(C.group_needed(T, g, GUN), 40)
+        finally:
+            C.rules['unit_types'] = types
+            C.rules.pop('terrain') if terrain is None else C.rules.update(terrain=terrain)
 
     def test_units_kept_up_where_there_is_room(self):
         T = self.turn()
