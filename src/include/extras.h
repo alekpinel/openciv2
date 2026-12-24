@@ -116,8 +116,8 @@ EXTRAS_C int bot_city_notice(int city);
    on (the Civilopedia on an advance, a wonder's movie, the throne room)
    not opened */
 EXTRAS_C int bot_playing(void);
-/* src/game/start.cpp: a game started without its menus (CIV2_START=new or
-   load:FILE, the command line's --new, --load=FILE).  start_main_menu_choice:
+/* src/game/start.cpp: a game started without its menus (CIV2_START=new,
+   hotseat or load:FILE, the command line's --new, --hotseat, --load=FILE).  start_main_menu_choice:
    the main menu's choice (game_main_menu_loop), -1 to show it;
    start_file_dialog: 1 with the file to load in out (the file dialog);
    start_dialog: 1 if the dialog took its default (until the game begins) */
@@ -134,6 +134,14 @@ EXTRAS_C void bot_note_dialog(const struct Dialog *d, const char *file, const ch
 EXTRAS_C int bot_victory(const char *text);
 /* the game over: its score to the bot (1: sent; the score's windows not shown) */
 EXTRAS_C int bot_game_over(int civ, int reason);
+/* A hot-seat game's bots.  bot_player: the player whose turn begins, -1
+   between two players' (game_play_loop); bot_note_seat: the set-up's player
+   choosing its tribe, and the civilization chosen (-1 not yet;
+   setup_choose_tribe); bot_destroyed: a civilization destroyed
+   (civ_check_destroyed), a player's no longer one */
+EXTRAS_C void bot_player(int civ);
+EXTRAS_C void bot_note_seat(int seat, int civ);
+EXTRAS_C void bot_destroyed(int civ);
 /* An AI fix (B43 to B50) for the decisions of civ: bugfix_state(n), and in a
    test (CIV2_TEST_AI_FIX_CIVS=mask of civs) only for those civs, so that the
    fixed and the unfixed AIs play in the same game (docs/DEVELOPMENT.md) */

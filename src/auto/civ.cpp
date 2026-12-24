@@ -4694,6 +4694,7 @@ int __cdecl civ_check_destroyed(int civ,int civ2)
       }
       if (game.multiplayer == 1) {
         game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+        bot_destroyed(civ);  /* (port) a bot's: its game is over (docs/BOTS.md) */
       }
       civ_create(civ);
       if (2 < game.multiplayer) {

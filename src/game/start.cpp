@@ -2,7 +2,8 @@
  * (port) A game started without its menus (docs/BOTS.md, "Starting a
  * game"): CIV2_START=new (the command line's --new) answers the main menu
  * with Start a New Game, CIV2_START=load:FILE (--load=FILE) with Load a
- * Game and its file dialog with FILE; every question until the game has
+ * Game and its file dialog with FILE, CIV2_START=hotseat (--hotseat) with
+ * Multiplayer Game, Hot Seat and Begin a New Hot Seat Game; every question until the game has
  * begun then takes its default answer, as Enter would.  For a bot, or a
  * game to start straight away.
  */
@@ -15,6 +16,7 @@ static const char *const start_env = getenv("CIV2_START");
 static int menu_done;
 static int defaults;                    /* the questions take their defaults */
 static char load_file[260];
+static int hotseat_menus;               /* the menus left before a hot-seat game's set-up */
 static int start_game_was_played;      /* (a game began) */
 
 EXTERN_C int start_main_menu_choice(void)
@@ -37,6 +39,11 @@ EXTERN_C int start_main_menu_choice(void)
         defaults = 1;
         return 0;                       /* Start a New Game */
     }
+    if (!strcmp(start_env, "hotseat")) {
+        defaults = 1;
+        hotseat_menus = 2;
+        return 5;                       /* Multiplayer Game */
+    }
     if (!strncmp(start_env, "map:", 4) && start_env[4]) {
         snprintf(load_file, sizeof load_file, "%s", start_env + 4);
         defaults = 1;
@@ -47,7 +54,7 @@ EXTERN_C int start_main_menu_choice(void)
         defaults = 1;
         return 4;                       /* Load a Game */
     }
-    plat_log("start: CIV2_START=%s: neither new, map:FILE nor load:FILE\n", start_env);
+    plat_log("start: CIV2_START=%s: neither new, hotseat, map:FILE nor load:FILE\n", start_env);
     return -1;
 }
 
@@ -71,13 +78,20 @@ EXTERN_C int start_file_dialog(char *out, int size)
 
 EXTERN_C int start_setup(void)
 {
-    return defaults && !game_session_active && start_env && (!strcmp(start_env, "new") || !strncmp(start_env, "map:", 4));
+    return defaults && !game_session_active && start_env &&
+           (!strcmp(start_env, "new") || !strcmp(start_env, "hotseat") || !strncmp(start_env, "map:", 4));
 }
 
 EXTERN_C int start_dialog(struct Dialog *d, char *out_text)
 {
     if (!defaults)
         return 0;
+    if (start_setup() && hotseat_menus) {
+        hotseat_menus--;
+        d->result_extra = 0;
+        d->result_id = 0;               /* Hot Seat, then Begin a New Hot Seat Game */
+        return 1;
+    }
     if (start_setup() && bot_wanted())
         return 0;                       /* (a new game's set-up: the bot's questions) */
     if (game_session_active) {

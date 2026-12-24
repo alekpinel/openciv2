@@ -2274,6 +2274,7 @@ static int play_loop_human_turn_start(uptr civ,bool *pbem_saved,int *views_hidde
   iptr city;
   int view_index;
 
+  bot_player((int)civ);  /* (port) the player a bot's messages are for (docs/BOTS.md) */
   game.player_civ = (byte)civ;
   if (game.multiplayer != '\0') {
     civ_check_password(civ);
@@ -2283,7 +2284,9 @@ static int play_loop_human_turn_start(uptr civ,bool *pbem_saved,int *views_hidde
     text_set_string_arg(0,name_str);
     name_str = civ_name_plural(civ);
     text_set_string_arg(1,name_str);
-    popup_game_with_sprite(str_hotseatturn,(Sprite *)&popup_info_icon_sprite,0);
+    if (!bot_playing()) {  /* (port) a bot has no seat to take (docs/BOTS.md) */
+      popup_game_with_sprite(str_hotseatturn,(Sprite *)&popup_info_icon_sprite,0);
+    }
     civ_view.saved_cursor_x[(*(i8 *)&human_civ)] = map_cursor.x[0];
     civ_view.saved_cursor_y[(*(i8 *)&human_civ)] = map_cursor.y[0];
     if (civ_view.intro_shown[civ] == 1) {
@@ -2368,6 +2371,17 @@ static void play_loop_hide_views(void)
   }
 }
 
+/* (port) The human players, for game_play_loop at a game over: the hot-seat
+   game goes on while one is left, but the bots' (docs/BOTS.md) only when a
+   player's civilization is destroyed; it ends at the first victory. */
+static int play_loop_humans_left(void)
+{
+  if (bot_playing() && (game_over_reason != 4)) {
+    return 1;
+  }
+  return bits_count8((uint)game.human_players);
+}
+
 /* 0048b340 auto */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
@@ -2384,6 +2398,7 @@ void __cdecl game_play_loop(void)
   int views_hidden;
   int human_count;
   int quit;
+  int bot_lost;  /* (port) */
   
   views_hidden = 0;
   pbem_saved = false;
@@ -2404,7 +2419,7 @@ void __cdecl game_play_loop(void)
     }
     retired = game_check_retirement();
     if ((retired != 0) || (game_over_reason != 0)) {
-      human_count = bits_count8((uint)game.human_players);
+      human_count = play_loop_humans_left();
       quit = game_handle_game_over();
       if ((game.multiplayer == 1) &&
          ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) != 0)) {
@@ -2428,6 +2443,7 @@ void __cdecl game_play_loop(void)
       if (((int)(uint)(*(byte *)&turn_loop.resume_civ) <= (int)civ) &&
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) {
         game.turn_civ = (byte)civ;
+        bot_player(-1);  /* (port) */
         if (game.multiplayer == 1) {
           net.hotseat_human_players = game.human_players;
           net.mp_turn_civ = civ;
@@ -2523,11 +2539,18 @@ void __cdecl game_play_loop(void)
           return;
         }
         if (game_over_reason != 0) {
-          human_count = bits_count8((uint)game.human_players);
+          human_count = play_loop_humans_left();
+          bot_lost = bot_playing() && (game_over_reason == 4);
           quit = game_handle_game_over();
           if ((game.multiplayer == 1) &&
              ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) != 0)) {
             game.human_players = game.human_players & ~(byte)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+            if (bot_lost) {
+              /* (port) destroyed in its own turn, which left it alive with
+                 no city and no player: gone, as in another's turn */
+              net.hotseat_human_players = game.human_players;
+              civ_check_destroyed((*(i8 *)&human_civ),-1);
+            }
           }
           if (((quit != 0) && (game.multiplayer == '\0')) ||
              ((quit != 0 && ((game.multiplayer == 1 && (human_count < 2)))))) {
@@ -2538,6 +2561,7 @@ void __cdecl game_play_loop(void)
         }
       }
     }
+    bot_player(-1);  /* (port) */
     if ((!human_moved) && (game.multiplayer == '\0')) {
       game.turn_civ = (byte)(*(i8 *)&human_civ);
       game_player_move_loop();

@@ -2376,6 +2376,7 @@ int __cdecl setup_choose_tribe(int player_slot,int game_mode,int in_game)
   result = 1;
   retry_tribe = -1;
   Dialog dlg(0x2000);
+  bot_note_seat(player_slot,-1);  /* (port) a bot's questions (docs/BOTS.md) */
   sel_tribe = 0;
   do {
     if (-1 < leader2) {
@@ -2521,6 +2522,7 @@ int __cdecl setup_choose_tribe(int player_slot,int game_mode,int in_game)
     }
     (*(i8 *)&human_civ) = (iptr)game.player_civ;
     game.human_players = (byte)(1 << (game.player_civ & 0x1fU)) | game.human_players;
+    bot_note_seat(player_slot,(int)game.player_civ);  /* (port) */
     is_female = (u8)choice;
     leaders[civs[game.player_civ].tribe].female = is_female;
     leaders[civs[game.player_civ].tribe].leader_name =

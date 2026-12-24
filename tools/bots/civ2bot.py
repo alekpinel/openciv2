@@ -41,6 +41,7 @@ class Ask:
     GENDER = 'gender'
     TRIBE = 'tribe'
     LEADER_NAME = 'leader_name'
+    PLAYERS = 'players'                   # hot seat: options 0 two players, 1 three ...
     SHUFFLE_MAP = 'shuffle_map'
     SHUFFLE_STARTS = 'shuffle_starts'
     CITY_NAME = 'city_name'
@@ -179,6 +180,7 @@ class Hello(TypedDict):
     type: Literal['hello']
     version: int
     civ: int
+    seat: int                             # the place in a hot-seat game's set-up, from 0
     map: MapSize
     directions: List[Point]
     city_squares: List[Point]
@@ -337,6 +339,7 @@ class Turn(TypedDict):
     type: Literal['turn', 'state']
     turn: int
     year: int
+    score: int
     civ: Civ
     others: List[Other]
     units: List[Unit]
