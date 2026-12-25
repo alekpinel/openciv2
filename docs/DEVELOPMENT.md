@@ -117,7 +117,7 @@ installed game (no `civ2.exe`, `RULES.TXT` or `CIV2.DAT`) is a failure, not a pa
    `build_port.py`'s own tests (`tests/test_replay_harness.py`, `tests/test_build_port.py`);
    `make test`.
 2. The builds: `make port`, `make native`, `make web` (without `GAME`, as CI and the release).
-3. `make test-sound`, `test-music`, `test-wonder`, `test-exit`, `test-extras`, `test-media`, then
+3. `make test-sound`, `test-music`, `test-wonder`, `test-exit`, `test-hotseat`, `test-extras`, `test-media`, then
    `harness/hd/hd-portraits.sh` (the HD script with expected results).
 4. The browser version's tests (`make web-test`'s, each its own step): unit, setup, net, start,
    smoke, hd, sound, mobile, and perf (advisory only: WARN, never a failure).

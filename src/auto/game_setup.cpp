@@ -2471,7 +2471,9 @@ int __cdecl setup_choose_tribe(int player_slot,int game_mode,int in_game)
         dlg_style.pending_idle_callback = net_lock_wait_idle_cb;
       }
       leader2 = dlg.show_modal(0);
-      sel_tribe = ((RadioGroup *)dlg.radio_group)->get_selected();
+      if ((RadioGroup *)dlg.radio_group != (RadioGroup *)0x0) {  /* (port) none when a bot answered: no window opened */
+        sel_tribe = ((RadioGroup *)dlg.radio_group)->get_selected();
+      }
       if (2 < game_mode) {
         if (net.nm_lock_data_count != 0) {
           retry_tribe = leader2;

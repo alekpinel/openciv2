@@ -447,6 +447,11 @@ a new game started with `CIV2_START=new` (some 60 turns); the run's log
 `src/game/bot.cpp` and `src/game/start.cpp`, the bot's program started and read in
 `src/host/host_bot.c`.
 
+`make test-hotseat` has one bot (`tests/hotseat_bot.py`) play three players of a hot-seat game to its
+end and check what each is told, the session against the schema, then the same game with the game's
+files read from `CIV2_GAME_FILES`; `tests/bot_hotseat_test.cpp` (`make test`) who is told of a game
+over, and with which reason.
+
 A caravan's or a diplomat's choices on entering a city are the game's questions, as for a
 human. When the bot plays, a window that waits for the player's click (a report such as the
 Foreign Minister's on a new embassy, a movie, ...) returns at once; and these are not opened: the city window after a city's founding, the

@@ -137,6 +137,7 @@ step test-sound  --needs native -- $MAKE test-sound
 step test-music  --needs native -- $MAKE test-music
 step test-wonder --needs native -- $MAKE test-wonder
 step test-exit               -- $MAKE test-exit
+step test-hotseat --needs native -- $MAKE test-hotseat
 step test-extras --needs native -- $MAKE test-extras
 step test-media  --needs native -- $MAKE test-media
 step hd-portraits --needs port  -- sh harness/hd/hd-portraits.sh
