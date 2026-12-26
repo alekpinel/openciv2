@@ -9,7 +9,7 @@ others).  Then:
 - settlers found cities while there are good sites;
 - research follows a list of goals (Monarchy, Currency, Writing, Feudalism,
   Monotheism, Invention, Gunpowder ... Mobile Warfare), each by its path;
-- Monarchy, then Communism;
+- Monarchy, then Fundamentalism (Communism with CONQ_OFF=fundy);
 - each city keeps a defender (two near the enemy), the best kind known: an
   older one is replaced, then disbanded;
 - the cities away from the front build Libraries, MarketPlaces, Harbors,
@@ -69,6 +69,8 @@ GOAL = _env.get('CONQ_GOAL', S.GOAL)          # conquest or space
 WANT_GOV = list(S.WANT_GOV)
 if GOAL == 'space':
     WANT_GOV = ['Republic', 'Monarchy']
+elif 'fundy' in OFF:
+    WANT_GOV = [g for g in WANT_GOV if g != 'Fundamentalism']
 log_turn = 0
 DEBUG = _env.get('CONQ_DEBUG')
 
@@ -143,7 +145,8 @@ def cheapest_soldier(known, skip=()):
 
 def best_defender(known, skip=()):
     # (Fanatics: Fundamentalism's only)
-    c = [t for t in land_soldiers(known) if defends(t) and t['id'] not in skip and t['name'] != 'Fanatics']
+    c = [t for t in land_soldiers(known) if defends(t) and t['id'] not in skip and
+         (t['name'] != 'Fanatics' or this_gov == 'Fundamentalism')]
     return max(c, key=lambda t: (defence_value(t), -t['cost']), default=None)
 
 
@@ -1124,7 +1127,7 @@ def play(t):
             'others', [(o['name'], 'war' if o['war'] else 'peace' if o['peace'] else 'cease' if o['ceasefire'] else '-')
                        for o in t['others']],
             'target', target_civ, 'government', rules['governments'][civ['government']])
-    # government: Monarchy, then Communism (space: the Republic)
+    # government: Monarchy, then Fundamentalism, or Communism (space: the Republic)
     gov = rules['governments'][civ['government']]
     global this_gov
     this_gov = gov
@@ -1136,7 +1139,9 @@ def play(t):
             log('revolution')
             act(known, action='revolution')
     elif (gov == 'Despotism' and (adv_id('Monarchy') in known or adv_id('Communism') in known)) or \
-            (gov == 'Monarchy' and adv_id('Communism') in known and not losing):
+            (gov == 'Monarchy' and adv_id('Communism') in known and not losing) or \
+            (gov in ('Despotism', 'Monarchy', 'Communism') and 'Fundamentalism' in WANT_GOV and
+             adv_id('Fundamentalism') in known and not losing):
         log('revolution')
         act(known, action='revolution')
     if GOAL == 'conquest':

@@ -2,7 +2,7 @@
 war's line of advances, one war at a time with a full army (the bot's own way, docs/BOTS.md)."""
 
 GOAL = 'conquest'                    # (CONQ_GOAL overrides: conquest or space)
-WANT_GOV = ('Communism', 'Monarchy')  # (the best of them known; space: Republic, Monarchy)
+WANT_GOV = ('Fundamentalism', 'Communism', 'Monarchy')  # (the best of them known; space: Republic, Monarchy)
 CITY_SPACING = 2                     # (squares from another city: 2, a square between)
 SITE_MIN = 10                        # (a site's worth: about 0.8 a square is 16)
 MAX_CITIES = None                    # (no limit but the sites: CONQ_MAX_CITIES)
@@ -46,6 +46,12 @@ def research_goals(C):
         # keeps beside the coast; after Feudalism, before no enemy is left by land)
         i = main.index('Feudalism') + 1
         main = main[:i] + ('Navigation',) + main[i:]
+    if C.GOAL == 'conquest' and 'fundy' not in C.OFF and 'Gunpowder' in main:
+        # (Fundamentalism instead of Communism: nobody unhappy, many more units kept free, Fanatics
+        # for 20 shields, Cannon on the way; science halved)
+        main = tuple(g for g in main if g != 'Communism')
+        i = main.index('Gunpowder') + 1
+        main = main[:i] + ('Fundamentalism',) + main[i:]
     return main
 
 

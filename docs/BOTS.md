@@ -42,9 +42,11 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   cities work (trade, and the army's way), then those squares irrigated, then mines on their hills
   no water reaches, then roads joining each city to its nearest within eight squares. More are disbanded in a city.
 * **Research:** it follows a list of goals (Monarchy, Currency, Writing, Feudalism, Monotheism,
-  Invention, Gunpowder and on to Mobile Warfare), then Monarchy and Communism as governments;
-  with twenty cities or more, Communism right after Gunpowder (a big empire is unhappy under
-  Monarchy). With eight cities and a port, Navigation right after Feudalism: a ship that
+  Invention, Gunpowder and on to Mobile Warfare), then Monarchy and Fundamentalism as governments,
+  Fundamentalism right after Gunpowder: nobody is unhappy, each city keeps ten units free (three
+  under Monarchy), Fanatics (4/4, 20 shields) guard the cities, and Cannon come on the way to it;
+  science is halved. (`CONQ_OFF=fundy`: Communism, as before; at Emperor, on the same thirty
+  starts, 11 won with Communism, 14 with Fundamentalism.) With eight cities and a port, Navigation right after Feudalism: a ship that
   crosses the open sea explores in place of the Trireme, to find the civilizations overseas.
 * **Opening:** its first city builds Warriors to stay at home, Warriors to explore, then
   Settlers; under four cities, every city builds Settlers, begun at size 1 only when it will
@@ -102,13 +104,13 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   unless it is losing cities.
 * **Contentment, by the game's own rule** (`unrest`): fewer citizens are born content the harder the
   level, and the game makes one more unhappy in each city of a human's for every six cities under
-  Monarchy at Deity, nine at Emperor (fewer under Despotism, none under Communism). Where a city of
+  Monarchy at Deity, nine at Emperor (fewer under Despotism, none under Communism or Fundamentalism). Where a city of
   four would have two unhappy citizens or more, from four cities the best producing city away from the front builds the
   Hanging Gardens, then Michelangelo's Chapel, before all but a defender (bought when the gold
   covers it, passed over when the game's list of wonders has it), and every second city away from the
   enemy, within fourteen squares by land, sends it Caravans, as many as it lacks. So Horseback Riding,
   Pottery, Currency, Writing, Trade, Philosophy and Monotheism come straight after Monarchy, then
-  Mysticism and Feudalism, and Communism before the other late advances.
+  Mysticism and Feudalism, and Fundamentalism before the other late advances.
 * **Many small cities, and an army:** from eight cities, with an enemy city in reach by land, two
   cities of three build attackers until there are two for each city and six more (Alpine Troops on
   guard not counted). A defender is replaced by a better one only within twelve squares of an

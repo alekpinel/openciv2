@@ -756,6 +756,38 @@ class Land(unittest.TestCase):
             C.OFF.clear()
             C.OFF.update(saved[4])
 
+    def test_fundamentalism_after_gunpowder(self):
+        from strategies import expand
+        saved = (C.LEVEL, C.n_cities, C.n_ports, C.this_gov, set(C.OFF))
+        try:
+            C.OFF.discard('fundy')
+            for n in (6, 30):
+                C.LEVEL, C.n_cities, C.n_ports, C.this_gov = 4, n, 1, 'Monarchy'
+                goals = expand.research_goals(C)
+                self.assertEqual(goals.index('Fundamentalism'), goals.index('Gunpowder') + 1)
+                self.assertNotIn('Communism', goals)
+            C.OFF.add('fundy')
+            goals = expand.research_goals(C)
+            self.assertNotIn('Fundamentalism', goals)
+            self.assertIn('Communism', goals)
+        finally:
+            C.LEVEL, C.n_cities, C.n_ports, C.this_gov = saved[:4]
+            C.OFF.clear()
+            C.OFF.update(saved[4])
+
+    def test_fanatics_guard_only_under_fundamentalism(self):
+        pike = dict(SOLDIER, id=2, name='Musketeers', role=1, attack=3, defense=3, cost=30)
+        fanatics = dict(SOLDIER, id=3, name='Fanatics', role=1, attack=4, defense=4, cost=20)
+        types, gov = C.rules['unit_types'], C.this_gov
+        try:
+            C.rules['unit_types'] = [SOLDIER, pike, fanatics]
+            C.this_gov = 'Monarchy'
+            self.assertEqual(C.best_defender(())['name'], 'Musketeers')
+            C.this_gov = 'Fundamentalism'
+            self.assertEqual(C.best_defender(())['name'], 'Fanatics')
+        finally:
+            C.rules['unit_types'], C.this_gov = types, gov
+
     def test_whole_groups_by_the_game_s_battle(self):
         T = self.turn()
         GUN = {'id': 0, 'name': 'Catapult', 'domain': 0, 'role': 0, 'attack': 6, 'defense': 1, 'move': 3, 'hp': 10,
