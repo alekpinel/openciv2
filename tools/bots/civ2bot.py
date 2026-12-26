@@ -422,10 +422,21 @@ class Result(_ResultOptional):
     ok: bool
 
 
-class GameOver(TypedDict):
+class _GameOverOptional(TypedDict, total=False):
+    # (at the end of a scenario won by objectives)
+    tier: str                             # decisive_victory, marginal_victory, draw, marginal_defeat, decisive_defeat
+    objective_civ: int                    # whose objectives count (0: each its own)
+    objective_points: int
+    seat_points: int
+    thresholds: List[int]
+
+
+class GameOver(_GameOverOptional):
     type: Literal['game_over']
-    reason: str                           # spaceship (ours arrived), lost (a rival's), conquest, defeat, retired
-    won: bool
+    reason: str                           # spaceship (ours arrived), lost (a rival's), conquest, defeat, retired,
+                                          # deadline (a scenario's last turn)
+    won: bool                             # (outcome is 'win')
+    outcome: str                          # win, loss, draw, unknown (retired: nobody has won)
     score: int
     turn: int
     year: int

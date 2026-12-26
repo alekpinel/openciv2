@@ -3,7 +3,9 @@
  * game"): CIV2_START=new (the command line's --new) answers the main menu
  * with Start a New Game, CIV2_START=load:FILE (--load=FILE) with Load a
  * Game and its file dialog with FILE, CIV2_START=hotseat (--hotseat) with
- * Multiplayer Game, Hot Seat and Begin a New Hot Seat Game; every question until the game has
+ * Multiplayer Game, Hot Seat and Begin a New Hot Seat Game,
+ * CIV2_START=scenario:CIV:FILE (--scenario=CIV:FILE) with Begin Scenario,
+ * FILE played as civilization CIV (1 to 7); every question until the game has
  * begun then takes its default answer, as Enter would.  For a bot, or a
  * game to start straight away.
  */
@@ -18,6 +20,14 @@ static int defaults;                    /* the questions take their defaults */
 static char load_file[260];
 static int hotseat_menus;               /* the menus left before a hot-seat game's set-up */
 static int start_game_was_played;      /* (a game began) */
+
+/* The civilization asked for in a scenario, until the game has begun; else 0. */
+EXTERN_C int start_scenario_civ(void)
+{
+    if (!defaults || !start_env || strncmp(start_env, "scenario:", 9))
+        return 0;
+    return start_env[9] - '0';
+}
 
 EXTERN_C int start_main_menu_choice(void)
 {
@@ -54,7 +64,13 @@ EXTERN_C int start_main_menu_choice(void)
         defaults = 1;
         return 4;                       /* Load a Game */
     }
-    plat_log("start: CIV2_START=%s: neither new, hotseat, map:FILE nor load:FILE\n", start_env);
+    if (!strncmp(start_env, "scenario:", 9) && start_env[9] >= '1' && start_env[9] <= '7' && start_env[10] == ':' &&
+        start_env[11]) {
+        snprintf(load_file, sizeof load_file, "%s", start_env + 11);
+        defaults = 1;
+        return 3;                       /* Begin Scenario */
+    }
+    plat_log("start: CIV2_START=%s: neither new, hotseat, map:FILE, scenario:CIV:FILE nor load:FILE\n", start_env);
     return -1;
 }
 

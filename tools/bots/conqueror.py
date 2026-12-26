@@ -443,7 +443,7 @@ class Conqueror(Bot):
         on_message(m)
 
     def on_game_over(self, g):
-        log('GAME OVER:', g['reason'], 'won' if g['won'] else 'lost', 'score', g['score'],
+        log('GAME OVER:', g['reason'], {'win': 'won', 'loss': 'lost'}.get(g.get('outcome'), 'not won'), 'score', g['score'],
             'turn', g['turn'], 'year', g['year'])
 
 

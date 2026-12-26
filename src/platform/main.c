@@ -324,9 +324,12 @@ int main(int argc, char **argv)
                 setenv("CIV2_START", "new", 1);         /* src/game/start.cpp */
             else if (!strcasecmp(argv[k], "--hotseat"))
                 setenv("CIV2_START", "hotseat", 1);
-            else if (!strncasecmp(argv[k], "--load=", 7) || !strncasecmp(argv[k], "--map=", 6)) {
+            else if (!strncasecmp(argv[k], "--load=", 7) || !strncasecmp(argv[k], "--map=", 6) ||
+                     !strncasecmp(argv[k], "--scenario=", 11)) {
                 char v[1100];
-                if (argv[k][2] == 'm' || argv[k][2] == 'M')
+                if (argv[k][2] == 's' || argv[k][2] == 'S')
+                    snprintf(v, sizeof v, "scenario:%s", argv[k] + 11);
+                else if (argv[k][2] == 'm' || argv[k][2] == 'M')
                     snprintf(v, sizeof v, "map:%s", argv[k] + 6);
                 else
                     snprintf(v, sizeof v, "load:%s", argv[k] + 7);

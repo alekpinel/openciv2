@@ -79,7 +79,7 @@ def build(path):
                                                       if m.get('civ') is not None else '')])
         elif rec['from'] == 'game' and kind == 'game_over':
             events.append([current, 'end', 'Game over: %s, %s, score %d, %d' % (
-                m['reason'], 'won' if m['won'] else 'lost', m['score'], m['year'])])
+                m['reason'], m.get('outcome', 'won' if m['won'] else 'lost'), m['score'], m['year'])])
     if hello is None or not turns:
         sys.exit('replay: no hello or no turns in ' + path)
     W, H = hello['map']['width'], hello['map']['height']

@@ -2185,6 +2185,12 @@ uint __cdecl game_handle_game_over(void)
   if (bot_game_over(human_civ[0], game_over_reason)) {
     /* (port) a bot: the score sent, the windows awaiting clicks not shown
        and the Hall of Fame left to people (docs/BOTS.md) */
+    if (game.multiplayer == '\0' && game_over_reason == 5 && (game.game_flags & GAME_SCENARIO) != 0 &&
+        0 < scenario.max_turns) {
+      /* (a scenario's last turn: the game asks nothing and would play on) */
+      game_over_reason = 0;
+      return 1;
+    }
   }
   else {
   powergraph_show();

@@ -439,6 +439,7 @@ int __cdecl setup_start_scenario(void)
   i8 dst[256];
   int level;
   int option_civs[8];
+  int start_option = -1;
   int started;
   
   Dialog dlg(0x4000);
@@ -508,7 +509,16 @@ int __cdecl setup_start_scenario(void)
         text_append_rparen();
         option = (dlg.add_option((const char *)&textbuf.buf,civ,0));
         option_civs[(uint)option->id] = civ;
+        if (civ == start_scenario_civ()) {
+          start_option = (int)option->id;
+        }
       }
+    }
+    /* (port) CIV2_START=scenario:CIV:FILE: that civilization (docs/BOTS.md);
+       not in the scenario: the main menu again */
+    if (start_scenario_civ() != 0) {
+      if (start_option < 0) return 1;
+      dlg.set_default_choice((uint)start_option);
     }
     choice = dlg.show_modal(0);
     if (-1 < choice) {

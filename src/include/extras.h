@@ -122,6 +122,8 @@ EXTRAS_C int bot_playing(void);
    start_file_dialog: 1 with the file to load in out (the file dialog);
    start_dialog: 1 if the dialog took its default (until the game begins) */
 EXTRAS_C int start_main_menu_choice(void);
+/* the civilization CIV2_START=scenario:CIV:FILE asks for, else 0 */
+EXTRAS_C int start_scenario_civ(void);
 EXTRAS_C int start_file_dialog(char *out, int size);
 EXTRAS_C int start_dialog(struct Dialog *d, char *out_text);
 /* 1 in a new game's set-up started with --new (its questions the bot's,

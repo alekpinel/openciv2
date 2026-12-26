@@ -218,8 +218,11 @@
       }
     },
     "GameOver": {
-      "type": "object", "required": ["type", "reason", "won", "score", "turn", "year"],
-      "properties": {"type": {"const": "game_over"}, "reason": {"enum": ["lost", "spaceship", "conquest", "defeat", "retired", ""], "description": "spaceship: ours arrived; lost: a rival's arrived; conquest: the others destroyed; defeat: ours destroyed; retired"}, "won": {"type": "boolean"}, "score": {"type": "integer"}, "turn": {"type": "integer"}, "year": {"type": "integer"}}
+      "type": "object", "required": ["type", "reason", "won", "outcome", "score", "turn", "year"],
+      "properties": {"type": {"const": "game_over"}, "reason": {"enum": ["lost", "spaceship", "conquest", "defeat", "retired", "deadline", ""], "description": "spaceship: ours arrived; lost: a rival's arrived; conquest: the others destroyed; defeat: ours destroyed; retired; deadline: a scenario's last turn"}, "won": {"type": "boolean", "description": "outcome is win"}, "outcome": {"enum": ["win", "loss", "draw", "unknown"], "description": "unknown: retired, or a scenario without objectives over"},
+        "tier": {"enum": ["decisive_victory", "marginal_victory", "draw", "marginal_defeat", "decisive_defeat"], "description": "a scenario won by objectives: its result for this player"},
+        "objective_civ": {"type": "integer", "description": "whose objectives count; 0: each its own"}, "objective_points": {"type": "integer"}, "seat_points": {"type": "integer"},
+        "thresholds": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4, "description": "the points for a decisive and a marginal victory, a marginal and a decisive defeat"}, "score": {"type": "integer"}, "turn": {"type": "integer"}, "year": {"type": "integer"}}
     },
     "Error": {"type": "object", "required": ["type", "error"], "properties": {"type": {"const": "error"}, "error": {"type": "string"}, "line": {"type": "integer"}}},
     "End": {"type": "object", "required": ["type"], "properties": {"type": {"const": "end"}}},

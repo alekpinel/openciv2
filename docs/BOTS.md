@@ -192,6 +192,9 @@ the bot then plays. With one, no menu is shown:
   `Ca_Auto.SAV`, or a path).
 * `--map=FILE`: Play a Premade World, the map `FILE` (as `--load`: `EARTHMD.MP` for the Earth,
   or `EUROPE.MP`, or another), its set-up's questions then as `--new`'s.
+* `--scenario=CIV:FILE`: Begin Scenario, the scenario `FILE` (as `--load`:
+  `SCENARIO/MARS/MARS.SCN`), played as civilization `CIV` (1 to 7, one of the scenario's), at its own
+  difficulty.
 * `--new`: Start a New Game. With a bot the set-up's questions (the world's size, difficulty,
   opponents, civilization, the leader's name ...) are the bot's, as `question`s before its
   `hello`; without one each takes its default answer: the choices made last time, as the menus
@@ -202,7 +205,7 @@ the bot then plays. With one, no menu is shown:
 
 Otherwise each question until the game has begun takes its default answer, as Enter would. If the game
 does not start (no such file), the main menu is shown. The same as `CIV2_START=load:FILE`,
-`CIV2_START=map:FILE`, `CIV2_START=new` or `CIV2_START=hotseat` in the environment; with no bot, the game starts as well, for you to play.
+`CIV2_START=map:FILE`, `CIV2_START=scenario:CIV:FILE`, `CIV2_START=new` or `CIV2_START=hotseat` in the environment; with no bot, the game starts as well, for you to play.
 
 With `CIV2_SEED=N` a game plays the same each time with the same bot (one that decides the same
 on the same messages): `rand()`'s seed, `rand_range`'s and a new map's (its specials and huts),
@@ -301,7 +304,13 @@ question's) outside an action, during another civilization's turn for one. No an
 
 **`game_over`**: the game is over: `reason` (`conquest`: the others destroyed;
 `spaceship`: ours arrived; `defeat`: ours destroyed; `lost`: a rival's spaceship arrived; `retired`;
-also a scenario's end), `won`, `score`, `turn`, `year`. The game then asks whether to
+`deadline`: a scenario's last turn), `outcome` (`win`, `loss`, `draw`, or `unknown`: retired, or a scenario without
+objectives over, and nobody has won), `won` (the outcome is `win`), `score`, `turn`, `year`. At the end
+of a scenario won by objectives also its result as the game's report has it: `tier` (`decisive_victory`,
+`marginal_victory`, `draw`, `marginal_defeat`, `decisive_defeat`), `objective_civ` (whose objectives
+count; 0: each its own), `objective_points` (that civilization's), `seat_points` (yours) and
+`thresholds` (the points for each of the first and last two). A scenario's last turn ends the
+bot's game; after another end the game asks whether to
 keep playing (a `question`; its default, "No", ends the game). Before it, a won game's message
 has `"victory": true` (the victory screen's text, or the spaceship's arrival: section
 `CENTAURI`). A city taken, yours or another's (section `CITYCAPTURE` or `CITYCAPTURE2`), has
@@ -446,6 +455,9 @@ a new game started with `CIV2_START=new` (some 60 turns); the run's log
 (`run/extras-x-bot/hook.log`) has a `bot:` line for each action and question. The game's side is
 `src/game/bot.cpp` and `src/game/start.cpp`, the bot's program started and read in
 `src/host/host_bot.c`.
+
+`make test-scenario-bot` has a bot (`tests/scenario_bot.py`) begin one of the game's scenarios as two of
+its civilizations, with `CIV2_START=scenario:`, and checks the result each is told at its last turn.
 
 `make test-hotseat` has one bot (`tests/hotseat_bot.py`) play three players of a hot-seat game to its
 end and check what each is told, the session against the schema, then the same game with the game's

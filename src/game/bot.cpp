@@ -1217,6 +1217,45 @@ EXTERN_C int bot_victory(const char *text)
     return 1;
 }
 
+/* A scenario won by objectives (as its report has it): what it is for civ,
+   0 a decisive victory, 1 a marginal one, 2 a draw, 3 a marginal defeat, 4 a
+   decisive one; -1 in any other game. After civ's score, which reckons it. */
+static int objectives_tier(int civ)
+{
+    if (!(game.game_flags & GAME_SCENARIO) || !(scenario.flags[0] & 2))
+        return -1;
+    return scenario.objective_civ && scenario.objective_civ != civ ? 4 - (int)civ_score.objective_outcome
+                                                                  : (int)civ_score.objective_outcome;
+}
+
+/* The game over for civ, sent. won: 1 won, 0 lost, -1 neither (retired);
+   retired or at a scenario's last turn, the objectives decide if it has any.
+   (GAME_WON does not say it: the game sets it whenever it is over, a rival's
+   spaceship arrived among them.) */
+static void send_game_over(int civ, const char *kind, int reason, int won)
+{
+    static const char *const tiers[5] = {"decisive_victory", "marginal_victory", "draw", "marginal_defeat",
+                                         "decisive_defeat"};
+    std::string o;
+    int score = score_of(civ), tier = reason == 5 ? objectives_tier(civ) : -1;
+    const char *outcome = won > 0 ? "win" : won == 0 ? "loss" : "unknown";
+    if (tier >= 0)
+        outcome = tier < 2 ? "win" : tier == 2 ? "draw" : "loss";
+    if (reason == 5 && (game.game_flags & GAME_SCENARIO) && scenario.max_turns > 0)
+        kind = "deadline";
+    put(o, "{\"type\":\"game_over\",\"reason\":\"%s\",\"won\":%s,\"outcome\":\"%s\",\"score\":%d,\"turn\":%d,\"year\":%d",
+        kind, strcmp(outcome, "win") ? "false" : "true", outcome, score, (int)game.turn, (int)game.year);
+    if (tier >= 0)
+        put(o, ",\"tier\":\"%s\",\"objective_civ\":%d,\"objective_points\":%d,\"seat_points\":%d,"
+               "\"thresholds\":[%d,%d,%d,%d]",
+            tiers[tier], (int)scenario.objective_civ, (int)civ_score.objective_civ_value,
+            (int)civ_score.civ_objective_value, (int)scenario.victory_thresholds[0],
+            (int)scenario.marginal_victory_score, (int)scenario.marginal_defeat_score,
+            (int)scenario.decisive_defeat_score);
+    o += "}";
+    send(o);
+}
+
 /* A hot-seat game over: reason 4 for civ alone, else for every player left,
    each with its own reason; retired, the highest score wins. */
 static void hot_seat_over(int civ, int reason)
@@ -1226,7 +1265,6 @@ static void hot_seat_over(int civ, int reason)
         if ((net.hotseat_human_players & 1 << c) && score_of(c) > most)
             most = score_of(c);
     for (c = 1; c < 8; c++) {
-        std::string o;
         const char *kind = reason == 4 ? "defeat" : reason == 3 ? "conquest" : reason == 5 ? "retired"
                            : c == winner ? "spaceship" : "lost";
         int won = reason == 3 || (reason == 5 ? score_of(c) == most : reason < 3 && c == winner);
@@ -1234,9 +1272,7 @@ static void hot_seat_over(int civ, int reason)
             continue;
         bot_civ = c;
         plat_log("bot: game over for %d (%s)\n", c, kind);
-        put(o, "{\"type\":\"game_over\",\"reason\":\"%s\",\"won\":%s,\"score\":%d,\"turn\":%d,\"year\":%d}",
-            kind, won ? "true" : "false", score_of(c), (int)game.turn, (int)game.year);
-        send(o);
+        send_game_over(c, kind, reason, won);
     }
     bot_civ = player;
 }
@@ -1258,7 +1294,6 @@ EXTERN_C void bot_destroyed(int civ)
 EXTERN_C int bot_game_over(int civ, int reason)
 {
     static const char *const kinds[6] = {"", "spaceship", "lost", "conquest", "defeat", "retired"};  /* (2: a rival's spaceship arrived) */
-    std::string o;
     if (hot_seat() && running_for(-1)) {
         hot_seat_over(civ, reason);
         return 1;
@@ -1267,10 +1302,8 @@ EXTERN_C int bot_game_over(int civ, int reason)
         return 0;
     plat_log("bot: game over (%d)\n", reason);
     log_standings();
-    put(o, "{\"type\":\"game_over\",\"reason\":\"%s\",\"won\":%s,\"score\":%d,\"turn\":%d,\"year\":%d}",
-        reason >= 0 && reason < 6 ? kinds[reason] : "", (game.game_flags & GAME_WON) ? "true" : "false",
-        civ_calc_score(civ), (int)game.turn, (int)game.year);
-    send(o);
+    send_game_over(civ, reason >= 0 && reason < 6 ? kinds[reason] : "", reason,
+                   reason == 1 || reason == 3 ? 1 : reason == 2 || reason == 4 ? 0 : -1);
     return 1;
 }
 
