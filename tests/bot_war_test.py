@@ -392,6 +392,22 @@ class Land(unittest.TestCase):
         self.assertEqual(self.acts[0]['action'], 'move')              # (off to unseen sea)
         C.sea_scout.clear()
 
+    def test_a_ship_stuck_with_no_target_left_over_the_sea(self):
+        # (soldiers aboard, three turns without moving, and the last city overseas gone: the bot
+        # chose another target from none, and stopped with an error)
+        ship = self.unit(0, 2, 44, 10)
+        rider = self.unit(1, 3, 44, 10, orders=3)
+        T = self.turn(cities=[self.city(38, 10)], units=[ship, rider], seen=lambda x, y: x < 50)
+        T.port = None
+        C.foe_seen.clear()
+        self.assertEqual(C.overseas_targets(T), [])
+        C.missions[ship['id']] = {'phase': 'sail', 'waited': 0, 'target': (60, 10), 'landing': (52, 10),
+                                  'shore': (54, 10), 'stuck': 3, 'last_at': (44, 10)}
+        try:
+            self.assertIn(ship['id'], C.navy(T, set()))
+        finally:
+            C.missions.clear()
+
     def test_navigation_after_feudalism_with_eight_cities_and_a_port(self):
         tree = {'Bronze Working': (), 'Monarchy': (), 'Currency': (), 'Writing': (), 'Feudalism': (),
                 'Mysticism': (), 'Philosophy': ('Mysticism',), 'Seafaring': (), 'Astronomy': (),

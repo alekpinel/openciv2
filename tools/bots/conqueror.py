@@ -2587,7 +2587,7 @@ def navy(T, known):
         # sailing to a landing (stuck three turns: another landing, another city)
         m['stuck'] = m.get('stuck', 0) + 1 if m.get('last_at') == at else 0
         m['last_at'] = at
-        if m['phase'] == 'sail' and m['stuck'] >= 3:
+        if m['phase'] == 'sail' and m['stuck'] >= 3 and far:     # (none left: below)
             bad = m.setdefault('bad', set())
             bad.add(m['target'])
             log('no way to', target_name(T, m['target']), ': another landing')
