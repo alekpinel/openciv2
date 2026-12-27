@@ -36,7 +36,6 @@ class War(unittest.TestCase):
                         'directions': [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
                         'move_fragments': 3})
         C.W, C.H = 200, 10
-        C.GOAL = 'conquest'
         C.target_civ = TARGET
         C.captures.clear()
         C.city_history.clear()
@@ -155,7 +154,6 @@ class Land(unittest.TestCase):
                         'city_squares': CITY_SQUARES, 'move_fragments': 3, 'advances': [], 'governments': ['Despotism'],
                         'improvements': []})
         C.W, C.H = 60, 30
-        C.GOAL = 'conquest'
         C.target_civ = None
         C.explorers.clear()
         C.sea_scout.clear()
@@ -855,26 +853,11 @@ class Land(unittest.TestCase):
             for x in (C.marching, C.escorts, C.moved, C.halted):
                 x.clear()
 
-    def test_strategies_load_and_the_elephants_stop_research(self):
+    def test_the_strategy_has_its_hooks(self):
         import importlib
-        for name in ('expand', 'elephants', 'turtle', 'space'):
-            m = importlib.import_module('strategies.' + name)
-            for hook in ('research_goals', 'wonders', 'ready', 'rates', 'build'):
-                self.assertTrue(callable(getattr(m, hook)), (name, hook))
-        E = importlib.import_module('strategies.elephants')
-        C.rules['advances'] = [{'id': i, 'name': n, 'epoch': 0, 'requires': []}
-                               for i, n in enumerate(('Polytheism', 'Monarchy', 'Bronze Working'))]
-        saved = (C.last_known, C.losing, C.this_turn)
-        try:
-            C.last_known, C.losing, C.this_turn = {0, 1, 2}, False, 100
-            self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (7, 0, 3))     # (no science)
-            C.losing = True                                         # (a city lost: the rush goes on)
-            self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (7, 0, 3))
-            C.this_turn = 181                                                       # (the rush over)
-            self.assertEqual(E.rates(C.SELF, {'max_rate': 7}, 4, 5, 1), (4, 5, 1))
-        finally:
-            C.last_known, C.losing, C.this_turn = saved
-            C.rules['advances'] = []
+        m = importlib.import_module('strategies.expand')
+        for hook in ('research_goals', 'wonders', 'ready', 'rates', 'build'):
+            self.assertTrue(callable(getattr(m, hook)), hook)
 
 
 if __name__ == '__main__':

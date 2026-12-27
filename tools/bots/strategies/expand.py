@@ -1,8 +1,7 @@
 """expand: many small cities close together, military and trade cities, research along the
 war's line of advances, one war at a time with a full army (the bot's own way, docs/BOTS.md)."""
 
-GOAL = 'conquest'                    # (CONQ_GOAL overrides: conquest or space)
-WANT_GOV = ('Fundamentalism', 'Communism', 'Monarchy')  # (the best of them known; space: Republic, Monarchy)
+WANT_GOV = ('Fundamentalism', 'Communism', 'Monarchy')  # (the best of them known)
 CITY_SPACING = 2                     # (squares from another city: 2, a square between)
 SITE_MIN = 10                        # (a site's worth: about 0.8 a square is 16)
 MAX_CITIES = None                    # (no limit but the sites: CONQ_MAX_CITIES)
@@ -24,7 +23,7 @@ WONDERS = ('Hanging Gardens', "Michelangelo's Chapel", "King Richard's Crusade",
 def research_goals(C):
     """The advances to research, in order."""
     main = GOALS
-    if C.GOAL == 'conquest' and 'content' not in C.OFF and C.unrest(max(12, C.n_cities)) >= 2:
+    if 'content' not in C.OFF and C.unrest(max(12, C.n_cities)) >= 2:
         # (Deity: each six cities make one more citizen unhappy in every city under Monarchy, none
         # under Communism: the Hanging Gardens, Temples doubled, Michelangelo's Chapel, Communism)
         first = ('Bronze Working', 'Monarchy') + (('Horseback Riding',) if 'scouts' not in C.OFF else ()) + ('Pottery', 'Mysticism', 'Feudalism', 'Currency', 'Writing',
@@ -46,7 +45,7 @@ def research_goals(C):
         # keeps beside the coast; after Feudalism, before no enemy is left by land)
         i = main.index('Feudalism') + 1
         main = main[:i] + ('Navigation',) + main[i:]
-    if C.GOAL == 'conquest' and 'fundy' not in C.OFF and 'Gunpowder' in main:
+    if 'fundy' not in C.OFF and 'Gunpowder' in main:
         # (Fundamentalism instead of Communism: nobody unhappy, many more units kept free, Fanatics
         # for 20 shields, Cannon on the way; science halved)
         main = tuple(g for g in main if g != 'Communism')
@@ -65,8 +64,8 @@ def ready(C, n, army, near_home):
     if C.LEVEL >= 5:
         # (Deity: their cities out-produce ours; a war of ours waits for more cities, and more
         # soldiers)
-        return C.GOAL == 'conquest' and (n >= 10 or (n >= 8 and near_home)) and army >= 12
-    return C.GOAL == 'conquest' and (n >= 6 or (n >= 4 and near_home)) and army >= 4
+        return (n >= 10 or (n >= 8 and near_home)) and army >= 12
+    return (n >= 6 or (n >= 4 and near_home)) and army >= 4
 
 
 def rates(C, civ, tax, sci, lux):

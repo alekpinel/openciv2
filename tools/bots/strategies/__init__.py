@@ -1,7 +1,7 @@
-"""The conqueror bot's strategies (tools/bots/conqueror.py, CONQ_STRATEGY=NAME): what differs
-between ways to play (the research, the rates, the cities and what they build, when to go to
-war, the wonders, the government); the rest (moving units, the odds, the cities' work, the
-roads, the ships) is the bot's own, shared by them all.
+"""How the conqueror bot plays (tools/bots/conqueror.py): the research, the rates, the cities and
+what they build, when to go to war, the wonders, the government; the rest (moving units, the odds,
+the cities' work, the roads, the ships) is the bot's own.
 
-A strategy is a module here.  It imports expand (the default) and changes what it plays
-differently; each hook gets C, the bot (tools/bots/conqueror.py), for what it knows."""
+expand is the one it plays.  Another to try is a module here that imports expand and changes what it
+plays differently (CONQ_STRATEGY=NAME); each hook gets C, the bot, for what it knows.  One that wins
+no more is removed (docs/BOTS.md: those tried)."""

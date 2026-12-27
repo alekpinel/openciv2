@@ -65,11 +65,8 @@ SELF = _Self()
 STRATEGY = _env.get('CONQ_STRATEGY', 'expand')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 S = importlib.import_module('strategies.' + STRATEGY)
-GOAL = _env.get('CONQ_GOAL', S.GOAL)          # conquest or space
 WANT_GOV = list(S.WANT_GOV)
-if GOAL == 'space':
-    WANT_GOV = ['Republic', 'Monarchy']
-elif 'fundy' in OFF:
+if 'fundy' in OFF:
     WANT_GOV = [g for g in WANT_GOV if g != 'Fundamentalism']
 log_turn = 0
 DEBUG = _env.get('CONQ_DEBUG')
@@ -189,26 +186,6 @@ NAVY_BONUS = {'Map Making': 500, 'Seafaring': 120, 'Navigation': 250, 'Magnetism
 need_navy = False            # (no enemy reachable by land: ships wanted)
 
 
-SPACE_ADVANCES = ('Space Flight', 'Plastics', 'Superconductor')
-_space_path = None
-
-
-def space_path():
-    """The advances on the way to a spaceship."""
-    global _space_path
-    if _space_path is None:
-        by = {a['id']: a for a in rules['advances']}
-        todo = [adv_id(n) for n in SPACE_ADVANCES]
-        _space_path = set()
-        while todo:
-            a = todo.pop()
-            if a is None or a < 0 or a in _space_path or a not in by:
-                continue
-            _space_path.add(a)
-            todo.extend(by[a]['requires'])
-    return _space_path
-
-
 NAVY_GOALS = ('Map Making', 'Navigation', 'Magnetism')
 DEFENCE_GOALS = ('Feudalism', 'Gunpowder', 'Conscription')      # (losing: these first)
 
@@ -231,25 +208,20 @@ def research_choice(q, known):
     best, score = None, None
     by = {a['id']: a for a in rules['advances']}
     offered = {o['advance']: o['id'] for o in q['options'] if not o.get('disabled') and o.get('advance') in by}
-    if GOAL == 'conquest':
-        main = tuple(S.research_goals(SELF))
-        goals = (DEFENCE_GOALS if losing or truce() else ()) + (NAVY_GOALS if need_navy else ()) + main
-        for g in goals:
-            path = path_to(g, known)
-            here = [a for a in offered if a in path]
-            if here:
-                return offered[min(here, key=lambda a: (by[a]['epoch'], a))]
+    main = tuple(S.research_goals(SELF))
+    goals = (DEFENCE_GOALS if losing or truce() else ()) + (NAVY_GOALS if need_navy else ()) + main
+    for g in goals:
+        path = path_to(g, known)
+        here = [a for a in offered if a in path]
+        if here:
+            return offered[min(here, key=lambda a: (by[a]['epoch'], a))]
     for o in q['options']:
         if o.get('disabled') or o.get('advance') not in by:
             continue
         a = by[o['advance']]
-        if GOAL == 'space':
-            s = (1000 if a['id'] in space_path() else 0) + (300 if a['name'] in ('Monarchy', 'The Republic') else 0)
-            s -= a['epoch'] * 50
-        else:
-            s = RESEARCH_BONUS.get(a['name'], 0) + (NAVY_BONUS.get(a['name'], 0) if need_navy else 0)
+        s = RESEARCH_BONUS.get(a['name'], 0) + (NAVY_BONUS.get(a['name'], 0) if need_navy else 0)
         for t in rules['unit_types']:
-            if t['requires'] == a['id'] and t['domain'] == 0 and GOAL == 'conquest':
+            if t['requires'] == a['id'] and t['domain'] == 0:
                 s += t['attack'] * 10 + t['defense'] * 5
         s -= a['epoch'] * 5
         if score is None or s > score:
@@ -257,21 +229,13 @@ def research_choice(q, known):
     return best
 
 
-# what the bot says to the others: conquest wants war, space peace
+# what the bot says to the others: war (conquest_answer() first)
 WAR_ANSWERS = {Ask.CEASEFIRE: Role.REFUSE, Ask.PEACE: Role.REFUSE, Ask.ALLIANCE: Role.REFUSE,
                Ask.TRIBUTE: Role.REFUSE, Ask.SWEETENER: Role.REFUSE, Ask.SELL_ADVANCE: Role.REFUSE,
                Ask.DEMAND_ADVANCE: Role.REFUSE, Ask.EXCHANGE_ADVANCES: Role.ACCEPT,
                Ask.CEASEFIRE_FOR_GOLD: Role.REFUSE, Ask.CEASEFIRE_FOR_ADVANCE: Role.REFUSE,
                Ask.SURRENDER: Role.REFUSE, Ask.PEACE_FOR_GOLD: Role.REFUSE, Ask.DECLARE_WAR: Role.DECLARE,
                Ask.BREAK_PEACE: Role.BREAK, Ask.BREAK_CEASEFIRE: Role.BREAK, Ask.ATTACK_RECENT_ALLY: Role.BREAK}
-PEACE_ANSWERS = {Ask.CEASEFIRE: Role.ACCEPT, Ask.PEACE: Role.ACCEPT, Ask.ALLIANCE: Role.REFUSE,
-                 Ask.SWEETENER: Role.REFUSE, Ask.SELL_ADVANCE: Role.REFUSE, Ask.DEMAND_ADVANCE: Role.GIVE,
-                 Ask.EXCHANGE_ADVANCES: Role.ACCEPT,
-                 Ask.CEASEFIRE_FOR_GOLD: Role.ACCEPT, Ask.CEASEFIRE_FOR_ADVANCE: Role.ACCEPT,
-                 Ask.SURRENDER: Role.ACCEPT, Ask.PEACE_FOR_GOLD: Role.ACCEPT, Ask.DECLARE_WAR: Role.CANCEL,
-                 Ask.BREAK_PEACE: Role.CANCEL, Ask.BREAK_CEASEFIRE: Role.CANCEL, Ask.ATTACK_RECENT_ALLY: Role.CANCEL}
-
-
 PEACE_ASKS = (Ask.CEASEFIRE, Ask.PEACE, Ask.CEASEFIRE_FOR_GOLD, Ask.CEASEFIRE_FOR_ADVANCE, Ask.PEACE_FOR_GOLD)
 WAR_ASKS = (Ask.DECLARE_WAR, Ask.BREAK_PEACE, Ask.BREAK_CEASEFIRE, Ask.ATTACK_RECENT_ALLY)
 
@@ -347,7 +311,7 @@ def answer(q, known=()):
     if q.get('section') == 'GHOSTTOWN' and option_with(q, id=0):
         log('Settlers about to finish in a city of size 1: held off')
         return answer_id(0)                 # (not the city disbanded)
-    if GOAL == 'conquest' and ask:
+    if ask:
         a = conquest_answer(q)
         if a is not None:
             if ask not in (Ask.DIPLOMACY_MENU, Ask.PROPOSAL):
@@ -370,32 +334,9 @@ def answer(q, known=()):
         return answer_role(q, Role.YES)
     if ask == Ask.KEEP_PLAYING:
         return answer_role(q, Role.STOP)
-    if ask == Ask.LAUNCH and GOAL == 'space':
-        chance = q.get('chance', 0)
-        # (late: the flight from now would arrive near the game's end, 2020)
-        late = last_arrival >= 2005 or this_year >= 1990
-        log('spaceship: %s (%d%% likely)' % ('launch' if chance >= 80 or late else 'not yet', chance))
-        return answer_role(q, Role.LAUNCH if chance >= 80 or late else Role.CANCEL)
-    if ask in (Ask.SPACESHIP_COMPONENT, Ask.SPACESHIP_MODULE):
-        # the kind there are fewest of (the turn's counts: those built since added)
-        p = list(last_parts)
-        kinds = [(Role.PROPULSION, 1), (Role.FUEL, 2)] if ask == Ask.SPACESHIP_COMPONENT else \
-            [(Role.HABITATION, 3), (Role.LIFE_SUPPORT, 4), (Role.SOLAR, 5)]
-        role, i = min(kinds, key=lambda k: p[k[1]])
-        last_parts[i] += 1
-        log('spaceship:', role)
-        return answer_role(q, role)
-    if ask == Ask.TRIBUTE and GOAL == 'space':
-        return answer_role(q, Role.PAY if q.get('gold', 0) <= 100 else Role.REFUSE)
-    answers = PEACE_ANSWERS if GOAL == 'space' else WAR_ANSWERS
-    if ask in answers:
-        log('talks:', ask, 'with', q.get('civ'), '->', answers[ask])
-        return answer_role(q, answers[ask])
-    # the spaceship's report: its own Launch button
-    if GOAL == 'space' and 'Launch' in [b.strip() for b in q.get('buttons', [])]:
-        own = [b.strip() for b in q['buttons'] if b.strip() not in ('ok', 'cancel', 'help')]
-        log('spaceship: LAUNCH')
-        return {'button': own.index('Launch') + 1}
+    if ask in WAR_ANSWERS:
+        log('talks:', ask, 'with', q.get('civ'), '->', WAR_ANSWERS[ask])
+        return answer_role(q, WAR_ANSWERS[ask])
     if DEBUG and (q.get('options') or q.get('fields')):
         log('question:', q.get('section'), q.get('title'), '-> default')
     return {}
@@ -614,12 +555,9 @@ unbuildable = set()          # (unit types a city refused, until a new advance)
 last_known = set()
 
 
-this_year = -4000
 this_gov = 'Despotism'
 n_cities = 0                 # (our cities, this turn)
 n_ports = 0                  # (of them on the sea)
-last_parts = [0] * 6         # (the spaceship's parts, as the turn said)
-last_arrival = 0             # (its arrival, launched now)
 
 
 MAX_CITIES = int(_env.get('CONQ_MAX_CITIES', S.MAX_CITIES or 255))     # (no limit but good sites: the game's is 255 in all)
@@ -695,7 +633,7 @@ def war_account(T, best):
     now = T.t['turn']
     most = max(k for tt, k in city_history if tt >= now - 30)
     was = losing
-    losing = GOAL == 'conquest' and counted('lost', now) >= max(2, most // 10)
+    losing = counted('lost', now) >= max(2, most // 10)
     if losing != was:
         log('losing' if losing else 'no longer losing')
     # a second front: a civilization not the target taking our cities, or its attackers at them
@@ -823,7 +761,7 @@ def special_cities(T):
     n = len(cs)
     started = bool(forge_ids or trade_ids) or 'special' in OFF or \
         (n >= S.SPECIAL_FROM and any(k == 'took' for _, k, _, _ in captures))
-    if GOAL != 'conquest' or n < 6 or not started:
+    if n < 6 or not started:
         forge_ids, trade_ids = set(), set()
         return
 
@@ -1003,7 +941,7 @@ def calm_wonder(T, known):
     """(city id, wonder id) to build now for the citizens of every city, or None: the Hanging
     Gardens (one more happy in each city), then Michelangelo's Chapel (a Cathedral in each), in
     the city making most shields away from the enemy, which keeps at it until it is finished."""
-    if 'content' in OFF or GOAL != 'conquest' or len(T.my_cities) < 4 or unrest(max(12, len(T.my_cities))) < 2:
+    if 'content' in OFF or len(T.my_cities) < 4 or unrest(max(12, len(T.my_cities))) < 2:
         return None
     have = {i for c in T.t['cities'] for i in c['improvements']}
     for name in ('Hanging Gardens', "Michelangelo's Chapel"):
@@ -1068,7 +1006,7 @@ def wanted_defenders(T, c, martial=True):
     n += 1 if losing and front and c['size'] >= 5 else 0
     if 'capital' not in OFF and imp_id('Palace') in c['improvements'] and T.t['turn'] > 60:
         n = max(n, 4 if front else 3)       # (the capital: lost, the empire's trade goes to corruption)
-    if martial and getattr(S, 'MARTIAL_LAW', True) and \
+    if martial and \
             (LEVEL >= 5 or 'content' not in OFF and unrest(len(T.my_cities), c['size']) >= 1) and this_gov in ('Monarchy', 'Communism') and \
             c['size'] >= (3 if 'content' in OFF else 1):
         # (Deity: martial law, each unit calming an unhappy citizen: at the front three; inside,
@@ -1082,10 +1020,7 @@ def wanted_defenders(T, c, martial=True):
 
 
 def play(t):
-    global log_turn, last_known, this_year, last_arrival, last_gold
-    this_year = t["year"]
-    last_arrival = t['civ']['spaceship']['arrival_year']
-    last_parts[:] = t['civ']['spaceship']['parts']
+    global log_turn, last_known, last_gold
     last_gold = t['civ']['gold']
     T = Turn(t)
     snap = _env.get('CONQ_SNAP')
@@ -1109,8 +1044,7 @@ def play(t):
     this_turn = t['turn']
     moved.clear()
     note_captures(t)
-    if GOAL == 'conquest':
-        war_account(T, best_attacker(known))
+    war_account(T, best_attacker(known))
     T.at_war = any(o['war'] for o in t['others'])
     global ready
     army = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]))
@@ -1118,8 +1052,7 @@ def play(t):
     near_home = any(T.cont.get(p) in T.home and min((dist(p, m) for m in T.my_cities), default=99) <= 12
                     for p in T.enemy_cities)
     ready = S.ready(SELF, n, army, near_home)
-    if GOAL == 'conquest':
-        choose_target(T)
+    choose_target(T)
     if t['turn'] - log_turn >= 10 or t['turn'] < 3:
         log_turn = t['turn']
         log('turn', t['turn'], 'year', t['year'], 'gold', civ['gold'], 'cities', n,
@@ -1127,25 +1060,17 @@ def play(t):
             'others', [(o['name'], 'war' if o['war'] else 'peace' if o['peace'] else 'cease' if o['ceasefire'] else '-')
                        for o in t['others']],
             'target', target_civ, 'government', rules['governments'][civ['government']])
-    # government: Monarchy, then Fundamentalism, or Communism (space: the Republic)
+    # government: Monarchy, then Fundamentalism, or Communism
     gov = rules['governments'][civ['government']]
     global this_gov
     this_gov = gov
-    if GOAL == 'space':
-        if gov in ('Despotism', 'Monarchy') and adv_id('The Republic') in known:
-            log('revolution')
-            act(known, action='revolution')
-        elif gov == 'Despotism' and adv_id('Monarchy') in known:
-            log('revolution')
-            act(known, action='revolution')
-    elif (gov == 'Despotism' and (adv_id('Monarchy') in known or adv_id('Communism') in known)) or \
+    if (gov == 'Despotism' and (adv_id('Monarchy') in known or adv_id('Communism') in known)) or \
             (gov == 'Monarchy' and adv_id('Communism') in known and not losing) or \
             (gov in ('Despotism', 'Monarchy', 'Communism') and 'Fundamentalism' in WANT_GOV and
              adv_id('Fundamentalism') in known and not losing):
         log('revolution')
         act(known, action='revolution')
-    if GOAL == 'conquest':
-        diplomacy(T, known)
+    diplomacy(T, known)
     # a city in disorder (or about to be): workers made entertainers until it is calm (in
     # disorder it makes no shields, so never finishes the Temple that would calm it)
     for c in t['cities']:
@@ -1167,8 +1092,6 @@ def play(t):
         elif idle >= n // 6 and riots <= max(1, n // 6):
             lux = max(lux, civ['luxury'])   # (kept)
     tax = 3 if civ['gold'] > 150 else 5 if civ['gold'] < 40 else 4
-    if GOAL == 'space':
-        tax = 3 if civ['gold'] > 100 else 4
     tax = min(tax, most)
     sci = min(most, 10 - tax - lux)
     lux = 10 - tax - sci
@@ -1188,7 +1111,7 @@ def play(t):
         held.clear()
     T.no_assault = set()                # (cities not to be stormed this turn)
     T.walks = {}                        # enemy city -> the steps by land to it
-    T.target_city = siege_target(T) if GOAL == 'conquest' else None
+    T.target_city = siege_target(T)
     T.advances = {}                     # (square, city) -> the group there goes on this turn
     T.committed = {}                    # enemy city -> our attackers marching on it
     for v in T.units:
@@ -1218,7 +1141,7 @@ def play(t):
     for u in T.units:
         if u['type'] in settler_ids:
             homed[u['home_city']] = homed.get(u['home_city'], 0) + 1
-    roads = road_plan(T, known) if GOAL == 'conquest' and T.at_war else []
+    roads = road_plan(T, known) if T.at_war else []
     diplomat = next((x for x in (utype('Spy'), utype('Diplomat')) if x and can_have(x, known)
                      and x['id'] not in unbuildable), None)
 
@@ -1232,7 +1155,7 @@ def play(t):
     T.port = None
     if need_navy:
         T.port = choose_port(T)
-    used = navy(T, known) if need_navy and GOAL == 'conquest' else set()
+    used = navy(T, known) if need_navy else set()
 
     # ---- units ----
     # (not within three squares of the others' units: settlers going there alone were lost)
@@ -1331,12 +1254,6 @@ def play(t):
             guard(T, u, ut, known, garrison, need, defender)
             continue
         # an attacker
-        if GOAL == 'space':
-            if at not in T.my_cities and u['orders'] != 11 and T.my_cities:
-                act(known, action='goto', unit=u['index'], to=list(min(T.my_cities, key=lambda c: dist(c, at))))
-            elif at in T.my_cities and u['orders'] not in (1, 2):
-                act(known, action='fortify', unit=u['index'])
-            continue
         attack(T, u, ut, known)
 
     # ---- cities: a city keeps what it builds until it is done ----
@@ -1353,8 +1270,8 @@ def play(t):
     # (the siege: attackers proper, not the Alpine Troops on guard)
     siege = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]) and not is_defender(u))
     # (an enemy city near: an army early, from every other city)
-    rush = GOAL == 'conquest' and n >= 4 and near_home and army < max(6, n // 2) and not truce()
-    wcity = wonder_city(T) if GOAL == 'conquest' else None
+    rush = n >= 4 and near_home and army < max(6, n // 2) and not truce()
+    wcity = wonder_city(T)
     supported = {}                      # city index -> the units it keeps up
     for u in T.units:
         supported[u['home_city']] = supported.get(u['home_city'], 0) + 1
@@ -1367,7 +1284,7 @@ def play(t):
     gold = civ['gold']
     sea_coming = [c['id'] for c in t['cities'] if 'unit_type' in c['building'] and
                   rules['unit_types'][c['building']['unit_type']]['domain'] == 2]
-    warship = warship_type(known) if GOAL == 'conquest' else None
+    warship = warship_type(known)
     guards = sum(1 for u in T.units if is_guard(u)) + sum(
         1 for c in t['cities'] if 'unit_type' in c['building'] and is_guard({'type': c['building']['unit_type']}))
     calming = calm_wonder(T, known)
@@ -1379,7 +1296,7 @@ def play(t):
         no_palace = max(under or t['cities'], key=lambda c: (not near_enemy(T, (c['x'], c['y']), 7), c['shields'], c['size']))['id']
     # (the opening: every city with a defender builds Settlers, before Temples, workers or
     # wonders, until twelve cities, or the sites are taken)
-    opening = 'opening' not in OFF and GOAL == 'conquest' and \
+    opening = 'opening' not in OFF and \
         n < (12 if 'swarm' in OFF else 24) and t['turn'] < (150 if 'swarm' in OFF else 200) and not losing
     for c in t['cities']:
         at = (c['x'], c['y'])
@@ -1449,7 +1366,7 @@ def play(t):
                 settlers_after_growth(c, settlers, surplus) and (c['size'] >= 2 or surplus >= 1):
             own = ('unit_type', settlers['id'])      # (the opening: Settlers from every city)
         if not own and not need_def and 'campaign' not in OFF and (LEVEL >= 5 or 'swarm' not in OFF) and \
-                GOAL == 'conquest' and attacker and \
+                attacker and \
                 upkeep_ok and not losing and n >= (12 if 'swarm' in OFF else 8) and not building_settlers and \
                 c['shields'] >= (3 if 'swarm' in OFF else 2) and land_targets and \
                 (army < 3 * n // 2 + 6 if 'swarm' in OFF else siege < 2 * n + 6) and c['index'] % 3 and \
@@ -1488,7 +1405,7 @@ def play(t):
             want = ('unit_type', defender['id'])
             # (no enemy known within twelve squares while the empire grows: Warriors do, at half a
             # Phalanx's shields; a Settlers costs two)
-            inland = 'warriors' not in OFF and GOAL == 'conquest' and n < 40 and not near_enemy(T, at, 12) and \
+            inland = 'warriors' not in OFF and n < 40 and not near_enemy(T, at, 12) and \
                 not (imp_id('Palace') in c['improvements'] and len(g) >= 1)
             if len(g) >= wanted_defenders(T, c, martial=False) or inland:
                 cheap = cheapest_soldier(known, skip=unbuildable)
@@ -1511,7 +1428,7 @@ def play(t):
             want = imp_ok(T, c, known, 'Barracks')        # (the military city: veterans)
         elif c['id'] in forge_ids and attacker:
             want = ('unit_type', attacker['id'])          # (made at home in other cities: rehome())
-        elif need_navy and at == T.port and ship_wanted(T, known) and GOAL == 'conquest':
+        elif need_navy and at == T.port and ship_wanted(T, known):
             want = ('unit_type', ship_wanted(T, known)['id'])   # (before settlers: the port is the biggest city)
         elif building_settlers and c['size'] >= 2 and (expand or improve or road):
             want = cur                      # (settlers under way, still wanted)
@@ -1546,8 +1463,6 @@ def play(t):
             want = imp_ok(T, c, known, 'Barracks')     # (veterans: half as strong again)
         elif T.at_war and walls and walls not in c['improvements'] and c['size'] >= 5 and front:
             want = ('improvement', walls)
-        elif GOAL == 'space':
-            want = space_build(T, c, known) or (cur if cur[0] == 'improvement' and cur[1] else None)
         elif wcity is not None and c['id'] == wcity['id'] and (army_ok or not T.at_war) and \
                 wonder_build(T, c, known):
             want = wonder_build(T, c, known)
@@ -1597,8 +1512,7 @@ def play(t):
                 alt = best_attacker(known, skip=unbuildable) or best_defender(known, skip=unbuildable)
                 if alt:
                     act(known, action='build', city=c['index'], unit_type=alt['id'])
-        # gold: a missing defender bought; spare gold buys soldiers, improvements (or spaceship parts)
-        sparts = (imp_id('SS Structural'), imp_id('SS Component'), imp_id('SS Module'), imp_id('Apollo Program'))
+        # gold: a missing defender bought; spare gold buys soldiers, improvements
         a_wonder = want[0] == 'improvement' and want[1] and rules['improvements'][want[1] - 1]['wonder']
         unhappy_temple = want == ('improvement', temple) and temple and (c['disorder'] or c['specialists'] > 0
                                                                           or c['unhappy'] > c['happy'])
@@ -1622,8 +1536,7 @@ def play(t):
             continue
         if ((need_def and gold >= 60) or no_palace == c['id'] and gold >= 100 or want == ('improvement', walls) and front and gold >= 80) or (unhappy_temple and gold >= 80) or (upgrade and want == ('unit_type', defender['id']) and gold > 200) or (gold > (150 if losing else 400) and want[0] == 'unit_type'
                                          and want[1] not in settler_ids) or \
-                (GOAL == 'conquest' and gold > 300 and want[0] == 'improvement' and not a_wonder) or \
-                (GOAL == 'space' and gold > 300 and want[0] == 'improvement' and want[1] in sparts):
+                (gold > 300 and want[0] == 'improvement' and not a_wonder):
             r = act(known, action='buy', city=c['index'])
             if r['ok']:
                 gold = r['civ']['gold']
@@ -1634,16 +1547,6 @@ def play(t):
         if fresh and (fresh['disorder'] or fresh['unhappy'] > fresh['happy']):
             c.update(fresh)
             calm(T, c, known)
-    # the spaceship: launched once it can be (its question: answer())
-    if GOAL == 'space':
-        sp = civ['spaceship']
-        p = sp['parts']
-        # (its report every third turn: the launch question says the chance)
-        if sp['exists'] and not sp['launched'] and p[1] + p[2] >= 2 and p[3] + p[4] + p[5] >= 3 \
-                and t['turn'] % 3 == 0:
-            act(known, action='spaceship')
-        if sp['launched'] and t['turn'] % 10 == 0:
-            log('spaceship on its way: arrives', sp['arrival_year'])
 
 
 upgrading = {}               # city id -> the turn it began a better defender
@@ -1775,14 +1678,14 @@ def place_workers(T, known):
         steps = (4, 3 if c['size'] < 3 else 2, 1.2, 0.6)
         if c['specialists'] > 0:
             steps = (3, 0.6, 0.4, 0.3)      # (growth brings only another entertainer)
-        elif 'feed' not in OFF and GOAL == 'conquest' and len(T.my_cities) >= 8 and c['size'] < 8 and \
+        elif 'feed' not in OFF and len(T.my_cities) >= 8 and c['size'] < 8 and \
                 c['unhappy'] < max(1, c['happy'] + (c['size'] > 3)):
             # (room for more citizens, and content: four to spare, a citizen in ten turns and not
             # in thirty; each works another square)
             steps = (4, 3, 2.6, 2.4)
 
         b = c['building'].get('unit_type')
-        settling = 'shields' not in OFF and GOAL == 'conquest' and b is not None and b >= 0 and \
+        settling = 'shields' not in OFF and b is not None and b >= 0 and \
             rules['unit_types'][b]['role'] == 5 and c['size'] <= 5 and \
             not c['specialists']
         centre_h = c['shields'] - sum(ys[k][1] for k in cur)
@@ -2082,7 +1985,7 @@ def scout_port_ok(T, at):
 def sea_ship_wanted(T, known):
     """A ship to build for the sea scout, if none (or a Trireme, once a ship that can cross the
     open sea can be built): with four cities, while unseen sea is left."""
-    if GOAL != 'conquest' or len(T.my_cities) < 4 or not T.sea_frontier():
+    if len(T.my_cities) < 4 or not T.sea_frontier():
         return None
     t = best_ship(known)
     if not t:
@@ -2548,62 +2451,6 @@ def spy(T, u, known):
 
 
 refused = {}                 # (city id, improvement) -> turn refused
-
-
-SCIENCE_ORDER = ('Library', 'Marketplace', 'Granary', 'Harbor', 'University', 'Aqueduct', 'Bank',
-                 'Factory', 'Research Lab', 'Power Plant', 'Sewer System', 'Mass Transit')
-
-
-def space_build(T, c, known):
-    """A space game's production for a city: improvements, the Apollo Program, the parts."""
-    turn = T.t['turn']
-    def ok(name):
-        i = imp_id(name)
-        if i is None or i in c['improvements']:
-            return None
-        if refused.get((c['id'], i), -99) > turn - 8:
-            return None
-        imp = rules['improvements'][i - 1]
-        if imp['requires'] >= 0 and imp['requires'] not in known:
-            return None
-        return ('improvement', i)
-    sp = T.t['civ']['spaceship']
-    p = sp['parts']
-    if not sp['launched'] and adv_id('Space Flight') in known:
-        big = max(T.t['cities'], key=lambda x: x['size'])
-        if c['id'] == big['id'] and ok('Apollo Program') and not sp['exists']:
-            return ok('Apollo Program')
-        # the parts, built and under way in all the cities: structurals
-        # first (a component or module counts only once they connect it)
-        names = {imp_id(n): n for n in ('SS Structural', 'SS Component', 'SS Module')}
-        alloc = T.__dict__.setdefault('space_alloc', {x['id']: names.get(x['building'].get('improvement'))
-                                                       for x in T.t['cities']})
-        alloc.pop(c['id'], None)
-        have = {'SS Structural': p[0], 'SS Component': p[1] + p[2], 'SS Module': p[3] + p[4] + p[5]}
-        for n in alloc.values():
-            if n:
-                have[n] += 1
-        # (then pairs of components, each pair four more structurals: the
-        # flight shorter, and each year over 15 of it costs 1% of the chance)
-        for name, target, adv in (('SS Structural', 8, None), ('SS Component', 2, 'Plastics'),
-                                  ('SS Module', 3, 'Superconductor'), ('SS Structural', 16, None),
-                                  ('SS Component', 6, 'Plastics'), ('SS Structural', 24, None),
-                                  ('SS Component', 10, 'Plastics'), ('SS Structural', 32, None),
-                                  ('SS Component', 16, 'Plastics')):
-            if have[name] < target and (adv is None or adv_id(adv) in known) and ok(name):
-                alloc[c['id']] = name
-                return ok(name)
-    # (content citizens first: a city in disorder makes nothing)
-    if c['size'] >= 5 and (c['disorder'] or c['unhappy'] >= c['happy']):
-        for name in ('Temple', 'Marketplace', 'Colosseum', 'Cathedral'):
-            w = ok(name)
-            if w:
-                return w
-    for name in SCIENCE_ORDER:
-        w = ok(name)
-        if w:
-            return w
-    return None
 
 
 # ---- the navy ----

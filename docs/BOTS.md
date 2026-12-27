@@ -165,25 +165,18 @@ When no enemy is left within reach by land, two ships explore the seas,
 and the attackers gather in a port, board ships and land beside an enemy city. Once it
 has destroyed a civilization, it also fights those it has never met (one that rose again
 where another fell, its Settlers wandering with no city): with no enemy city known, their
-units are hunted, on its land or over the sea where they were last seen. With
-`CONQ_GOAL=space` it plays for the spaceship instead (peace, Republic, science, the Apollo
-Program, the parts, the launch). In a test game it
+units are hunted, on its land or over the sea where they were last seen. In a test game it
 destroyed the Germans, the Chinese and the French (the Chinese's rebels) by A.D. 780, turn 240,
 with a score of 1008, and the game ended.
 
-**Strategies.** What differs between ways to play is a strategy, chosen with
-`CONQ_STRATEGY=NAME`: a module in `tools/bots/strategies` that sets the research goals, the
-rates, what cities build before the bot's own rules, when to go to war, the wonders, the
-government, how far apart cities are and how many, and the military and trade cities. Moving
-units, the odds, the cities' work, the roads and the ships are the bot's own, shared by all.
-A strategy imports `expand` and changes only what it plays differently.
-
-| Strategy | Plays |
-|---|---|
-| `expand` (the default) | what is described above |
-| `elephants` | Polytheism and Monarchy, then no research (taxes up); every city builds Elephants once Polytheism is known and there are six cities, after one Settlers of its own at size 2 while a site is within reach (veterans from the military cities), no soldiers kept for martial law; a war on the nearest with three cities and six attackers; research again once two cities have held against two groups each, or after turn 180 |
-| `turtle` | twelve cities at most, three squares apart; every city builds the trade improvements, the science wonders first; the Republic; research to Artillery and Armor; no war of its own before Artillery and twelve attackers, then the bot's wars, one civilization after another |
-| `space` | turtle's twelve cities, three squares apart, for a space victory: the space game (`CONQ_GOAL=space`), no war of its own |
+**Its way of playing** is a module of its own, `tools/bots/strategies/expand.py`: the research goals,
+the rates, what cities build before the bot's own rules, when to go to war, the wonders, the
+government, how far apart cities are and how many, and the military and trade cities. Moving units,
+the odds, the cities' work, the roads and the ships are in `conqueror.py`. To try another, write a
+module beside it that imports `expand` and changes what it plays differently, and choose it with
+`CONQ_STRATEGY=NAME`. Three were tried and removed: at Emperor, against two civilizations, on the
+same ten starts, `expand` won 5; an early rush with Elephants 1 (which `expand` won too); a few big cities
+and science first, then war with Artillery, none; the same for a spaceship, none (none was launched).
 
 ## Starting a game
 
