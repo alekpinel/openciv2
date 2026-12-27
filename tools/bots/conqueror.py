@@ -15,6 +15,7 @@ others).  Then:
 - the cities away from the front build Libraries, MarketPlaces, Harbors,
   Universities, Aqueducts and Banks, the capital wonders (Michelangelo's,
   Leonardo's, Sun Tzu's, King Richard's), once there are attackers enough;
+- attackers before most improvements, until there is one for each city;
 - one war at a time: peace with the others, the nearest civilization the
   target; peace when losing (cities lost), a surrender accepted;
 - talks to trade advances with those at peace, Diplomats to steal them;
@@ -44,7 +45,7 @@ _env = os.environ
 LEVEL = int(_env.get('CONQ_LEVEL', '0'))
 # (the changes since 2026-12-17 that can be turned off, to find which one made a game worse:
 # CONQ_OFF=groups,roads,special,spacing,courthouse,diplomats,navigation,workers,tiles,sites,
-# opening,capital,campaign,content,wonders,scouts,swarm)
+# opening,capital,campaign,content,wonders,scouts,swarm,fundy,soldiers)
 OFF = set(x for x in _env.get('CONQ_OFF', '').split(',') if x)
 # the set-up's answers, by option id: world 0 small, 1 normal, 2 large;
 # difficulty 0 Chieftain to 5 Deity; rivals: 7 - the civilizations;
@@ -1267,6 +1268,10 @@ def play(t):
     steal_from = steal_targets(T)
     army = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]))
     army_ok = army >= max(3, n // 2) and not losing
+    # (an attacker for each city before Harbors, Granaries, MarketPlaces ...: from turn 180 the games
+    # won put three shields of five on attackers, the others two)
+    army_big = 'soldiers' in OFF or army >= n and not losing
+    first = [imp_id(k) for k in ('Library', 'Courthouse', 'Temple')]
     # (the siege: attackers proper, not the Alpine Troops on guard)
     siege = sum(1 for u in T.units if attacks(rules['unit_types'][u['type']]) and not is_defender(u))
     # (an enemy city near: an army early, from every other city)
@@ -1437,7 +1442,7 @@ def play(t):
             crew_coming[c['id']] = t['turn']
         elif rush and attacker and upkeep_ok and c['index'] % 2 == 0 and c['shields'] >= 2 and not building_settlers:
             want = ('unit_type', attacker['id'])         # (the war early: the enemy is near)
-        elif harbor:
+        elif harbor and (army_big or not attacker or not upkeep_ok):
             want = harbor                   # (the ocean's squares: 2 food, not 1)
         elif improve and working + settlers_coming < max(workers_wanted(n) // 2,
                                                          workers_kept(n) if 'workers' not in OFF else 0):
@@ -1473,7 +1478,8 @@ def play(t):
                 (caravans < 4 or cur == ('unit_type', caravan['id'])):
             want = ('unit_type', caravan['id'])         # (to help build the wonder)
             caravans += 1
-        elif not front and (army_ok or c['index'] % 2) and econ_build(T, c, known):
+        elif not front and (army_ok or c['index'] % 2) and econ_build(T, c, known) and \
+                (army_big or not attacker or not upkeep_ok or econ_build(T, c, known)[1] in first):
             # (half the cities away from the front build them while the army grows)
             want = econ_build(T, c, known)
         elif attacker and upkeep_ok:

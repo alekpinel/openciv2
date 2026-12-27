@@ -161,6 +161,11 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   offers to swap world maps until one of that civilization's cities is known, then one time in two,
   to trade advances the other.
 
+**Soldiers before buildings:** until there is an attacker for each city, attackers come before Harbors,
+Granaries, MarketPlaces and the other improvements; Libraries, Courthouses and Temples keep their
+place (`CONQ_OFF=soldiers`: as before). At Emperor, against two civilizations, on fifty starts (seeds
+51-100): 26 won, where 22 were (on 81-100, not used to choose it, 9 and 8).
+
 When no enemy is left within reach by land, two ships explore the seas,
 and the attackers gather in a port, board ships and land beside an enemy city. Once it
 has destroyed a civilization, it also fights those it has never met (one that rose again
