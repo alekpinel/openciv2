@@ -39,8 +39,10 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   at most, built before more cities while fewer than half of them are had; from the third
   city on two for each five cities are kept for it, whatever sites are left; its own and not the
   game's automation: pollution cleaned first, then roads on the grassland, plains and desert the
-  cities work (trade, and the army's way), then those squares irrigated, then mines on their hills
-  no water reaches, then roads joining each city to its nearest within eight squares. More are disbanded in a city.
+  cities work (trade, and the army's way), then those squares irrigated (not hills), and ahead of the
+  citizens, once out of Despotism, a hill mined for each city from size two, a second from size five,
+  and the next square to be worked irrigated (`CONQ_OFF=mines`: only the hills worked are mined, and
+  no city works an unmined one), then roads joining each city to its nearest within eight squares. More are disbanded in a city.
 * **Research:** it follows a list of goals (Monarchy, Currency, Writing, Feudalism, Monotheism,
   Invention, Gunpowder and on to Mobile Warfare), then Monarchy and Fundamentalism as governments,
   Fundamentalism right after Gunpowder: nobody is unhappy, each city keeps ten units free (three
@@ -131,7 +133,9 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
   city nearest it by land (not one just across the water from it), which builds Barracks, and set off with a defender in a group big enough for
   the defenders expected (by the game's battle, as many as wear them all down in one turn and a few
   more, forty at most; more after a group failed; a weak city before a strong one as near), with a defender for each four attackers, one at least (the city where they gather keeps
-  three more for it; after twenty-five turns they go without). The defender stays on its attackers'
+  three more for it; after twenty-five turns they go without). A crowd,
+  twice those needed or more, goes as several groups, of twelve or twice those needed, and waits five
+  turns for a defender (`CONQ_OFF=split`: all as one). The defender stays on its attackers'
   square (it moves after them, to where they are by then), for a stack beaten in the open is lost whole; two squares from the city the group stops
   until six in ten of those needed are there (six turns at most); one left without a defender
   goes to the nearest escort, else back to a city near. A group waits for all of them (one sent short
@@ -165,6 +169,11 @@ itself (a small world, Chieftain, three civilizations, villages only; `CONQ_WORL
 Granaries, MarketPlaces and the other improvements; Libraries, Courthouses and Temples keep their
 place (`CONQ_OFF=soldiers`: as before). At Emperor, against two civilizations, on fifty starts (seeds
 51-100): 26 won, where 22 were (on 81-100, not used to choose it, 9 and 8).
+
+**Several groups, and hills mined:** at Emperor, against two civilizations, on thirty starts not used
+to choose what was there before (seeds 101-130), 15 won, where 10 were; with the hills alone 11. Two
+hundred attackers used to set off as one group for a city that needed five, while the other cities
+were left alone.
 
 When no enemy is left within reach by land, two ships explore the seas,
 and the attackers gather in a port, board ships and land beside an enemy city. Once it

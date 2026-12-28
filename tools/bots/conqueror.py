@@ -1827,7 +1827,7 @@ def land_jobs(T, known):
             elif not imp & 0x30 and s[2] in (0, 1, 2) and (bridges or not s[4]) and \
                     ('roads' not in OFF or imp & 0xc or s[2] not in IRRIGABLE):
                 job = ('road', 1)                   # (first: trade, and the army's way)
-            elif not imp & 0xc and s[2] in IRRIGABLE and \
+            elif not imp & 0xc and s[2] in IRRIGABLE and (s[2] != 4 or 'mines' in OFF) and \
                     ('workers' in OFF or this_gov != 'Despotism' or s[2] != 2) and \
                     (s[4] or any(T.ocean(n) or n in T.my_cities or (n in T.squares and (T.squares[n][4] or T.squares[n][5] & 4))
                                  for n in neighbours(q))):
@@ -1840,6 +1840,42 @@ def land_jobs(T, known):
                 continue
             if q not in jobs or job[1] < jobs[q][1]:
                 jobs[q] = job
+    if 'mines' not in OFF and this_gov != 'Despotism':
+        # (and ahead of the citizens: a hill mined for each city, a second from size five, for an unmined
+        # one is never worked, and so was never mined: cities of four made three shields, two hundred
+        # squares lay free; and the next square to be worked irrigated)
+        worked = set()
+        for c in T.t['cities']:
+            for k, (dx, dy) in enumerate(rules['city_squares'][:20]):
+                if c['worked'] >> k & 1:
+                    worked.add(wrap((c['x'] + dx, c['y'] + dy)))
+        begun = {(u['x'], u['y']) for u in T.units if 4 <= u['orders'] <= 10}
+        for c in sorted(T.t['cities'], key=lambda c: -c['size']):
+            if c['size'] < 2:
+                continue
+            ring = [q for q in (wrap((c['x'] + dx, c['y'] + dy)) for dx, dy in rules['city_squares'][:20])
+                    if q in T.squares and q not in T.enemy_units and q not in T.my_cities and T.land(q) and
+                    not T.squares[q][5] & 0x80]
+            hills = [q for q in ring if T.squares[q][2] == 4]
+            have = sum(1 for q in hills if T.squares[q][5] & 8 or q in begun)
+            for q in sorted((q for q in hills if not T.squares[q][5] & 0xc and q not in begun),
+                            key=lambda q: (not T.squares[q][3], q not in worked, dist(q, (c['x'], c['y'])), q)):
+                if have >= (1 if c['size'] < 5 else 2):
+                    break
+                if no_work.get((q, 'mine'), -99) <= T.t['turn'] - 30:
+                    jobs[q] = ('mine', 1.5)
+                    have += 1
+            if c['specialists'] > 0:
+                continue
+            ready = any(q not in worked and T.squares[q][2] in (1, 2) and T.squares[q][5] & 4 for q in ring)
+            wet = [q for q in ring if q not in worked and q not in jobs and T.squares[q][2] in (1, 2) and
+                   not T.squares[q][5] & 0xc and no_work.get((q, 'irrigation'), -99) <= T.t['turn'] - 30 and
+                   (T.squares[q][4] or any(T.ocean(n) or n in T.my_cities or
+                                           n in T.squares and (T.squares[n][4] or T.squares[n][5] & 4)
+                                           for n in neighbours(q)))]
+            if wet and not ready:
+                q = max(wet, key=lambda q: (T.squares[q][2] == 2, bool(T.squares[q][3]), q))
+                jobs[q] = ('irrigation', 2)
     # (then roads joining each city to its nearest on the same land: the army moves a square for a
     # third of a move)
     mine = list(T.my_cities) if 'roads' not in OFF else []
@@ -3148,16 +3184,25 @@ def attack(T, u, ut, known):
                 if u['orders'] not in (1, 2):
                     act(known, action='fortify', unit=u['index'])
                 return
-            if 'convoy' not in OFF and T.t['turn'] - since < 25 and \
+            # (a crowd goes as several groups, each to its own city, and does not wait long for a
+            # defender: two hundred guns set off as one for a city that needed five, a hundred and
+            # fifty stood in one city while seventeen others were left alone)
+            crowd = 'split' not in OFF and len(group) >= 2 * needed
+            if 'convoy' not in OFF and T.t['turn'] - since < (5 if crowd else 25) and \
                     not any((v['x'], v['y']) == at and is_defender(v) and v['id'] not in escorts and k >= 1
                             for k, v in enumerate(w for w in T.units if (w['x'], w['y']) == at and is_defender(w))):
                 if u['orders'] not in (1, 2):       # (no defender to go with them yet)
                     act(known, action='fortify', unit=u['index'])
                 return
             gathering.pop(at, None)
-            # (a city two groups have not taken: left until better attackers)
-            held[g] = held.get(g, 0) + 1
-            if held[g] > 2:
+            if crowd:
+                group.sort(key=lambda v: (v['id'] != u['id'], -rules['unit_types'][v['type']]['attack'], -v['hp'], v['id']))
+                group = group[:max(12, 2 * needed)]
+            # (a city two groups have not taken: left until better attackers; one sent while
+            # another is on its way counts as the same)
+            if 'split' in OFF or not T.committed.get(g):
+                held[g] = held.get(g, 0) + 1
+            if held.get(g, 0) > 2:
                 global hard_attacker
                 hard.add(g)
                 hard_attacker = best_attacker(T.known)

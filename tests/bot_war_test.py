@@ -636,6 +636,62 @@ class Land(unittest.TestCase):
             C.escorts.clear()
             C.halted.clear()
 
+    def test_a_crowd_goes_as_several_groups(self):
+        gun = lambda i: self.unit(i, 1, 20, 10)
+        sent, saved = [], (C.act, C.group_needed, C.log, set(C.OFF))
+        C.act = lambda known, **kw: sent.append(kw) or {'ok': True}
+        C.group_needed = lambda T, c, ut: 5
+        sizes = []
+        C.log = lambda *a: sizes.append(a[1]) if a[0] == 'a group of' else None
+
+        def begin(n, turn):
+            """n Catapults in our city, no defender to go with them; three cities to take."""
+            T = self.turn(turn, cities=[dict(self.city(20, 10), improvements=[])],
+                          units=[gun(i) for i in range(1, n + 1)],
+                          seen_cities=[dict(self.city(x, y), owner=5, name='C%d' % x)
+                                       for x, y in ((26, 10), (30, 10), (34, 10))])
+            T.t['others'] = [{'civ': 5, 'name': 'Chinese', 'war': True, 'ceasefire': False, 'peace': False}]
+            T.committed, T.port, T.at_war, T.walks = {}, None, True, {}
+            sent.clear()
+            return T
+
+        def play(n, turn=50):
+            T = begin(n, turn)
+            for u in T.units:
+                C.attack(T, u, STRONGER, set())
+            return sorted((d['to'][0], d['unit']) for d in sent if d['action'] == 'goto')
+
+        def clear():
+            for d in (C.marching, C.escorts, C.gathering, C.held, C.hard, C.still, C.laned, C.halted):
+                d.clear()
+        try:
+            clear()
+            play(40)                                    # (they wait five turns for a defender)
+            self.assertEqual(C.marching, set())
+            play(40, 55)
+            self.assertEqual(sizes[0], 12)              # (not all forty)
+            self.assertLessEqual(C.held.get((26, 10), 0), 1)
+            # a group sent while others are on their way there, by no group of ours: no error
+            clear()
+            C.gathering[(20, 10)] = 0
+            T = begin(10, 60)
+            T.committed = {(26, 10): 1}
+            C.attack(T, T.units[0], STRONGER, set())
+            self.assertEqual(len(C.marching), 10)
+            # as before, without: all of them to the one city, after twenty-five turns
+            clear()
+            C.OFF.add('split')
+            sizes.clear()
+            play(40)
+            self.assertEqual(play(40, 60), [])
+            play(40, 80)
+            self.assertEqual(sizes, [40])
+        finally:
+            C.act, C.group_needed, C.log = saved[:3]
+            C.OFF.clear()
+            C.OFF.update(saved[3])
+            clear()
+
     def test_a_square_cleared_is_not_attacked_again(self):
         T = self.turn()
         saved = C.OFF
