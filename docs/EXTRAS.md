@@ -14,7 +14,7 @@ fixes are in [BUGS.md](BUGS.md).
 
 ## On and off
 
-The additions are on by default. They are off:
+The additions are on by default, but for `HotkeyUnderlines` and `DimUnseen`. They are off:
 
 - with `CIV2_CLASSIC=1` (the original game: its look, its bugs, and none of these; for tests and
   comparisons with the original);
@@ -59,7 +59,7 @@ game starts.
 | `DefaultZoom1` | A new game (or a save without a saved window layout) starts with the map at normal 1:1 zoom, whatever the screen size. |
 | `HotkeyUnderlines` | Off by default: the hotkey letters `RadioHotkeys` gives options are underlined, as in the original's Windows dialogs. Off, the letters still work, only the line under them is not drawn. |
 | `CityBanners` | HD graphics only: a city's name stands on a banner in its owner's two colours, with its size in front, instead of plain text and a separate size box. A city in disorder keeps its marker. |
-| `DimUnseen` | HD graphics only: explored land that none of your units or cities sees now is drawn darker. What stands there, as last seen, is not. Only the drawing changes. |
+| `DimUnseen` | HD graphics only: explored land that none of your units or cities sees now is drawn darker. Off by default (`=1` or Settings turns it on). What stands there, as last seen, is not. Only the drawing changes. |
 
 ## File dialogs
 
@@ -275,8 +275,8 @@ decided in one place, `HD_BY_DEFAULT` in `src/platform/options.c` (mirrored in
 ## Big games: up to 21 civilizations
 
 A new single-player game can have 14 or all 21 of the game's civilizations instead of at
-most 7: "21 Civilizations (big game)" and "14 Civilizations (big game)" follow the original's
-choices under Select Level Of Competition. Select Size Of World then has one size more, "Huge"
+most 7: "21 Civilizations" and "14 Civilizations" stand above the original's
+choices under Select Level Of Competition. Select Size Of World has one size more, "Huge"
 (120x160 squares), which is the one to take: on a normal world 21 civilizations have room for
 two or three cities each.
 

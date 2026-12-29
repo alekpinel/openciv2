@@ -17,7 +17,7 @@ wait 3000
 key Return
 wait 3000
 shot 02-rivals
-key Down Down Down Down Down
+key Up Up
 wait 500
 shot 03-rivals
 key Return

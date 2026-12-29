@@ -179,9 +179,12 @@ void tiles_unowned(void)
 
 /* The tribes' colours in a big game, each its own: the flag's and the
    shield's, a darker and a brighter one (the bars, the names).  Colours of
-   the original's palette, the nearest of the running game's taken. */
+   the original's palette, the nearest of the running game's taken; other:
+   for a palette with nothing near (the original's: no mint, hot pink or
+   bright violet). */
 static const struct {
     unsigned main, dark, bright;
+    unsigned other[3];
 } tribe_colors[21] = {
     {0xefefef, 0xafafaf, 0xffffff},     /* Romans: white */
     {0x8b8f3f, 0x636b37, 0xbbbb43},     /* Babylonians: olive */
@@ -189,24 +192,25 @@ static const struct {
     {0xdfcfab, 0xb39f83, 0xfff3cf},     /* Egyptians: sand */
     {0x37afbf, 0x1f7b93, 0x3fbbc7},     /* Americans: cyan */
     {0x7fa3f7, 0x5367bf, 0xb7dff7},     /* Greeks: light blue */
-    {0x6f3f87, 0x4b2b5b, 0x774f9f},     /* Indians: purple */
+    {0xeb830b, 0xe3530f, 0xf3b707},     /* Indians: orange */
     {0x878787, 0x4b4b4b, 0xb7b7b7},     /* Russians: grey */
     {0x57ab27, 0x17530b, 0x57ab27},     /* Zulus: green */
     {0x4b5fb7, 0x2b338f, 0x4b5fb7},     /* French: blue */
     {0x0f5b7b, 0x004367, 0x2f9baf},     /* Aztecs: dark teal */
-    {0x970000, 0x870000, 0xa70000},     /* Chinese: maroon */
-    {0xeb830b, 0xe3530f, 0xf3b707},     /* English: orange */
-    {0x8367b3, 0x6f3f87, 0xcfcfef},     /* Mongols: violet */
+    {0x7fe8b0, 0x3f9f77, 0x7fe8b0},     /* Chinese: mint (not a red: the barbarians') */
+    {0xff288c, 0x9f175f, 0xff288c, {0xcb67ab, 0x6f3f87, 0xcb67ab}},     /* English: hot pink */
+    {0xb43cff, 0x6f1fa7, 0xb43cff, {0x8367b3, 0x6f3f87, 0xcfcfef}},     /* Mongols: bright violet */
     {0x1f5b0f, 0x073b00, 0x4b9b23},     /* Celts: dark green */
     {0xffafaf, 0xc37b77, 0xdfc7d7},     /* Japanese: pink */
     {0x0f136f, 0x00005f, 0x2b338f},     /* Vikings: navy */
     {0xffff00, 0xf3b707, 0xffff00},     /* Spanish: yellow */
-    {0xcfa737, 0x9f731f, 0xefcb47},     /* Persians: gold */
-    {0x774717, 0x4b2b0b, 0xd37b2f},     /* Carthaginians: brown */
-    {0xcb67ab, 0x6f3f87, 0xcb67ab},     /* Sioux: magenta */
+    {0xc47854, 0x8b4f37, 0xc47854},     /* Persians: copper */
+    {0x6f3f87, 0x4b2b5b, 0x774f9f},     /* Carthaginians: purple */
+    {0x774717, 0x4b2b0b, 0xd37b2f},     /* Sioux: brown */
 };
 
-static int palette_nearest(unsigned rgb)
+/* The palette's entry nearest to rgb; to otherwise (0: none), if it has none near. */
+static int palette_nearest(unsigned rgb, unsigned otherwise)
 {
     const u8 *entry = (const u8 *)&game_palette_block.game_palette + 4;
     int best = 0, least = 1 << 30;
@@ -218,6 +222,8 @@ static int palette_nearest(unsigned rgb)
         if (d < least)
             least = d, best = i;
     }
+    if (least > 4000 && otherwise)
+        return palette_nearest(otherwise, 0);
     return best;
 }
 
@@ -238,9 +244,10 @@ void civ_looks_load(void)
     for (int civ = 1; civ < CIV_MAX; civ++) {
         CivColors *c = &civ_primary_colors_block.civ_colors[civ];
         unsigned rgb = tribe_colors[civ - 1].main;
-        c->primary = palette_nearest(rgb);
-        c->mid = palette_nearest(tribe_colors[civ - 1].dark);
-        c->secondary = palette_nearest(tribe_colors[civ - 1].bright);
+        const unsigned *other = tribe_colors[civ - 1].other;
+        c->primary = palette_nearest(rgb, other[0]);
+        c->mid = palette_nearest(tribe_colors[civ - 1].dark, other[1]);
+        c->secondary = palette_nearest(tribe_colors[civ - 1].bright, other[2]);
         for (int k = 0; k < 2; k++) {
             Sprite *flag = &editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][k];
             char key[64], white[64], cloth[64];

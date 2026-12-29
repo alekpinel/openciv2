@@ -90,11 +90,18 @@ static void see(int x, int y, int squares, int domain)
 }
 
 /* What the player sees now, worked out again if their units or cities are
-   not as they were; the squares that changed are noted. */
+   not as they were; the squares that changed are noted.  A unit on its way
+   from one square to the next has no place on the map (unit_stack_unlink):
+   until it arrives they see what they saw, or the land around it would go
+   dark and light again at each step. */
 static void sight_update(void)
 {
     int i, civ = *(i8 *)&human_civ;
     unsigned key = 2166136261u;
+    if (civ == sight_civ && map.area == sight_area)
+        for (i = 0; i < game.num_units; i++)
+            if (units[i].id != 0 && units[i].owner == civ && units[i].x < 0)
+                return;
     for (i = 0; i < game.num_units; i++)
         if (units[i].id != 0 && units[i].owner == civ && units[i].x >= 0)
             key = (key ^ (unsigned)(units[i].x | units[i].y << 10 | units[i].type << 20)) * 16777619u;
@@ -156,4 +163,28 @@ void map_sight_tile(MapView *view, int x, int y, int sx, int sy)
 {
     if (dimming() && sight_area == map.area && !in_sight[tile_number(x, y)])
         hd_map_dim((void *)view->bits, sx, sy, view->tile_width, view->tile_height, (const int *)&view->clip_left, 62);
+}
+
+/* A test's (harness/hd/hd-banners.txt): the squares in sight before, while
+   and after the player's first unit is off the map, as in a move. */
+void sight_probe(int)
+{
+    int n[3], unit = -1;
+    for (int i = 0; i < game.num_units && unit < 0; i++)
+        if (units[i].id != 0 && units[i].owner == *(i8 *)&human_civ && units[i].x >= 0)
+            unit = i;
+    if (unit < 0 || !dimming())
+        return;
+    int x = units[unit].x, y = units[unit].y;
+    for (int k = 0; k < 3; k++) {
+        if (k == 1)
+            units[unit].x = (i16)-200;
+        if (k == 2)
+            units[unit].x = (i16)x;
+        map_redraw_tile_all_views(x, y);
+        n[k] = 0;
+        for (int i = 0; i < map.area; i++)
+            n[k] += in_sight[i];
+    }
+    plat_log("sight probe: %d squares, %d in a move, %d after\n", n[0], n[1], n[2]);
 }

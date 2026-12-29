@@ -128,9 +128,9 @@ Unuoj de stako laývice
 @@openciv2.rule.StackSentry
 U gardostarigas la stakon
 @@openciv2.setup.civs21
-21 civilizoj (granda ludo)
+21 civilizoj
 @@openciv2.setup.civs14
-14 civilizoj (granda ludo)
+14 civilizoj
 @@openciv2.setup.huge
 Grandega (120x160 kvadratoj, por 21 civilizoj)
 @@openciv2.limits.title

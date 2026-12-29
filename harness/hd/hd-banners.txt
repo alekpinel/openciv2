@@ -23,3 +23,5 @@ wait 12000
 key x                       # zoom in
 wait 12000
 shot banners-03-zoomin
+call sight_probe 0           # hook.log: the same three numbers (a unit on its way keeps its view)
+wait 3000

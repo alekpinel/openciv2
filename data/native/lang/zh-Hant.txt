@@ -124,9 +124,9 @@ Shift+右鍵移動同類單位
 @@openciv2.rule.StackSentry
 U 讓整個堆疊警戒
 @@openciv2.setup.civs21
-21 個文明（大型遊戲）
+21 個文明
 @@openciv2.setup.civs14
-14 個文明（大型遊戲）
+14 個文明
 @@openciv2.setup.huge
 巨大（120x160 格，適合 21 個文明）
 @@openciv2.limits.title

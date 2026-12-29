@@ -39,6 +39,12 @@ static const KeyItem extra_keys[] = {
     {X_HOTKEY_LINES, "HotkeyUnderlines"}, {X_CITY_BANNERS, "CityBanners"}, {X_DIM_UNSEEN, "DimUnseen"},
 };
 
+/* Whether an addition is on where CIV.INI says nothing: all but these two. */
+int extra_on_by_default(const char *key)
+{
+    return strcmp(key, "HotkeyUnderlines") && strcmp(key, "DimUnseen");
+}
+
 /* The rule changes (extra_rule): off unless their key is set (=1; the
    limits: their value, 0 the original's; the Settings dialog,
    src/game/options.cpp, lists them again and shows the original's values
@@ -217,7 +223,7 @@ void extras_load(void)
         return;
     }
     for (i = 0; i < sizeof extra_keys / sizeof extra_keys[0]; i++)
-        if (extras_setting(extra_keys[i].key, extra_keys[i].item != X_HOTKEY_LINES))   /* (off by default) */
+        if (extras_setting(extra_keys[i].key, extra_on_by_default(extra_keys[i].key)))
             extras_enabled |= (uint64_t)1 << extra_keys[i].item;
     if (plat_replay) {  /* "1": the additions; "all": and the rule changes */
         char chosen[16];

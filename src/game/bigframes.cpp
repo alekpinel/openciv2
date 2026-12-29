@@ -284,6 +284,20 @@ static int setup_choose_opponents(Dialog &dlg,int pick_opponents,int &leader_i)
   return 0;
 }
 
+/* A dialog's last option to the top of its list (add_option puts each new one
+   at the bottom): the big games, above the original's choices. */
+static void option_to_front(Dialog *dlg)
+{
+  DialogOption *option = dlg->option_tail;
+  if (option == 0 || option->prev == 0) return;
+  dlg->option_tail = option->prev;
+  dlg->option_tail->next = 0;
+  option->prev = 0;
+  option->next = dlg->option_list;
+  dlg->option_list->prev = option;
+  dlg->option_list = option;
+}
+
 /* 0x0041ba52: new-game setup dialogs (difficulty, enemies, barbarity, ...).
  * Unwind funclet 0x0041d3f2 destroys the dialog object at EBP-0x320 (dlg). */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
@@ -338,8 +352,10 @@ i32 __cdecl setup_new_game_dialogs(int setup_mode)
         ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->show(1,6,4);
         dlg.load_game_section((const char *)str_enemies,1);
         if (big_game_offered()) {
-          dlg.add_option(extras_text("setup.civs21"),120,0);
           dlg.add_option(extras_text("setup.civs14"),113,0);
+          option_to_front(&dlg);
+          dlg.add_option(extras_text("setup.civs21"),120,0);
+          option_to_front(&dlg);
         }
         dlg.set_default_choice((int)prefs.enemies_choice);
         dlg.set_position(

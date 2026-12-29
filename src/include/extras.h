@@ -256,10 +256,12 @@ int extras_map_tiles_limit(void);
 int extras_cities_limit(void);
 int extras_units_limit(void);
 struct MapView;
+int extra_on_by_default(const char *key);
 int map_banners_on(void);       /* src/game/map_look.cpp: X45, X46 */
 void map_draw_city_banner(MapView *view, int city, int x, int y);
 void map_sight_begin(void);
 void map_sight_end(void);
+void sight_probe(int);            /* a test's (hd-banners.txt) */
 void map_sight_tile(MapView *view, int x, int y, int sx, int sy);
 /* B37 (docs/BUGS.md): the AI civ ai's emissary tells the player (civ human)
    that ai has ended their peace treaty (was_peace) or cease-fire */

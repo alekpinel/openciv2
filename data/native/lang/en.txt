@@ -123,9 +123,9 @@ Units of a stack in turn
 @@openciv2.rule.StackSentry
 U sentries the stack
 @@openciv2.setup.civs21
-21 Civilizations (big game)
+21 Civilizations
 @@openciv2.setup.civs14
-14 Civilizations (big game)
+14 Civilizations
 @@openciv2.setup.huge
 Huge   (120x160 squares, for 21 civilizations)
 @@openciv2.limits.title

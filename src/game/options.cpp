@@ -177,7 +177,7 @@ static void read_choices(Choices *c)
     for (i = 0; i < NRULES; i++)
         c->rule[i] = get_int(rules[i].key, 0) != 0;
     for (i = 0; i < NEXTRAS; i++)
-        c->extra[i] = get_int(extras[i].key, strcmp(extras[i].key, "HotkeyUnderlines") != 0) != 0;
+        c->extra[i] = get_int(extras[i].key, extra_on_by_default(extras[i].key)) != 0;
     /* the limits in force: the original's while off (0 or none) */
     year = get_int("RetirementYear", 0);
     if (year <= 0)
