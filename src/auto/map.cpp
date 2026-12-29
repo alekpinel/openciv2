@@ -6074,7 +6074,7 @@ static int map_tiles_valid(void)
   tile = map_data.tiles;
   for (i = 0; i < map.area; i++) {
     if ((10 < (tile->terrain & 0xf)) || (0x3f < tile->landmass) ||
-       ((7 < (tile->owner >> 4)) && ((tile->owner >> 4) != 0xf))) {
+       ((CIV_SLOTS - 1 < (tile->owner >> 4)) && ((tile->owner >> 4) != 0xf))) {
       return 0;
     }
     tile++;
@@ -6644,7 +6644,7 @@ void __cdecl tile_set_owner(int x,int y,int owner,int sync)
   char old_value;
   Tile *tile;
   
-  if ((owner < 0) || (8 < owner)) {
+  if ((owner < 0) || (CIV_SLOTS < owner)) {
     owner = 0xf;
   }
   tile = tile_at(x,y);

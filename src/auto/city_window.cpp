@@ -4183,7 +4183,7 @@ void __cdecl city_button_change(i32 control_id)
               city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
               if (-1 < cities[city].building) {
                 city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
-                build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + city2 * CIV_SIZE);
+                build_count = (char *)&civs[city2].units_in_production[cities[city].building];
                 *build_count = *build_count - 1;
               }
               city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
@@ -4191,7 +4191,7 @@ void __cdecl city_button_change(i32 control_id)
               city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
               if (-1 < cities[city].building) {
                 city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
-                build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + city2 * CIV_SIZE);
+                build_count = (char *)&civs[city2].units_in_production[cities[city].building];
                 *build_count = *build_count + 1;
               }
               city2 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();

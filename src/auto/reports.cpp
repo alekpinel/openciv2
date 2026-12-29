@@ -813,7 +813,7 @@ static void intel_draw_civ_heading(iptr civ3,iptr civ,int line_height,int &y2)
   attitude_level = diplo_attitude_level(diplo_eval.cur_attitude);
   text_append_lparen();
   text_append_string_id(attitude_names[attitude_level]);
-  if ((*(byte *)(civ * 4 + (iptr)((u8 *)&civs + 33) + civ3 * CIV_SIZE) & 0x20) == 0) {
+  if ((*(byte *)((byte *)&civs[civ3].treaties[civ] + 1) & 0x20) == 0) {
     if ((*(byte *)&civs[civ3].treaties[civ] & TREATY_ALLIANCE) == 0) {
       if ((*(byte *)&civs[civ3].treaties[civ] & TREATY_PEACE) == 0) {
         if ((*(byte *)&civs[civ3].treaties[civ] & TREATY_CEASEFIRE) != 0) {
@@ -981,7 +981,7 @@ static void intel_draw_contacts(iptr civ,int line_height,int &y2)
        ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CONTACT) != 0)) {
       text_clear();
       str_clear((char *)buf);
-      if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
+      if ((*(byte *)((byte *)&civs[civ].treaties[civ2] + 1) & 0x20) == 0) {
         if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
           if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) == 0) {
             if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CEASEFIRE) == 0) {
@@ -1347,7 +1347,7 @@ static void foreign_minister_add_row(Dialog &dlg,int civ,iptr civ2,int has_embas
   choice = diplo_attitude_level(diplo_eval.cur_attitude);
   text_append_lparen();
   text_append_string_id(attitude_names[choice]);
-  if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
+  if ((*(byte *)((byte *)&civs[civ].treaties[civ2] + 1) & 0x20) == 0) {
     if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
       if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) == 0) {
         if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CEASEFIRE) != 0) {
@@ -1611,7 +1611,7 @@ void __cdecl foreign_minister_show(int civ)
         /* BF-100, BF-103 (Peter Johnson's ledger): a choice that is not a civ
            (a row added to GAME.TXT's @REPORTFOREIGN) asks again (the
            original took it as a civ) */
-        if ((civ2 < 0) || (7 < civ2)) continue;
+        if ((civ2 < 0) || (CIV_SLOTS - 1 < civ2)) continue;
         if (dialog2.result_extra != 1) break;
         if ((((*(byte *)&civs[civ].treaties[civ2] & TREATY_EMBASSY) == 0) &&
             (has_embassy_wonder == 0)) && (game.reveal_map == '\0')) {
@@ -3904,7 +3904,7 @@ void ThroneRoomWindow::run_upgrade()
       throne_surface_wnd.wnd_blit_surface();
       win_dispatch_all_paints();
       if (throne_complete == 0) {
-        line = (char *)(chosen_item + (iptr)((u8 *)&civs + 1011) + throne_civ * CIV_SIZE);
+        line = (char *)&civs[throne_civ].throne_room[chosen_item];
         *line = *line + 1;
       }
       else {
@@ -5314,7 +5314,7 @@ i32 __cdecl council_military_advice(int civ,i32 era)
     war_count = 0;
     for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if (civ != civ2) {
-        if ((*(byte *)(civ2 * 4 + (iptr)((u8 *)&civs + 33) + civ * CIV_SIZE) & 0x20) != 0) {
+        if ((*(byte *)((byte *)&civs[civ].treaties[civ2] + 1) & 0x20) != 0) {
           war_count++;
         }
         if (air_strength[civ] < air_strength[civ2]) {
@@ -5556,7 +5556,7 @@ i32 __cdecl council_foreign_advice(int civ,int era)
       if ((*(byte *)&civs[civ].treaties[other_civ] & TREATY_ALLIANCE) != 0) {
         alliance_count++;
       }
-      if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + other_civ * 4) & 0x20) != 0) {
+      if ((*(byte *)((byte *)&civs[civ].treaties[other_civ] + 1) & 0x20) != 0) {
         war_count++;
       }
       if ((((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_EMBASSY) != 0) ||

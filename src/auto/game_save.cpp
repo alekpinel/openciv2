@@ -284,7 +284,7 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
       dbg_logf_int2((const char *)&str_load_gpk_fixing_up_game_enemies_d_incons_2,(uint)game.num_enemies,(uint)game.civs_alive);
       game.num_enemies = (u8)enemy_count;
     }
-    nread = _fread(civ_names,0x790,1,file);
+    nread = _fread(civ_names,sizeof civ_names,1,file);
     if (nread == 0) {
       return 0;
     }
@@ -341,11 +341,11 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
       dbg_logf_int2((const char *)&str_load_gpk_fixing_up_game_enemies_d_incons,(uint)game.num_enemies,(uint)game.civs_alive);
       game.num_enemies = (u8)enemy_count;
     }
-    nread = _fread(civ_names,0x790,1,file);
+    nread = _fread(civ_names,sizeof civ_names,1,file);
     if (nread == 0) {
       return 0;
     }
-    nread = _fread(civs,0x2ca0,1,file);
+    nread = _fread(civs,sizeof civs,1,file);
     if (nread == 0) {
       return 0;
     }
@@ -619,25 +619,25 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
       if ((is_scenario != 0) || ((game.game_flags & GAME_SCENARIO) != 0)) {
         for (civ = 1; civ < CIV_SLOTS; civ++) {
           if (-1 < leaders[civs[civ].tribe].adjective) {
-            str_clear((char *)(civ * 0xf2 + (iptr)((u8 *)&civ_names + 50)));
+            str_clear(civ_names[civ].adjective);
             str_append_string_id(civ_names[civ].adjective,
                                (int)leaders[civs[civ].tribe].adjective);
           }
           if (-1 < leaders[civs[civ].tribe].plural) {
-            str_clear((char *)(civ * 0xf2 + (iptr)((u8 *)&civ_names + 26)));
+            str_clear(civ_names[civ].tribe_name);
             str_append_string_id(civ_names[civ].tribe_name,
                                (int)leaders[civs[civ].tribe].plural);
           }
           if (-1 < leaders[civs[civ].tribe].leader_name) {
-            str_clear((char *)(civ * 0xf2 + (iptr)((u8 *)&civ_names + 2)));
+            str_clear(civ_names[civ].leader_name);
             str_append_string_id(civ_names[civ].leader_name,
                                (int)leaders[civs[civ].tribe].leader_name);
           }
         }
       }
       nwritten = _fwrite(&game,0x14a,1,file);
-      if (((((((nwritten != 0) && (nwritten = _fwrite(civ_names,0x790,1,file), nwritten != 0)) &&
-             (nwritten = _fwrite(civs,0x2ca0,1,file), nwritten != 0)) &&
+      if (((((((nwritten != 0) && (nwritten = _fwrite(civ_names,sizeof civ_names,1,file), nwritten != 0)) &&
+             (nwritten = _fwrite(civs,sizeof civs,1,file), nwritten != 0)) &&
             ((rc = map_write(file,0), rc == 0 &&
              (nwritten = _fwrite(map_data.coarse[0],(int)map.quarter_w * (int)map.quarter_h,1,file),
              nwritten != 0)))) &&
@@ -675,7 +675,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             }
             game.player_civ = (byte)civ;
           }
-          nwritten = _fwrite(power_graph_history_block.power_graph_history,0x4b0,1,file);
+          nwritten = _fwrite(power_graph_history_block.power_graph_history,150 * CIV_SLOTS,1,file);
           if (nwritten != 0) {
             saved_screen_rect_block.saved_screen_rect[0] = caption_small_font_block.screen_rect[0];
             saved_screen_rect_block.saved_screen_rect_top = caption_small_font_block.screen_rect_top;

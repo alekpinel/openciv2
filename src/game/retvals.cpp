@@ -538,7 +538,7 @@ int __cdecl save_read_game(char *path)
       }
     }
   }
-  count_read = _fread(power_graph_history_block.power_graph_history,0x4b0,1,_File);
+  count_read = _fread(power_graph_history_block.power_graph_history,150 * CIV_SLOTS,1,_File);
   if ((count_read == 0) || (count_read = _fread(((i16 *)&grey_palette_block.save_layout_record),0x6a,1,_File), count_read == 0)) return status;
   save_unpack_layout_rects();
   ui_flush_input();

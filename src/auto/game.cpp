@@ -1665,7 +1665,7 @@ void __cdecl game_advance_turn(int civ)
   }
   civ2 = 1;
   while( true ) {
-    if (7 < civ2) {
+    if (CIV_SLOTS - 1 < civ2) {
       return;
     }
     result = civ_spaceship_launched(civ2);
@@ -3362,7 +3362,7 @@ void __cdecl game_accelerated_start(int extra_level)
   }
   civ = 1;
   do {
-    if (7 < civ) {
+    if (CIV_SLOTS - 1 < civ) {
       game.turn = ((short)extra_level * 4 + 4) * 5 + 1;
       return;
     }

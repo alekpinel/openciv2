@@ -243,7 +243,7 @@ static int setup_choose_opponents(Dialog &dlg,int pick_opponents,int &leader_i)
     opp_number = 0;
     leader_i = 1;
     do {
-      if (7 < leader_i) break;
+      if (CIV_SLOTS - 1 < leader_i) break;
       if (((1 << ((byte)leader_i & 0x1f) & (uint)game.human_players) == 0) &&
          ((1 << ((byte)leader_i & 0x1f) & (uint)game.civs_alive) != 0)) {
         opp_number = opp_number + 1;

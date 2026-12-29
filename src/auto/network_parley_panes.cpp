@@ -2553,7 +2553,7 @@ void ParleyWindow::add_status_pane(int side,u32 side_x)
   if ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_ALLIANCE) == 0) {
     if ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_PEACE) == 0) {
       if ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_CEASEFIRE) == 0) {
-        if ((*(byte *)(human_civ[0] * CIV_SIZE + (iptr)((u8 *)&civs + 33) + other_civ * 4) & 0x20) == 0) {
+        if ((*(byte *)((byte *)&civs[human_civ[0]].treaties[other_civ] + 1) & 0x20) == 0) {
           label = (iptr)(label_string(label_table.string_ids[0x2fb]));
           text_append((const char *)label);
         }

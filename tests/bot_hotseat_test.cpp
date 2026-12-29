@@ -19,6 +19,7 @@
 #include <vector>
 #define EXTERN_C extern "C"
 #define GAME_SCENARIO 0x40
+#define CIV_SLOTS 8
 static struct { int multiplayer, turn, year, game_flags; } game;
 static struct { unsigned char flags[2]; int max_turns, objective_civ, victory_thresholds[1], marginal_victory_score,
     marginal_defeat_score, decisive_defeat_score; } scenario;

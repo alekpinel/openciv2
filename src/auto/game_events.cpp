@@ -738,7 +738,7 @@ i32 ScenarioEvents::action_change_money(ScenarioEvent *event)
   else {
     civ = event->money_receiver_civ;
   }
-  if ((civ < 1) || (7 < civ)) {
+  if ((civ < 1) || (CIV_SLOTS - 1 < civ)) {
     result = 0;
   }
   else if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0) {
@@ -822,11 +822,11 @@ i32 ScenarioEvents::action_make_aggression(ScenarioEvent *event)
   else {
     civ = event->aggression_whom_civ;
   }
-  if (((civ < 1) || (7 < civ)) ||
+  if (((civ < 1) || (CIV_SLOTS - 1 < civ)) ||
      ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0)) {
     result = 0;
   }
-  else if (((civ2 < 1) || (7 < civ2)) ||
+  else if (((civ2 < 1) || (CIV_SLOTS - 1 < civ2)) ||
           ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) == 0)) {
     result = 0;
   }
@@ -855,7 +855,7 @@ i32 ScenarioEvents::action_destroy_civ(ScenarioEvent *event)
   else {
     civ = event->destroy_civ;
   }
-  if (((civ < 1) || (7 < civ)) ||
+  if (((civ < 1) || (CIV_SLOTS - 1 < civ)) ||
      ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0)) {
     result = 0;
   }
@@ -889,7 +889,7 @@ i32 ScenarioEvents::action_give_tech(ScenarioEvent *event)
   else {
     civ = event->give_tech_civ;
   }
-  if (((civ < 1) || (7 < civ)) ||
+  if (((civ < 1) || (CIV_SLOTS - 1 < civ)) ||
      ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0)) {
     result = 0;
   }

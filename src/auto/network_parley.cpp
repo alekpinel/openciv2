@@ -2217,7 +2217,7 @@ void ParleyWindow::chat_receive_message(int civ,int civ2,int is_private,const ch
   for (listener = 1; listener < CIV_SLOTS; listener++) {
     if ((((listener != civ) && (human_civ[0] != listener)) &&
         ((1 << ((byte)listener & 0x1f) & (uint)game.human_players) != 0)) &&
-       ((*(byte *)(listener * CIV_SIZE + (iptr)((u8 *)&civs + 35) + human_civ[0] * 4) & 1) != 0)) {
+       ((*(byte *)((byte *)&civs[listener].treaties[human_civ[0]] + 3) & 1) != 0)) {
       net_send_message(NM_CHAT,net.net_slots[net.net_civ_slots[listener]].id,
                          civ,civ2,1,0,0,0,message,0);
     }
@@ -2415,7 +2415,7 @@ i32 __cdecl chat_input_on_key(i32 control,int key)
               if ((((1 << ((byte)count & 0x1f) & (uint)game.human_players) != 0) &&
                   (human_civ[0] != count)) &&
                  ((count != civ &&
-                  ((*(byte *)(count * CIV_SIZE + (iptr)((u8 *)&civs + 35) + human_civ[0] * 4) & 1) != 0)))) {
+                  ((*(byte *)((byte *)&civs[count].treaties[human_civ[0]] + 3) & 1) != 0)))) {
                 if (chat_wnd_block.remain_anonymous == 0) {
                   relay_sender = human_civ[0];
                 }
@@ -2436,7 +2436,7 @@ i32 __cdecl chat_input_on_key(i32 control,int key)
           if ((((1 << ((byte)count & 0x1f) & (uint)game.human_players) != 0) &&
               (human_civ[0] != count)) &&
              (((int)wnd2->other_civ != count &&
-              ((*(byte *)(count * CIV_SIZE + (iptr)((u8 *)&civs + 35) + human_civ[0] * 4) & 1) != 0)))) {
+              ((*(byte *)((byte *)&civs[count].treaties[human_civ[0]] + 3) & 1) != 0)))) {
             net_send_message(NM_CHAT,net.net_slots[net.net_civ_slots[count]].id
                                ,human_civ[0],wnd2->other_civ,1,0,0,0,(const char *)(*(char * *)&chat.input_buffer),
                                0);
@@ -3572,9 +3572,9 @@ void __cdecl parley_cede_city(uptr city,int civ)
       }
       else if ((cities[city].x == units[unit].x) && (cities[city].y == units[unit].y))
       {
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
+        count_ptr = (char *)&civs[civ].units_active[units[unit].type];
         *count_ptr = *count_ptr + 1;
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * CIV_SIZE);
+        count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
         *count_ptr = *count_ptr - 1;
         units[unit].owner = (byte)civ;
         units[unit].home_city = -1;
@@ -3705,9 +3705,9 @@ void __cdecl parley_transfer_units(int civ,ParleyOfferItem *items)
       }
       result = parley_find_unit_drop_tile(unit,&x2,&y2,civ,0);
       if (result != 0) {
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
+        count_ptr = (char *)&civs[civ].units_active[units[unit].type];
         *count_ptr = *count_ptr + 1;
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * CIV_SIZE);
+        count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
         *count_ptr = *count_ptr - 1;
         units[unit].owner = (i8)civ;
         units[unit].home_city = -1;

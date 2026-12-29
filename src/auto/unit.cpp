@@ -818,7 +818,7 @@ void __cdecl units_reset_for_turn(int civ)
         units[unit].aux_timer += 0xff;
         if (units[unit].aux_timer == '\0') {
           units[unit].flags = units[unit].flags & ~UNITF_SPY_ON_MISSION;
-          spy_flags = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
+          spy_flags = (uint *)&civs[civ].treaties[(char)units[unit].counter];
           *spy_flags = *spy_flags & 0xfeffffff;
           spy_try_escape(unit,0,(int)(char)units[unit].counter);
         }
@@ -2831,7 +2831,7 @@ void __cdecl unit_cmd_pillage(void)
           if (city != 0) {
             return;
           }
-          if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
+          if ((*(byte *)((byte *)&civs[civ].treaties[civ2] + 1) & 0x20) == 0) {
             diplo_declare_war(civ,civ2,-1);
           }
         }
@@ -3120,7 +3120,7 @@ void __cdecl unit_cmd_airlift(void)
                 threat = threat_count;
                 if (((units[unit].id != 0) && (units[unit].owner != civ)) &&
                    ((unit_types[units[unit].type].role == ROLE_AIR_SUPERIORITY &&
-                    ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + units[unit].owner * 4) & 0x20) != 0)
+                    ((*(byte *)((byte *)&civs[civ].treaties[units[unit].owner] + 1) & 0x20) != 0)
                     ))) {
                   max_moves = unit_max_moves(unit);
                   move_mult = (uint)cosmic.road_move_mult;
@@ -3672,7 +3672,7 @@ void __cdecl unit_stack_link(int unit,int x,int y,int sync)
         map_tile = tile_at(x,y);
         map_tile->improvements = map_tile->improvements | TILE_UNIT;
         civ = (int)units[unit].owner;
-        if ((civ < 0) || (8 < civ)) {
+        if ((civ < 0) || (CIV_SLOTS < civ)) {
           civ = 0xf;
         }
         map_tile = tile_at(x,y);
@@ -3905,7 +3905,7 @@ int __cdecl unit_create(int unit_type,uptr civ,int x,int y)
     if ((char)unit_types[unit_type].role < 5) {
       civs[civ].num_military_units++;
     }
-    type_count = (char *)(unit_type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
+    type_count = (char *)&civs[civ].units_active[unit_type];
     *type_count = *type_count + 1;
     civ_unit_counts_block.civ_unit_totals[civ] = civ_unit_counts_block.civ_unit_totals[civ] + 1;
     units[unit].type = (u8)unit_type;
@@ -4039,7 +4039,7 @@ void __cdecl unit_delete(int unit,int update_ui)
           civs[civ].num_military_units--;
         }
         if (*(char *)&civs[civ].units_active[units[unit].type] != '\0') {
-          type_count = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
+          type_count = (char *)&civs[civ].units_active[units[unit].type];
           *type_count = *type_count - 1;
         }
         if (civ_unit_counts_block.civ_unit_totals[civ] != 0) {

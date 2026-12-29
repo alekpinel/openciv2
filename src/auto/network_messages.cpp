@@ -1540,9 +1540,9 @@ void NetSession::recv_unit_bribed(int *msg,MsgArgs &a)
   unit5 = a.unit;
   civ = units[a.unit].owner;
   civs[a.civ3].gold -= a.unit3;
-  type_count = (char *)(units[a.unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
+  type_count = (char *)&civs[civ].units_active[units[a.unit].type];
   *type_count = *type_count - 1;
-  type_count = (char *)(units[a.unit].type + (iptr)((u8 *)&civs + 216) + a.civ3 * CIV_SIZE);
+  type_count = (char *)&civs[a.civ3].units_active[units[a.unit].type];
   *type_count = *type_count + 1;
   civs[a.civ3].subversion_count++;
   new_owner = (i8)a.civ3;

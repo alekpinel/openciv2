@@ -176,7 +176,7 @@ void __cdecl unit_kill_in_combat(int unit,int unit2,int x,int y)
   char *lost_count_ptr;
   
   if (*(char *)&civs[units[unit].owner].units_lost[units[unit].type] != -1) {
-    lost_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 278) + units[unit].owner * CIV_SIZE);
+    lost_count_ptr = (char *)&civs[units[unit].owner].units_lost[units[unit].type];
     *lost_count_ptr = *lost_count_ptr + 1;
   }
   if ((units[unit].owner == human_civ[0]) || (game.multiplayer < 3)) {
@@ -305,9 +305,9 @@ i32 __cdecl unit_nuclear_attack(int civ,int x,int y,int check_sdi)
     unit = map_in_bounds(x2,dy + y);
     if ((unit != 0) && (unit = tile_first_unit(x2,dy + y), -1 < unit)) {
       if (units[unit].owner != civ) {
-        treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + units[unit].owner * CIV_SIZE);
+        treaty_ptr = (uint *)&civs[units[unit].owner].treaties[civ];
         *treaty_ptr = *treaty_ptr | 0x110;
-        treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + units[unit].owner * 4);
+        treaty_ptr = (uint *)&civs[civ].treaties[units[unit].owner];
         *treaty_ptr = *treaty_ptr | 0x20000;
         civ_adjust_attitude(units[unit].owner,civ,100);
       }
@@ -415,7 +415,7 @@ static void unit_resolve_attack_break_treaty(iptr unit,uptr civ,uptr civ2,byte c
      (((*(byte *)&civs[civ2].treaties[civ] & (TREATY_CEASEFIRE | TREATY_PEACE)) == 0 &&
       ((((*(byte *)&civs[civ2].treaties[civ] & TREATY_CONTACT) == 0 &&
         ((*(byte *)&civs[civ].treaties[civ2] & TREATY_BROKEN) == 0)) ||
-       ((*(byte *)(civ2 * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ * 4) & 0x20) != 0)))))) {
+       ((*(byte *)((byte *)&civs[civ2].treaties[civ] + 1) & 0x20) != 0)))))) {
     if (((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) != 0) ||
        ((*(byte *)&civs[civ2].treaties[civ] & TREATY_PEACE) != 0)) {
       if (game.multiplayer < 3) {
@@ -1028,7 +1028,7 @@ static void unit_resolve_attack_veterans(iptr unit,iptr unit2,uptr civ,uptr civ2
   int def_vet_roll;
   int att_vet_roll;
   if (attacker_won == 0) {
-    kill_count_ptr = (char *)(civ2 + (iptr)((u8 *)&civs + 80) + civ * CIV_SIZE);
+    kill_count_ptr = (char *)&civs[civ].aggression_counter[civ2];
     *kill_count_ptr = *kill_count_ptr + 1;
     if (defense2 + attack_power == 1 || defense2 + attack_power - 1 < 0) {
       def_vet_roll = 0;

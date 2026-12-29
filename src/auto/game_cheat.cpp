@@ -987,16 +987,16 @@ void __cdecl cheat_edit_king(void)
             else {
               diplo_set_treaty_flags(civ,civ2,0x2000);
             }
-            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
+            treaty_ptr = (uint *)&civs[civ].treaties[civ2];
             *treaty_ptr = *treaty_ptr & 0xffffff6f;
             choice = dlg_check_get(5);
             if (choice != 0) {
-              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
+              treaty_ptr = (uint *)&civs[civ].treaties[civ2];
               *treaty_ptr = *treaty_ptr | 0x10;
             }
             choice = dlg_check_get(6);
             if (choice != 0) {
-              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
+              treaty_ptr = (uint *)&civs[civ].treaties[civ2];
               *treaty_ptr = *treaty_ptr | 0x80;
             }
           }

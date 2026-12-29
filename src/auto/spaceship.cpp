@@ -1623,14 +1623,14 @@ void __cdecl spaceship_launch(int civ)
             diplo_set_treaty_flags(civ,civ2,0x10000);
           }
           else {
-            treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+            treaty = (uint *)&civs[civ2].treaties[civ];
             *treaty = *treaty | 0x20;
           }
         }
         else if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
-          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+          treaty = (uint *)&civs[civ2].treaties[civ];
           *treaty = *treaty & 0xffffffd9;
-          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+          treaty = (uint *)&civs[civ2].treaties[civ];
           *treaty = *treaty | 0x80840;
           if (bugfix_state(37)) {  /* B37 */
             /* the AI's treaty with the launching player ends on both sides,
@@ -1644,7 +1644,7 @@ void __cdecl spaceship_launch(int civ)
           }
         }
         else {
-          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+          treaty = (uint *)&civs[civ2].treaties[civ];
           *treaty = *treaty | 0x20;
         }
       }
@@ -1966,7 +1966,7 @@ int __cdecl spaceship_add_part(int civ,int group)
         }
       }
     }
-    part_ptr = (short *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 1032) + part * 2);
+    part_ptr = (short *)&civs[civ].spaceship_parts[part];
     *part_ptr = *part_ptr + 1;
     spaceship_calc_stats(civ,0);
     if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) {

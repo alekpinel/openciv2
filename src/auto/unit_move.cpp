@@ -156,13 +156,13 @@ static void unit_move_dir_expel_notify(iptr unit2,uptr civ,uptr civ2,byte civ3)
                          ((rnd ^ sign) - sign & 3 ^ sign) - sign);
     }
     else if ((*(byte *)&civs[civ2].treaties[civ] & TREATY_HOSTILE_INTENT) == 0) {
-      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+      treaty = (uint *)&civs[civ2].treaties[civ];
       *treaty = *treaty | 0x20;
     }
     else {
-      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+      treaty = (uint *)&civs[civ2].treaties[civ];
       *treaty = *treaty & 0xffffffd9;
-      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
+      treaty = (uint *)&civs[civ2].treaties[civ];
       *treaty = *treaty | 0x40;
     }
   }
@@ -351,7 +351,7 @@ static void unit_move_dir_landing_alert(iptr unit,uptr civ,uptr civ2,iptr x2,int
        (unit_types[units[unit].type].domain == DOMAIN_LAND)) &&
       ((city3 = tile_landmass(x2,y2),
        *(short *)&civs[civ].continent_military[city3] == 0 &&
-       (continent_count = (short *)(city3 * 2 + (iptr)((u8 *)&civs + 402) + civ * CIV_SIZE), *continent_count = *continent_count + 1,
+       (continent_count = (short *)&civs[civ].continent_military[city3], *continent_count = *continent_count + 1,
        (*(byte *)&civs[civ].treaties[civ2] & (TREATY_CEASEFIRE | TREATY_PEACE)) == 0)))) &&
      ((city3 = city_find_nearest(x3,y3,-1,0xffffffff,-1), 0 < city3 &&
       ((cities[city3].owner == (*(i8 *)&human_civ) && (autoplay.active == 0)))))) {
@@ -1265,7 +1265,7 @@ static int unit_move_dir_step(UnitMoveDir *m)
   }
   if (((unit_domain == DOMAIN_LAND) && (src_is_ocean != 0)) && (dst_is_ocean == 0)) {
     city3 = tile_landmass(x2,y2);
-    continent_count = (short *)(city3 * 2 + (iptr)((u8 *)&civs + 402) + civ * CIV_SIZE);
+    continent_count = (short *)&civs[civ].continent_military[city3];
     *continent_count = *continent_count + 1;
   }
   if ((-1 < (int)city) && (civ2 != civ)) {
