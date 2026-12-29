@@ -443,15 +443,15 @@ static void unit_resolve_attack_break_treaty(iptr unit,uptr civ,uptr civ2,byte c
         for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
           if ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) {
             if (civ == civ3) {
-              *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 1;
+              civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) = 1;
             }
             else if (civ2 == civ3) {
-              *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 1;
+              civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) = 1;
             }
             else if (game.reveal_map != '\0') {
-              *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 1;
+              civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) = 1;
             }
-            if (*(int *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) != 0) {
+            if (civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) != 0) {
               show_treaty_msg = 1;
             }
           }
@@ -462,12 +462,12 @@ static void unit_resolve_attack_break_treaty(iptr unit,uptr civ,uptr civ2,byte c
                ((*(byte *)&civs[civ3].treaties[civ2] & TREATY_ALLIANCE) == 0)) {
               if ((civ != civ3) &&
                  ((*(byte *)&civs[civ3].treaties[civ] & TREATY_ALLIANCE) != 0)) {
-                *(i32 *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) = 2;
+                civ_word<2>((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212,civ3) = 2;
                 ally_warning = 2;
               }
             }
             else {
-              *(i32 *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) = 1;
+              civ_word<2>((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212,civ3) = 1;
               ally_warning = 1;
             }
           }
@@ -1109,7 +1109,7 @@ static void unit_resolve_attack_remove_loser(iptr unit,iptr unit2,uptr civ,uptr 
           if (city2 != 0) {
             show_treaty_msg = 0;
             for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
-              *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 0;
+              civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) = 0;
             }
           }
         }
@@ -1210,7 +1210,7 @@ static void unit_resolve_attack_treaty_messages(uptr civ,uptr civ2,byte civ5,int
     }
     else if (autoplay.active == 0) {
       for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
-        if (*(int *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) != 0) {
+        if (civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) != 0) {
           if (human_civ[0] == civ3) {
             popup_game((const char *)&str_cancelpeace_5);
           }
@@ -1219,9 +1219,9 @@ static void unit_resolve_attack_treaty_messages(uptr civ,uptr civ2,byte civ5,int
                                ,2,0,0,0);
           }
         }
-        if ((*(int *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) != 0) && (autoplay.active == 0)) {
+        if ((civ_word<2>((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212,civ3) != 0) && (autoplay.active == 0)) {
           if (human_civ[0] == civ3) {
-            if (*(int *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) == 1) {
+            if (civ_word<2>((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212,civ3) == 1) {
               popup_game((const char *)&str_allyunderattack_3);
               diplo_ally_demand_help(civ2,civ);
             }
@@ -1229,7 +1229,7 @@ static void unit_resolve_attack_treaty_messages(uptr civ,uptr civ2,byte civ5,int
               popup_game((const char *)&str_allyattacking_3);
             }
           }
-          else if (*(int *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) == 1) {
+          else if (civ_word<2>((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212,civ3) == 1) {
             net_send_text_args(0x3b,net.net_slots[net.net_civ_slots[civ3]].id
                                ,2,0,0,0);
             if ((1 << (civ5 & 0x1f) & (uint)game.human_players) == 0) {
@@ -1413,8 +1413,8 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
   explosion_kind = 0;
   result = 1;
   for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
-    *(i32 *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) = 0;
-    *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 0;
+    civ_word<2>((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212,civ3) = 0;
+    civ_word<1>(sprite_picker_sprite_block.combat_kill_count_rest,civ3) = 0;
   }
   civ4 = units[unit].owner;
   civ = (uptr)(char)civ4;

@@ -219,6 +219,14 @@ holds a hash of each screenshot's pixels and of the `rand()` trace, `NAME.rand.g
   civilization, and each civilization's cities, citizens, units, units lost, treaties and
   attitudes.  Played over the same seeds with a fix off and on (`CIV2_TEST_FIXES=1`,
   `CIV2_TEST_SETTINGS=Fix.B45=0`), it measures what the fix changes (docs/BUGS.md, B43 to B50).
+* `CIV2_TEST_TIMERS=1` in a replay queues one message per timer at most, as in play: a long game
+  the computer plays would otherwise pile up tens of thousands, each looked at again and again.
+* Big games (docs/EXTRAS.md; `src/include/bigcivs.h`): `CIV2_CIVS=21` makes a replay's new game
+  one of 21 civilizations, `CIV2_TEST_BIG=1` shows the setup's own choices in a replay.
+  `harness/hd/hd-bigcivs.txt` takes them, shows every civilization and the reports, saves and
+  loads.  What a civilization's record has for each other civilization is in the record for the
+  first eight and in tables beside it for the rest: code uses `CIV_SLOTS`, `CIV_MAX` and the
+  fields by name, never eight or a byte's bits.
 * Each run's screenshots (PNG) and logs are in `run/extras-NAME`.  On a failure the suite names
   the screenshots that differ and the first `rand()` call that does, and writes
   `run/report-extras-NAME/index.html`: the differences from the blessed screenshots where this

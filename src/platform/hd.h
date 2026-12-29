@@ -165,6 +165,7 @@ void hd_copy_end(void *dst_bits, void *src_bits, int dx, int dy, int sx, int sy,
    pack's picture KEY in the rectangle x, y, w x h (surface pixels,
    fractional), fitted inside it keeping its proportions (contain) or
    stretched; 0 if the pack has none (nothing drawn). */
+void hd_tinted_picture(const char *key, const char *white, const char *blue, unsigned rgb);
 int hd_picture(void *bits, const char *key, double x, double y, double w, double h, int contain);
 /* The pack's picture's proportions (its size in the game's pixels): 0 none. */
 int hd_picture_size(const char *key, int *w, int *h);

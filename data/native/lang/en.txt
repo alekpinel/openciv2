@@ -122,6 +122,12 @@ Workers hand over their work
 Units of a stack in turn
 @@openciv2.rule.StackSentry
 U sentries the stack
+@@openciv2.setup.civs21
+21 Civilizations (big game)
+@@openciv2.setup.civs14
+14 Civilizations (big game)
+@@openciv2.setup.huge
+Huge   (120x160 squares, for 21 civilizations)
 @@openciv2.limits.title
 Limits
 @@openciv2.limits.intro

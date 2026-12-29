@@ -121,6 +121,12 @@ Arbeiter übergeben ihre Arbeit
 Einheiten eines Stapels reihum
 @@openciv2.rule.StackSentry
 U stellt den Stapel auf Wache
+@@openciv2.setup.civs21
+21 Zivilisationen (großes Spiel)
+@@openciv2.setup.civs14
+14 Zivilisationen (großes Spiel)
+@@openciv2.setup.huge
+Riesig (120x160 Felder, für 21 Zivilisationen)
 @@openciv2.limits.title
 Grenzwerte
 @@openciv2.limits.intro

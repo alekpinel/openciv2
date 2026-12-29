@@ -353,6 +353,12 @@ void hd_sprite_pixels_shown(Sprite *sprite, DibSurface *s, int x, int y, const R
 static int pack_tint(int colour)
 {
     int k;
+    if (big_game) {     /* (civ_looks_load made them) */
+        for (k = 1; k < CIV_SLOTS; k++)
+            if (((civ_primary_colors_block.civ_colors[k].primary ^ colour) & 255) == 0)
+                return 1000 + k;
+        return -1;
+    }
     for (k = 0; k < 8; k++)
         if ((civ_primary_colors_block.civ_colors[k].primary & 255) == (colour & 255) ||
             (civ_primary_colors_block.civ_colors[k].mid & 255) == (colour & 255))

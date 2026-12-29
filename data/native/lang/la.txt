@@ -122,6 +122,12 @@ Operarii opus suum tradunt
 Unitates acervi per vices
 @@openciv2.rule.StackSentry
 U acervum in excubiis ponit
+@@openciv2.setup.civs21
+21 gentes (ludus magnus)
+@@openciv2.setup.civs14
+14 gentes (ludus magnus)
+@@openciv2.setup.huge
+Ingens (120x160 quadra, gentibus 21)
 @@openciv2.limits.title
 Limites
 @@openciv2.limits.intro

@@ -124,6 +124,12 @@ Shift+δεξί κλικ μετακινεί τον τύπο
 Μονάδες στοίβας εκ περιτροπής
 @@openciv2.rule.StackSentry
 U: επιφυλακή όλης της στοίβας
+@@openciv2.setup.civs21
+21 Πολιτισμοί (μεγάλο παιχνίδι)
+@@openciv2.setup.civs14
+14 Πολιτισμοί (μεγάλο παιχνίδι)
+@@openciv2.setup.huge
+Τεράστιος (120x160 τετράγωνα, για 21 πολιτισμούς)
 @@openciv2.limits.title
 Όρια
 @@openciv2.limits.intro

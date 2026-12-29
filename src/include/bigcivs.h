@@ -71,6 +71,13 @@ template <class T, int TAG> struct CivTab {
     const T &operator[](int civ) const { return civ < CIV_BASE || !big_game ? ((T *)this)[civ] : high[civ - CIV_BASE]; }
 };
 
+/* A number for each civilization at a place that isn't a table of its own. */
+template <int TAG> i32 &civ_word(void *base, int civ)
+{
+    static i32 high[CIV_MORE];
+    return civ < CIV_BASE || !big_game ? ((i32 *)base)[civ] : high[civ - CIV_BASE];
+}
+
 /* A sample of the power graph. */
 int graph_row_of(const void *row);
 struct GraphRow {
@@ -104,6 +111,11 @@ void civ_looks_load(void);
 void setup_big_game(int num_enemies);
 int setup_big_choice(int num_enemies);
 int big_game_asked(void);
+struct CasualtyEntry &casualty_at(int civ, int i);      /* the losses, 300 for each civilization */
+int civ_edge_color(int civ, int usual);
+int big_game_offered(void);     /* whether the new game's dialogs offer it */
+void big_probe(int);
+void big_meet_probe(int);
 
 /* A big game's saved parts: 1 after the header, 2 after the cities. */
 #define SAVE_BIG 0x42           /* the version its files say */

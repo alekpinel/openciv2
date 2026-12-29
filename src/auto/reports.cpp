@@ -976,9 +976,15 @@ static void intel_draw_contacts(iptr civ,int line_height,int &y2)
   char buf[256];  /* BF-044 (Peter Johnson's ledger): the original's 80, less
                      than a label */
 
+  int shown = 0, pass;
+
+  /* (a big game: wars, alliances and other treaties first, as many as leave
+     room for the advances) */
+  for (pass = 0; pass < (big_game ? 2 : 1); pass++)
   for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     if (((civ2 != civ) && ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0)) &&
        ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CONTACT) != 0)) {
+      if (big_game && ((((civs[civ].treaties[civ2] & (TREATY_WAR | TREATY_ALLIANCE | TREATY_PEACE | TREATY_CEASEFIRE)) != 0) != (pass == 0)) || 7 < ++shown)) continue;
       text_clear();
       str_clear((char *)buf);
       if ((*(byte *)((byte *)&civs[civ].treaties[civ2] + 1) & 0x20) == 0) {
@@ -1877,7 +1883,7 @@ void __cdecl powergraph_show(void)
             prev_y = point_y;
           }
           gfx_draw_line_color(&graph_wnd,prev_x + origin_x2 + 9,(origin_y2 - prev_y) + 0x171,
-                             point_x + origin_x2 + 9,(origin_y2 - point_y) + 0x171,0x12);
+                             point_x + origin_x2 + 9,(origin_y2 - point_y) + 0x171,civ_edge_color(civ,0x12));
           prev_x = point_x;
           prev_y = point_y;
         }
@@ -1890,10 +1896,15 @@ void __cdecl powergraph_show(void)
       if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) ||
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_at_start) != 0)) {
         civ_color = civ_color_primary(civ);
-        text_set_colors(civ_color,10,2,1);
+        text_set_colors(big_game ? 0x1d : civ_color,10,2,1);
         next_row = legend_row + 1;
         text_y = legend_row * 0xe + origin_y2 + 1;
         text_x = origin_x2 + 10;
+        if (big_game) {  /* (OpenCiv2) names of 21 colours, some dark: in white, the colour beside */
+          gfx_fill_rect_xywh((DibSurface *)&graph_wnd,text_x,text_y + 2,0xe,10,0x16);
+          gfx_fill_rect_xywh((DibSurface *)&graph_wnd,text_x + 1,text_y + 3,0xc,8,civ_color);
+          text_x += 0x12;
+        }
         civ_name = (iptr)(civ_name_plural(civ));
         gfx_draw_text((const char *)civ_name,text_x,text_y);
         prev_x = 0;
@@ -2006,7 +2017,7 @@ void __cdecl historian_report_show(void)
       }
       category = text_open_section((const char *)&main_frame_wnd_block.game_txt_path,(const char *)&str_historyrank);
       if (category == 0) {
-        for (rank = 1; rank < CIV_SLOTS; rank++) {
+        for (rank = 1; rank < CIV_BASE; rank++) {  /* (the seven lines there are) */
           text_read_line(1);
           crt_strcpy(title_buf,textbuf.buf);
           civ2 = -1;
@@ -2245,7 +2256,13 @@ demographics_draw_rank(i32 *values,int civ,uint y,const char *unit_suffix,int le
     best_value = ~best_value + 1;
   }
   text_clear();
-  text_append_label(rank + 0x189);
+  if (rank < CIV_BASE) {
+    text_append_label(rank + 0x189);
+  }
+  else {  /* (the labels end at the seventh) */
+    text_append_int(rank);
+    text_append_period();
+  }
   gfx_draw_text((const char *)&textbuf.buf,left_x,y);
   if ((civ != civ2) &&
      (((((*(byte *)&civs[human_civ[0]].treaties[civ2] & TREATY_EMBASSY) != 0 ||
@@ -3586,7 +3603,7 @@ void __cdecl casualty_timeline_draw(void)
            && ((net.casualty_log_first[civ] != 0 ||
                (log_index < net.casualty_log_next[civ]))))) {
       row_x = (entry + 1U & 1) * 0x40 + casualty.client_x;
-      unit = unit_make_dummy(net.casualty_log[civ * 0x12c + log_index].unit_type,
+      unit = unit_make_dummy(casualty_at(civ,log_index).unit_type,
                                  civ);
       gfx_draw_unit(&casualty.window,unit,0,row_x + 2,row_y,0,0);
       text_set_font(&advisor_bold_font);
@@ -3596,7 +3613,7 @@ void __cdecl casualty_timeline_draw(void)
       name_x = casualty.client_x + 0x8c;
       text_clear();
       unit = (iptr)label_string(unit_types
-                                 [net.casualty_log[civ * 0x12c + log_index].unit_type].name
+                                 [casualty_at(civ,log_index).unit_type].name
                                 );
       text_append((const char *)unit);
       while (text_width = ((GameFont *)((i8 *)&advisor_bold_font))->text_width((const char *)&textbuf.buf),
@@ -3606,7 +3623,7 @@ void __cdecl casualty_timeline_draw(void)
       }
       gfx_draw_text((const char *)&textbuf.buf,name_x,text_y);
       text_clear();
-      text_append_year((int)net.casualty_log[civ * 0x12c + log_index].year);
+      text_append_year((int)casualty_at(civ,log_index).year);
       while (name_x = ((GameFont *)((i8 *)&advisor_bold_font))->text_width((const char *)&textbuf.buf),
             0x4c < name_x) {
         len2 = _strlen(textbuf.buf);
@@ -3615,11 +3632,11 @@ void __cdecl casualty_timeline_draw(void)
       gfx_draw_text((const char *)&textbuf.buf,row_x + 0xec,text_y);
       text_set_colors(0x5e,10,0xffffffff,0xffffffff);
       text_clear();
-      text_append_int(net.casualty_log[civ * 0x12c + log_index].x);
+      text_append_int(casualty_at(civ,log_index).x);
       text_append((const char *)&str_empty_62);
-      text_append_int(net.casualty_log[civ * 0x12c + log_index].y);
-      name_x = city_find_nearest(net.casualty_log[civ * 0x12c + log_index].x,
-                                 net.casualty_log[civ * 0x12c + log_index].y,
+      text_append_int(casualty_at(civ,log_index).y);
+      name_x = city_find_nearest(casualty_at(civ,log_index).x,
+                                 casualty_at(civ,log_index).y,
                                  -1,0xffffffff,-1);
       if (-1 < name_x) {
         text_append((const char *)&str_empty_63);
@@ -3632,10 +3649,10 @@ void __cdecl casualty_timeline_draw(void)
         textbuf.buf[len3 - 1] = 0;
       }
       gfx_draw_text((const char *)&textbuf.buf,row_x + 0x138,text_y);
-      text_set_colors((int)net.casualty_log[civ * 0x12c + log_index].killer_color,0x12,
+      text_set_colors((int)casualty_at(civ,log_index).killer_color,0x12,
                          0xffffffff,0xffffffff);
       text_clear();
-      text_append(net.casualty_log[civ * 0x12c + log_index].killer_name);
+      text_append(casualty_at(civ,log_index).killer_name);
       while (text_width = casualty.client_right - casualty.vscroll_width,
             name_x = ((GameFont *)((i8 *)&advisor_bold_font))->text_width((const char *)&textbuf.buf),
             (text_width - 2) - (row_x + 0x1e2) < name_x) {
@@ -3723,8 +3740,8 @@ void __cdecl casualty_timeline_on_dblclick(i32 click_x,int click_y)
          (0x12a < net.casualty_counts[casualty.civ])) ||
         (log_index < net.casualty_log_next[casualty.civ])))) {
       ((MapView *)((i8 *)&map_views_block.map_views))->center_on(
-                 (int)net.casualty_log[casualty.civ * 0x12c + log_index].x,
-                 (int)net.casualty_log[casualty.civ * 0x12c + log_index].y);
+                 (int)casualty_at(casualty.civ,log_index).x,
+                 (int)casualty_at(casualty.civ,log_index).y);
     }
   }
   return;
@@ -6931,18 +6948,18 @@ void __cdecl casualty_log_add(int unit,int unit2,int year,int x,i32 y)
   char *_Source;
   size_t _Count;
   
-  net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].unit_type =
+  casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).unit_type =
        (ushort)units[unit].type;
-  net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].x = (short)x;
-  net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].y =
+  casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).x = (short)x;
+  casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).y =
        (i16)y;
-  net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].year = (short)year;
+  casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).year = (short)year;
   color = civ_color_secondary(units[unit2].owner);
-  net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].killer_color = (short)color;
+  casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).killer_color = (short)color;
   _Count = 0x18;
   _Source = civ_name_plural(units[unit2].owner);
-  _strncpy(net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].killer_name,_Source,_Count);
-  net.casualty_log[units[unit].owner * 0x12c + net.casualty_log_next[units[unit].owner]].killer_name[23] = 0;
+  _strncpy(casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).killer_name,_Source,_Count);
+  casualty_at(units[unit].owner,net.casualty_log_next[units[unit].owner]).killer_name[23] = 0;
   net.casualty_log_next[units[unit].owner] =
        net.casualty_log_next[units[unit].owner] + 1;
   if (net.casualty_log_next[units[unit].owner] == 300) {

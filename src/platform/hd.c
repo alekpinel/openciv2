@@ -57,12 +57,13 @@ typedef struct {
 } Entry;
 static Entry *entries;
 static unsigned nentries;
+static unsigned nmade;         /* of them, the last: made as the game runs (hd_tinted_picture) */
 static uint64_t tick, decoded_bytes;
 #define DECODED_BUDGET (160u << 20)
 
 static int find(const char *key)        /* 1 + index, 0 none */
 {
-    unsigned lo = 0, hi = nentries;
+    unsigned lo = 0, hi = nentries - nmade;
     while (lo < hi) {
         unsigned mid = lo + (hi - lo) / 2;
         int c = strcmp(key, entries[mid].key);
@@ -70,6 +71,9 @@ static int find(const char *key)        /* 1 + index, 0 none */
             return (int)mid + 1;
         if (c < 0) hi = mid; else lo = mid + 1;
     }
+    for (lo = nentries - nmade; lo < nentries; lo++)
+        if (!strcmp(key, entries[lo].key))
+            return (int)lo + 1;
     return 0;
 }
 
@@ -366,7 +370,7 @@ static Entry *decode(int id)
         Entry *old = NULL;
         unsigned i;
         for (i = 0; i < nentries; i++)
-            if (entries[i].rgba && (!old || entries[i].used < old->used))
+            if (entries[i].rgba && i < nentries - nmade && (!old || entries[i].used < old->used))
                 old = entries + i;
         if (!old)
             break;
@@ -392,6 +396,48 @@ static Entry *decode(int id)
     }
     decoded_bytes += (uint64_t)a->pw * a->ph * 4;
     return a;
+}
+
+/* A picture in a colour the pack has none in (0xrrggbb: a big game's
+   civilizations): what differs between the pack's white one and its blue
+   one is the cloth, there the colour in the white one's light and shade. */
+void hd_tinted_picture(const char *key, const char *white, const char *blue, unsigned rgb)
+{
+    Entry *more, *a, *b;
+    unsigned char *px;
+    int id, i, c;
+    if (!hd_on || find(key) || !(id = find(white)) || !(a = decode(id)) ||
+        !(px = malloc((size_t)a->pw * a->ph * 4)))
+        return;
+    memcpy(px, a->rgba, (size_t)a->pw * a->ph * 4);
+    int pw = a->pw, ph = a->ph;
+    uint32_t w = a->w, h = a->h;
+    if (!(id = find(blue)) || !(b = decode(id)) || b->pw != pw || b->ph != ph ||
+        !(more = realloc(entries, (nentries + 1) * sizeof *entries))) {
+        free(px);
+        return;
+    }
+    b = more + (b - entries);
+    entries = more;
+    for (i = 0; i < pw * ph; i++) {
+        unsigned char *p = px + i * 4, *q = b->rgba + i * 4;
+        int light = (p[0] * 299 + p[1] * 587 + p[2] * 114) / 1000;
+        if (abs(p[0] - q[0]) + abs(p[1] - q[1]) + abs(p[2] - q[2]) < 24)
+            continue;
+        for (c = 0; c < 3; c++) {
+            int v = (int)(rgb >> (16 - 8 * c) & 255) * light / 225;
+            p[c] = (unsigned char)(v > 255 ? 255 : v);
+        }
+    }
+    a = entries + nentries++;
+    nmade++;
+    memset(a, 0, sizeof *a);
+    snprintf(a->key, sizeof a->key, "%s", key);
+    a->w = w;
+    a->h = h;
+    a->pw = pw;
+    a->ph = ph;
+    a->rgba = px;
 }
 
 /* ---- pictures at the size drawn: premultiplied 0xAARRGGBB ---- */
@@ -1609,7 +1655,7 @@ void hd_sprite_recolor(const void *s, unsigned handle, int old_color, int new_co
     char key[220];
     if (!hd_on || !(p = lookup(s, handle)) || !p->id || old_color != 8)
         return;
-    snprintf(key, sizeof key, "tint/%s/%d", entries[p->id - 1].key, new_color & 255);
+    snprintf(key, sizeof key, "tint/%s/%d", entries[p->id - 1].key, new_color >= 1000 ? new_color : new_color & 255);
     p->variant = find(key);
 }
 
@@ -2335,7 +2381,7 @@ static void close_art(void)
     }
     free(entries);
     entries = NULL;
-    nentries = 0;
+    nentries = nmade = 0;
     decoded_bytes = 0;
     hd_art = 0;
 }

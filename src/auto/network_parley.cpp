@@ -23,40 +23,40 @@ void __cdecl chat_insert_macro_text(EditControl *edit,i32 macro_id)
   }
   switch(macro_id) {
   case 0x2b0:
-    while (((((civ = chat_macros.next_adj_civ, tries < CIV_SLOTS && (human_civ[0] != chat_macros.next_adj_civ)) && (!all_contact))
+    while (((((civ = chat_macros.next_adj_civ, tries < CIV_BASE && (human_civ[0] != chat_macros.next_adj_civ)) && (!all_contact))
             && ((mp_options.chat_from_start == 0 ||
                 ((1 << ((byte)chat_macros.next_adj_civ & 0x1f) & (uint)game.human_players) == 0)))) &&
            ((*(byte *)&civs[chat_macros.next_adj_civ].treaties[human_civ[0]] & TREATY_CONTACT) == 0))) {
       tries++;
       chat_macros.next_adj_civ++;
-      if (chat_macros.next_adj_civ == CIV_SLOTS) {
+      if (chat_macros.next_adj_civ == CIV_BASE) {
         chat_macros.next_adj_civ = 1;
       }
     }
-    if (tries == CIV_SLOTS) {
+    if (tries == CIV_BASE) {
       return;
     }
     chat_macros.next_adj_civ++;
     name2 = civ_adjective(civ);
     text_append((const char *)name2);
     text_append_space();
-    if (chat_macros.next_adj_civ == CIV_SLOTS) {
+    if (chat_macros.next_adj_civ == CIV_BASE) {
       chat_macros.next_adj_civ = 1;
     }
     break;
   case 0x2b1:
-    while ((((tries < CIV_SLOTS && (human_civ[0] != chat_macros.next_leader_civ)) &&
+    while ((((tries < CIV_BASE && (human_civ[0] != chat_macros.next_leader_civ)) &&
             ((!all_contact &&
              ((mp_options.chat_from_start == 0 ||
               ((1 << ((byte)chat_macros.next_leader_civ & 0x1f) & (uint)game.human_players) == 0)))))) &&
            ((*(byte *)&civs[chat_macros.next_leader_civ].treaties[human_civ[0]] & TREATY_CONTACT) == 0))) {
       tries++;
       chat_macros.next_leader_civ++;
-      if (chat_macros.next_leader_civ == CIV_SLOTS) {
+      if (chat_macros.next_leader_civ == CIV_BASE) {
         chat_macros.next_leader_civ = 1;
       }
     }
-    if (tries == CIV_SLOTS) {
+    if (tries == CIV_BASE) {
       return;
     }
     name2 = civ_leader_title(chat_macros.next_leader_civ);
@@ -67,7 +67,7 @@ void __cdecl chat_insert_macro_text(EditControl *edit,i32 macro_id)
     name2 = (iptr)(civ_leader_name(civ));
     text_append((const char *)name2);
     text_append_space();
-    if (chat_macros.next_leader_civ == CIV_SLOTS) {
+    if (chat_macros.next_leader_civ == CIV_BASE) {
       chat_macros.next_leader_civ = 1;
     }
     break;
@@ -174,7 +174,7 @@ ParleyWindow *ParleyWindow::construct(RECT *rect)
   accept_button = 0;
   no_thanks_button = 0;
   counter_button = 0;
-  for (i = 0; i < CIV_SLOTS; i++) {
+  for (i = 0; i < CIV_BASE; i++) {
     field = (u8 *)&send_checkboxes[i];
     field[0] = '\0';
     field[1] = '\0';
@@ -700,7 +700,7 @@ void ParleyWindow::destroy_controls()
     }
     broadcast_checkbox = 0;
   }
-  for (i = 0; i < CIV_SLOTS; i++) {
+  for (i = 0; i < CIV_BASE; i++) {
     if (send_checkboxes[i] != 0) {
       if ((Checkbox *)send_checkboxes[i] != (Checkbox *)0x0) {
         ((Checkbox *)send_checkboxes[i])->scalar_destruct(1);
@@ -1642,7 +1642,7 @@ void ParleyWindow::open(int other_civ,u32 mode)
     else {
       can_see_all = true;
     }
-    for (civ = 1; civ < CIV_SLOTS; civ++) {
+    for (civ = 1; civ < CIV_BASE; civ++) {
       if ((((human_civ[0] != civ) &&
            ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) &&
           ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) &&
@@ -1972,7 +1972,7 @@ void ParleyWindow::clear_side_controls(int side)
       }
       broadcast_checkbox = 0;
     }
-    for (i = 0; i < CIV_SLOTS; i++) {
+    for (i = 0; i < CIV_BASE; i++) {
       if (send_checkboxes[i] != 0) {
         if ((Checkbox *)send_checkboxes[i] != (Checkbox *)0x0) {
           ((Checkbox *)send_checkboxes[i])->scalar_destruct(1);
@@ -2214,7 +2214,7 @@ void ParleyWindow::chat_receive_message(int civ,int civ2,int is_private,const ch
       }
     }
   }
-  for (listener = 1; listener < CIV_SLOTS; listener++) {
+  for (listener = 1; listener < CIV_BASE; listener++) {
     if ((((listener != civ) && (human_civ[0] != listener)) &&
         ((1 << ((byte)listener & 0x1f) & (uint)game.human_players) != 0)) &&
        ((*(byte *)((byte *)&civs[listener].treaties[human_civ[0]] + 3) & 1) != 0)) {
@@ -2377,7 +2377,7 @@ i32 __cdecl chat_input_on_key(i32 control,int key)
       text_append_space();
       if ((int)wnd2->mode == 4) {
         count = 0;
-        for (civ = 1; civ < CIV_SLOTS; civ++) {
+        for (civ = 1; civ < CIV_BASE; civ++) {
           if (chat_wnd_block.send_to_civs[civ] != 0) {
             if (count != 0) {
               crt_strcat(textbuf.buf,((i8 *)&chat_send_recipient_sep_str));
@@ -2400,7 +2400,7 @@ i32 __cdecl chat_input_on_key(i32 control,int key)
       crt_strcat(textbuf.buf,(*(char * *)&chat.input_buffer));
       chat_log_append(textbuf.buf);
       if ((int)wnd2->mode == 4) {
-        for (civ = 1; civ < CIV_SLOTS; civ++) {
+        for (civ = 1; civ < CIV_BASE; civ++) {
           if ((((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) &&
               (human_civ[0] != civ)) && (chat_wnd_block.send_to_civs[civ] != 0)) {
             if (chat_wnd_block.remain_anonymous == 0) {
@@ -2411,7 +2411,7 @@ i32 __cdecl chat_input_on_key(i32 control,int key)
             }
             net_send_message(NM_CHAT,net.net_slots[net.net_civ_slots[civ]].id,
                                sender,civ,0,0,0,0,(const char *)(*(char * *)&chat.input_buffer),0);
-            for (count = 1; count < CIV_SLOTS; count++) {
+            for (count = 1; count < CIV_BASE; count++) {
               if ((((1 << ((byte)count & 0x1f) & (uint)game.human_players) != 0) &&
                   (human_civ[0] != count)) &&
                  ((count != civ &&
@@ -2432,7 +2432,7 @@ i32 __cdecl chat_input_on_key(i32 control,int key)
       else {
         net_send_message(NM_CHAT,net.net_slots[net.net_civ_slots[(int)wnd2->other_civ]].id,
                            human_civ[0],wnd2->other_civ,0,0,0,0,(const char *)(*(char * *)&chat.input_buffer),0);
-        for (count = 1; count < CIV_SLOTS; count++) {
+        for (count = 1; count < CIV_BASE; count++) {
           if ((((1 << ((byte)count & 0x1f) & (uint)game.human_players) != 0) &&
               (human_civ[0] != count)) &&
              (((int)wnd2->other_civ != count &&
@@ -4429,7 +4429,7 @@ void __cdecl chat_on_send_checkbox(int ctrl_id)
   case 0x416:
     chat_wnd_block.broadcast_all = ((Checkbox *)chat_wnd_block.broadcast_checkbox)->is_checked();
     if (chat_wnd_block.broadcast_all != 0) {
-      for (slot = 1; slot < CIV_SLOTS; slot++) {
+      for (slot = 1; slot < CIV_BASE; slot++) {
         if (chat_wnd_block.send_checkboxes[slot] != 0) {
           ((Checkbox *)chat_wnd_block.send_checkboxes[slot])->set_checked(1);
           ((Control *)chat_wnd_block.send_checkboxes[slot])->show_and_redraw();

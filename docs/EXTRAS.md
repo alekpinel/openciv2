@@ -272,6 +272,28 @@ chosen: the original's rules need no pictures).  The default (where `Graphics=` 
 decided in one place, `HD_BY_DEFAULT` in `src/platform/options.c` (mirrored in
 `src/web/options.js`).  See [HD-GRAPHICS.md](HD-GRAPHICS.md).
 
+## Big games: up to 21 civilizations
+
+A new single-player game can have 14 or all 21 of the game's civilizations instead of at
+most 7: "21 Civilizations (big game)" and "14 Civilizations (big game)" follow the original's
+choices under Select Level Of Competition. Select Size Of World then has one size more, "Huge"
+(120x160 squares), which is the one to take: on a normal world 21 civilizations have room for
+two or three cities each.
+
+* Each civilization has a colour of its own (the original gives the Romans, the Russians and
+  the Celts the same white) on its flags, shields, banners and in the power graph, whose list
+  has a square of the colour before each name.
+* The world has room for at least 1000 cities and 8000 units; `CitiesLimit=` and `UnitsLimit=`
+  (below) raise it further.
+* Reports with a line for each civilization scroll (the Foreign Minister) or show the first
+  ones: the historians list the best seven, an intelligence report the first eight treaties,
+  wars and alliances first.
+* A big game's saved games open only in OpenCiv2 (their version number is one the original
+  doesn't know). There are no big network or hot-seat games yet, and scenarios
+  keep at most seven civilizations.
+
+With at most seven civilizations nothing changes, in the game or in its saved games.
+
 ## Rule changes
 
 CIV2UIA's items that change the game's rules, and the limits it took from civ2patch, are off

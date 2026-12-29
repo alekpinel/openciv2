@@ -232,7 +232,10 @@ i32 __cdecl setup_choose_map_size(void)
   do {
     ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->show(2,6,2);
     dlg.load_game_section((const char *)&str_sizeofmap,1);
-    dlg.set_default_choice((int)prefs.map_size);
+    if (big_game_offered()) {
+      dlg.add_option(extras_text("setup.huge"),3,0);
+    }
+    dlg.set_default_choice(prefs.map_size == 3 && !big_game_offered() ? 2 : (int)prefs.map_size);
     dlg.set_position(0xfffffc19,
                -(((int)(caption_font_block.screen_height - 0x1e0 + (caption_font_block.screen_height - 0x1e0 >> 0x1f & 7U)) >> 3) + 1));
     choice = dlg.show_modal(0);
@@ -248,6 +251,10 @@ i32 __cdecl setup_choose_map_size(void)
       else if (choice == 2) {
         map.width = 0x4b;
         map.height = 0x78;
+      }
+      else if (choice == 3) {  /* (OpenCiv2) for a big game */
+        map.width = 0x78;
+        map.height = 0xa0;
       }
       else {
         map.width = 0x32;

@@ -337,6 +337,10 @@ i32 __cdecl setup_new_game_dialogs(int setup_mode)
         prefs.difficulty = (short)difficulty_choice;
         ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->show(1,6,4);
         dlg.load_game_section((const char *)str_enemies,1);
+        if (big_game_offered()) {
+          dlg.add_option(extras_text("setup.civs21"),120,0);
+          dlg.add_option(extras_text("setup.civs14"),113,0);
+        }
         dlg.set_default_choice((int)prefs.enemies_choice);
         dlg.set_position(
                            -(((int)(caption_font_block.screen_width + -0x280 + (caption_font_block.screen_width + -0x280 >> 0x1f & 7U)) >> 3
@@ -346,7 +350,7 @@ i32 __cdecl setup_new_game_dialogs(int setup_mode)
         snd_play_effect(SND_MENUOK,0,0,0);
         ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->close();
       } while (enemies_choice < 0);
-      setup_big_game(setup_mode != 0 ? 0 : setup_big_choice(enemies_choice));
+      setup_big_game(setup_big_choice(dlg.result_extra != 0 ? 0 : enemies_choice));
       if (big_game) {
       }
       else if (dlg.result_extra == 0) {

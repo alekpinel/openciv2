@@ -65,6 +65,13 @@ TARGETS = {
         'ldflags': ['-m32', '-rdynamic', '-no-pie', '-fsanitize=address'],
         'libs': ['-lSDL2', '-lm', '-ldl', '-lz'],
     },
+    'linux32bounds': {      # array indexes past the end reported (big games: src/include/bigcivs.h)
+        'cc': 'gcc',
+        'exe': 'civ2-linux32bounds',
+        'cflags': ['-m32', *SSE2, '-fsanitize=bounds', '-fsanitize-recover=bounds'],
+        'ldflags': ['-m32', '-rdynamic', '-no-pie', '-fsanitize=bounds'],
+        'libs': ['-lSDL2', '-lm', '-ldl', '-lz'],
+    },
     # The unit tests (tests/unit_record.c, tests/unit_run.c; docs/DEVELOPMENT.md):
     # the game's data at a fixed address in both.
     'linux32rec': {         # records cases of the game's functions while a replay runs

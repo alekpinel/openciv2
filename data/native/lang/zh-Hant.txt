@@ -123,6 +123,12 @@ Shift+右鍵移動同類單位
 堆疊中的單位輪流行動
 @@openciv2.rule.StackSentry
 U 讓整個堆疊警戒
+@@openciv2.setup.civs21
+21 個文明（大型遊戲）
+@@openciv2.setup.civs14
+14 個文明（大型遊戲）
+@@openciv2.setup.huge
+巨大（120x160 格，適合 21 個文明）
 @@openciv2.limits.title
 上限
 @@openciv2.limits.intro

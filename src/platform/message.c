@@ -772,9 +772,12 @@ static int timer_pending(HWND h, UINT_PTR id)
 
 void timers_fire(void)
 {
+    static int all = -1;        /* a replay keeps every tick, as in the recordings; not in long test games */
     int rounds;
     if (in_timers)
         return;
+    if (all < 0)
+        all = plat_replay && !getenv("CIV2_TEST_TIMERS");
     in_timers = 1;
     /* Every tick that is due, in deadline order. */
     for (rounds = 0; rounds < 1000; rounds++) {
@@ -787,7 +790,7 @@ void timers_fire(void)
             break;
         if (!t->periodic)
             t->used = 0;
-        else if (!plat_replay && !t->is_mm) {
+        else if (!all && !t->is_mm) {
             /* Normal play: Windows' WM_TIMER.  At most one is pending per
                timer and the next is a period after this one (missed ticks
                are dropped): a handler slower than its period that pumps
