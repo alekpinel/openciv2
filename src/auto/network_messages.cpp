@@ -1532,7 +1532,7 @@ void NetSession::recv_unit_bribed(int *msg,MsgArgs &a)
   int city;
   uptr civ2;
   uptr unit5;
-  i8 home_city_id;
+  int home_city_id;
   i8 new_owner;
   
   net_msg_get_args((NetMsg *)msg,(i32 *)(&a.unit));
@@ -1547,14 +1547,14 @@ void NetSession::recv_unit_bribed(int *msg,MsgArgs &a)
   civs[a.civ3].subversion_count++;
   new_owner = (i8)a.civ3;
   units[a.unit].owner = new_owner;
-  units[a.unit].home_city = -1;
+  unit_set_home(units[a.unit],-1);
   units[a.unit].moves_used = '\0';
   units[a.unit].orders = ORDER_NONE;
   city = city_find_nearest(units[a.unit].x,units[a.unit].y,-1,0xffffffff,-1)
   ;
   if ((-1 < city) && ((int)cities[city].owner == civ2)) {
-    home_city_id = (i8)city;
-    units[unit5].home_city = home_city_id;
+    home_city_id = city;
+    unit_set_home(units[unit5],home_city_id);
   }
   unit_set_seen_by(unit5,civ);
   tile_set_owner(units[unit5].x,units[unit5].y,civ2,1);

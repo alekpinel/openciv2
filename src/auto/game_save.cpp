@@ -63,12 +63,12 @@ static int save_records_valid(void)
     u = units + unit;
     if (u->id == 0) continue;
     if ((0x3d < u->type) || ((uint)(int)u->owner > CIV_SLOTS - 1) ||
-       (u->prev_in_stack < -1) || (0x7ff < u->prev_in_stack) ||
-       (u->next_in_stack < -1) || (0x7ff < u->next_in_stack)) {
+       (u->prev_in_stack < -1) || (unit_limit <= u->prev_in_stack) ||
+       (u->next_in_stack < -1) || (unit_limit <= u->next_in_stack)) {
       return 0;
     }
-    if ((byte)u->home_city != 0xff) {
-      if ((game.num_cities <= (byte)u->home_city) || (cities[(byte)u->home_city].id == 0)) {
+    if (unit_home(*u) != -1) {
+      if ((game.num_cities <= unit_home(*u)) || (cities[unit_home(*u)].id == 0)) {
         return 0;
       }
     }
@@ -95,7 +95,7 @@ static int save_records_valid(void)
       }
     }
     for (i = 0; i < c->trade_routes; i++) {
-      if ((c->route_partner[i] < 0) || (0xff < c->route_partner[i]) ||
+      if ((c->route_partner[i] < 0) || (city_limit < c->route_partner[i]) ||
          (0xf < (char)c->route_goods[i])) {
         return 0;
       }
@@ -112,11 +112,12 @@ i32 __cdecl save_read_units_cities(int version,FILE *file)
   iptr unit;
   
   /* BF-091: reject serialized counts before any record read or ID fixup.
-   * Use this port's backing (2048 units, 256 cities), not another build's limits. */
-  if (game.num_units < 0 || game.num_units > (int)(sizeof power_graph_history_block.units / sizeof(Unit)) ||
-      game.num_cities < 0 || game.num_cities > (int)(sizeof cities / sizeof(City))) {
+   * Use this port's backing (UNITS_MAX units, CITIES_MAX cities), not another build's limits. */
+  if (game.num_units < 0 || game.num_units > UNITS_MAX ||
+      game.num_cities < 0 || game.num_cities > CITIES_MAX) {
     return 0;
   }
+  limits_for_game(game.num_cities,game.num_units);
   if (version < 0x2a) {
     if (version == 0x29) {
       for (unit = 0; unit < game.num_units; unit++) {
@@ -187,6 +188,7 @@ i32 __cdecl save_read_units_cities(int version,FILE *file)
       }
     }
   }
+  limits_units_read();
   return save_records_valid();
 }
 

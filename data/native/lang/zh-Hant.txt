@@ -137,6 +137,10 @@ U 讓整個堆疊警戒
 金錢
 @@openciv2.limit.MapTilesLimit
 自訂地圖格數
+@@openciv2.limit.CitiesLimit
+世界城市數
+@@openciv2.limit.UnitsLimit
+世界單位數
 @@openciv2.interface.title
 介面新增功能
 @@openciv2.interface.intro
@@ -191,6 +195,10 @@ OpenCiv2 對介面的新增功能（源自 FoxAhead 的 CIV2UIA）：您看到�
 新遊戲縮放為 1:1
 @@openciv2.extra.HotkeyUnderlines
 選項快速鍵加底線
+@@openciv2.extra.CityBanners
+城市名牌 (HD)
+@@openciv2.extra.DimUnseen
+視野外地形變暗 (HD)
 @@openciv2.colours.title
 色彩與訊息
 @@openciv2.colours.intro

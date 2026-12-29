@@ -52,7 +52,7 @@ EXTERN_C void test_main_menu_shown(void);       /* src/platform/replay.c */
 /* ---- the settings ---- */
 
 enum { R_GOTO, R_MASS_MOVE, R_HANDOVER, R_ROTATION, R_SENTRY, NRULES };
-enum { L_RETIRE, L_WARN, L_POP, L_GOLD, L_MAP, NLIMITS };
+enum { L_RETIRE, L_WARN, L_POP, L_GOLD, L_MAP, L_CITIES, L_UNITS, NLIMITS };
 enum { C_GAMMA, C_BRIGHT, C_CONTRAST, C_SUPPRESS, NCOLOR };
 
 /* The choices by their CIV.INI keys; their labels are the texts
@@ -70,6 +70,8 @@ static const struct { const char *key; int original, lo, hi; } limits[NLIMITS] =
     {"PopulationLimit", 32000, 32000, 3275800},
     {"GoldLimit", 30000, 30000, 1000000},
     {"MapTilesLimit", 10000, 10000, 32767},
+    {"CitiesLimit", 255, 255, CITIES_MAX},
+    {"UnitsLimit", 2048, 2048, UNITS_MAX},
 };
 
 /* The interface additions (src/game/extras.cpp: extra_keys), in its order. */
@@ -79,6 +81,7 @@ static const struct { const char *key; } extras[] = {
     {"CityAttitude"}, {"RadioHotkeys"}, {"Quickinfo"}, {"ProductionCancel"}, {"ProductionCost"},
     {"CityStatus"}, {"MassSpecialists"}, {"SuppressPopups"}, {"ColorCorrection"}, {"ForeignGold"},
     {"ArrangeWindowsSL"}, {"PathLines"}, {"SentryHalftone"}, {"DefaultZoom1"}, {"HotkeyUnderlines"},
+    {"CityBanners"}, {"DimUnseen"},
 };
 #define NEXTRAS ((int)(sizeof extras / sizeof extras[0]))
 

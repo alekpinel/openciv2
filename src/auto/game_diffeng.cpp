@@ -481,7 +481,7 @@ void __cdecl diffeng_register_blocks(void)
   ((DiffEngSection *)((i32 *)&diffeng_civs_section_block.diffeng_civs_section))->init(&civs,sizeof civs,3);
   ((DiffEngSection *)((i8 *)&diffeng_landmass_section))->init(&landmass_table_block.landmass_table,0x400,4);
   ((DiffEngSection *)((i8 *)&diffeng_units_section))->init(((u8 *)units),0x10000,5);
-  ((DiffEngSection *)((i8 *)&diffeng_cities_section))->init(&cities,0x5800,6);
+  ((DiffEngSection *)((i8 *)&diffeng_cities_section))->init(cities,0x5800,6);
   ((DiffEngSection *)((i32 *)&diffeng_leaders_section_block.diffeng_leaders_section))->init(((u8 *)leaders),0x3f0,7);
   ((DiffEngSection *)((i8 *)&diffeng_power_graph_section))->init(&power_graph_history_block.power_graph_history,0x4b0,8);
   ((DiffEngSection *)((i32 *)&diffeng_scenario_section_block.diffeng_scenario_section))->init(&scenario.flags,100,9);

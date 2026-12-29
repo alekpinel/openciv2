@@ -1025,7 +1025,7 @@ static void unit_bribe_transfer(iptr unit,iptr civ,iptr civ2,int bribe_cost)
   char *unit_count_ptr;
   int city;
   int answer;
-  i8 new_home;
+  int new_home;
   if ((game.multiplayer < 3) || (net.host_flag != '\0')) {
     civs[civ].gold -= bribe_cost;
     unit_count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
@@ -1034,13 +1034,13 @@ static void unit_bribe_transfer(iptr unit,iptr civ,iptr civ2,int bribe_cost)
     *unit_count_ptr = *unit_count_ptr + 1;
     civs[civ].subversion_count++;
     units[unit].owner = (byte)civ;
-    units[unit].home_city = -1;
+    unit_set_home(units[unit],-1);
     units[unit].moves_used = '\0';
     units[unit].orders = ORDER_NONE;
     city = city_find_nearest(units[unit].x,units[unit].y,-1,0xffffffff,-1);
     if ((-1 < city) && (cities[city].owner == civ)) {
-      new_home = (i8)city;
-      units[unit].home_city = new_home;
+      new_home = city;
+      unit_set_home(units[unit],new_home);
     }
     unit_set_seen_by(unit,civ2);
     tile_set_owner(units[unit].x,units[unit].y,civ,1);

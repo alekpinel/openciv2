@@ -715,11 +715,11 @@ void __cdecl cheat_edit_unit(void)
                   }
                   text_append_space();
                   text_append_lparen();
-                  if (units[unit].home_city == -1) {
+                  if (unit_home(units[unit]) == -1) {
                     text_append_label(0xe);
                   }
                   else {
-                    text_append((const char *)((uint)(byte)units[unit].home_city * 0x58 + (iptr)((u8 *)&cities + 32)));
+                    text_append(cities[unit_home(units[unit])].name);
                   }
                   text_append_rparen();
                   text_set_string_arg(1,(const char *)&textbuf.buf);
@@ -759,11 +759,10 @@ void __cdecl cheat_edit_unit(void)
             if ((city_count != 0) &&
                (choice = dialog2.show_modal(0), -1 < choice)) {
               if (dialog2.result_extra == 0) {
-                byte_value = (u8)choice;
-                units[unit].home_city = byte_value;
+                unit_set_home(units[unit],choice);
               }
               else {
-                units[unit].home_city = -1;
+                unit_set_home(units[unit],-1);
               }
               map_redraw_tile_all_views((int)units[unit].x,(int)units[unit].y);
               status_redraw(1);
@@ -845,7 +844,7 @@ void __cdecl cheat_edit_city(void)
       while( true ) {
         text_set_number_arg(0,(cities[city].flags & CITYF_OBJECTIVE) >> 0x1a);
         text_clear();
-        text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+        text_append(cities[city].name);
         text_append_space();
         text_append_lparen();
         adjective = civ_get_adjective(civ);

@@ -136,6 +136,10 @@ Incolae (x 10.000)
 Aurum
 @@openciv2.limit.MapTilesLimit
 Quadra mappae propriae
+@@openciv2.limit.CitiesLimit
+Urbes in mundo
+@@openciv2.limit.UnitsLimit
+Copiae in mundo
 @@openciv2.interface.title
 Interfaciei Additamenta
 @@openciv2.interface.intro
@@ -190,6 +194,10 @@ Excubiae tonis canis
 Ludi novi magnitudine 1:1
 @@openciv2.extra.HotkeyUnderlines
 Claves optionum sublineatae
+@@openciv2.extra.CityBanners
+Tituli urbium (HD)
+@@openciv2.extra.DimUnseen
+Terra non visa obscurior (HD)
 @@openciv2.colours.title
 Colores et Nuntii
 @@openciv2.colours.intro

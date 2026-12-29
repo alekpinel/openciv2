@@ -6399,7 +6399,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
           if (((units[unit].owner == civ) || ((units[unit].flags & UNITF_SPY_ON_MISSION) == 0)) ||
              ((char)units[unit].counter != civ)) {
             if (units[unit].owner == civ) {
-              if ((-1 < civ) && (unit < 0x800)) {
+              if ((-1 < civ) && (unit < unit_limit)) {
                 if ((civs[civ].num_military_units != 0) &&
                    ((char)unit_types[units[unit].type].role < 5)) {
                   civs[civ].num_military_units--;
@@ -7350,8 +7350,8 @@ i32 __cdecl civ_civil_war(int civ)
           for (unit = 0; unit < game.num_units; unit++) {
             if ((units[unit].id != 0) && (units[unit].owner == civ)) {
               city = city_at((int)units[unit].x,units[unit].y);
-              if (((int)city < 0) && (units[unit].home_city != -1)) {
-                city = (uptr)(byte)units[unit].home_city;
+              if (((int)city < 0) && (unit_home(units[unit]) != -1)) {
+                city = (uptr)unit_home(units[unit]);
               }
               if (-1 < (int)city) {
                 civ4 = cities[city].owner;
@@ -7362,9 +7362,9 @@ i32 __cdecl civ_civil_war(int civ)
                   for (unit = unit_stack_first(unit); -1 < unit;
                       unit = unit_next_in_stack(unit)) {
                     units[unit].owner = civ4;
-                    if ((units[unit].home_city != -1) &&
-                       (cities[(byte)units[unit].home_city].owner != city2)) {
-                      units[unit].home_city = (i8)city;
+                    if ((unit_home(units[unit]) != -1) &&
+                       (cities[unit_home(units[unit])].owner != city2)) {
+                      unit_set_home(units[unit],(int)city);
                     }
                   }
                   unit = saved_unit;

@@ -979,13 +979,13 @@ i32 ScenarioEvents::action_create_unit(ScenarioEvent *event)
         if (event->create_veteran != 0) {
           units[unit].flags = units[unit].flags | UNITF_VETERAN;
         }
-        units[unit].home_city = -1;
+        unit_set_home(units[unit],-1);
         if (event->create_homecity != 0) {
           for (city = 0; city < game.num_cities; city++) {
             if ((cities[city].id != 0) &&
                (city2 = __strcmpi(cities[city].name,event->create_homecity), city2 == 0)) {
               if ((int)cities[city].owner == civ) {
-                units[unit].home_city = (i8)city;
+                unit_set_home(units[unit],(int)city);
               }
               break;
             }

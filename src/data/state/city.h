@@ -302,7 +302,7 @@ extern u8 unhappy_suppressed_icon_sprite[64];
 extern i32 commodity_names[16];
 extern u8 commodity_names_rest[4];
 extern Improvement improvements[67];
-extern City cities[256];
+extern City city_table[256];  /* a normal game's cities (cities: src/include/biglimits.h) */
 /* The city being calculated (city_recalc and the city window): yields, happiness, support. */
 #pragma pack(push, 1)
 typedef struct CityCalc {

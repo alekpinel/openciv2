@@ -1683,7 +1683,7 @@ void __cdecl text_set_unit_info_args(int unit)
   y = (int)units[unit].y;
   city_here = city_at(x,y);
   if (-1 < city_here) {
-    text_append((const char *)(city_here * 0x58 + (iptr)((u8 *)&cities + 32)));
+    text_append(cities[city_here].name);
     text_append_space();
   }
   text_append_lparen();
@@ -1698,17 +1698,17 @@ void __cdecl text_set_unit_info_args(int unit)
       text_append_lparen();
       text_append_label(0xb2);
       text_append_space();
-      text_append((const char *)(x * 0x58 + (iptr)((u8 *)&cities + 32)));
+      text_append(cities[x].name);
       text_append_rparen();
     }
   }
   text_set_string_arg(1,(const char *)&textbuf.buf);
   text_clear();
-  if (units[unit].home_city == -1) {
+  if (unit_home(units[unit]) == -1) {
     city = 0xffffffff;
   }
   else {
-    city = (uint)(byte)units[unit].home_city;
+    city = (uint)unit_home(units[unit]);
   }
   text_append_city_name(city);
   text_set_string_arg(2,(const char *)&textbuf.buf);

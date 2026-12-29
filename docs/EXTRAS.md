@@ -58,6 +58,8 @@ game starts.
 | `SentryHalftone` | Units on sentry, and aircraft at a base, are drawn in grey shades so you can still tell what they are, instead of as a flat grey shape. |
 | `DefaultZoom1` | A new game (or a save without a saved window layout) starts with the map at normal 1:1 zoom, whatever the screen size. |
 | `HotkeyUnderlines` | Off by default: the hotkey letters `RadioHotkeys` gives options are underlined, as in the original's Windows dialogs. Off, the letters still work, only the line under them is not drawn. |
+| `CityBanners` | HD graphics only: a city's name stands on a banner in its owner's two colours, with its size in front, instead of plain text and a separate size box. A city in disorder keeps its marker. |
+| `DimUnseen` | HD graphics only: explored land that none of your units or cities sees now is drawn darker. What stands there, as last seen, is not. Only the drawing changes. |
 
 ## File dialogs
 
@@ -292,3 +294,5 @@ players' units only: the computer players play by the original rules.
 | `PopulationLimit=` | Raises the highest population a civilization can reach, in units of 10,000 people (32000 to 3275800; the original is 32000, which is 320 million). The Hall of Fame still records at most 320 million. |
 | `GoldLimit=` | Raises the most gold a treasury can hold (30000 to 1000000; the original is 30000). |
 | `MapTilesLimit=` | Raises the largest custom world, as width × height in squares (10000 to 32767; the original is 10000). Each side is still 20 to 250 squares. The dialog's text still says 10,000. |
+| `CitiesLimit=` | Raises the number of cities in the whole world (255 to 2000; the original is 255), from the next game begun or loaded on. A saved game with more than 255 cities opens only in OpenCiv2, whatever the setting. |
+| `UnitsLimit=` | The same for units (2048 to 16000; the original is 2048). |

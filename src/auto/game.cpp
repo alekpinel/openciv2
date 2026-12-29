@@ -537,13 +537,13 @@ void __cdecl game_main(void)
       passwords_reset();
       ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
       _memset(net_map_lock_slots_block.net_map_locks,-1,0xc0);
-      for (unit = 0; unit < 0x800; unit++) {
+      for (unit = 0; unit < unit_limit; unit++) {
         units[unit].id = 0;
         units[unit].prev_in_stack = -1;
         units[unit].next_in_stack = -1;
       }
       game.num_units = 0;
-      for (city = 0; city < 0x100; city++) {
+      for (city = 0; city <= city_limit; city++) {
         cities[city].id = 0;
       }
       game.num_cities = 0;
@@ -3332,7 +3332,7 @@ void __cdecl game_accelerated_start(int extra_level)
   iptr unit;
   iptr best_dir;
   iptr y4;
-  i8 home_id;
+  int home_id;
   int steps;
   iptr unit_type;
   iptr x4;
@@ -3394,8 +3394,8 @@ void __cdecl game_accelerated_start(int extra_level)
         unit3 = tile_first_unit(x3,y);
         stack_count = unit_stack_sum(unit3,2);
         if (1 < stack_count) {
-          home_id = (i8)city;
-          units[unit3].home_city = home_id;
+          home_id = city;
+          unit_set_home(units[unit3],home_id);
         }
         unit_type = (iptr)cities[city].building;
         _rand();
@@ -3582,6 +3582,7 @@ void __cdecl game_init_new(void)
   game.message_options = prefs.message_options;
   game.shown_event_flags = 0;
   moving_units_mode = 1;
+  limits_for_game(0,0);
   game.num_units = 0;
   game.num_cities = 0;
   game.active_unit = 0;

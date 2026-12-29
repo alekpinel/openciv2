@@ -56,6 +56,8 @@ enum {
     X_SENTRY_GREY = 41,     /* SentryHalftone */
     X_ZOOM_1 = 43,          /* DefaultZoom1: new games at zoom 1:1 */
     X_HOTKEY_LINES = 44,    /* HotkeyUnderlines: options' hotkey letters underlined (off by default) */
+    X_CITY_BANNERS = 45,    /* CityBanners: HD graphics: names and sizes on banners (src/game/map_look.cpp) */
+    X_DIM_UNSEEN = 46,      /* DimUnseen: HD graphics: land out of sight darker (the same) */
     /* Rule changes (extra_rule): off unless switched on in CIV.INI */
     X_WORKER_HANDOVER = 17, /* WorkerHandover: the worker already there stops */
     X_GOTO_ZOC = 18,        /* GotoNoZocStop: Go To does not stop next to foreign units */
@@ -66,6 +68,8 @@ enum {
     X_POP_LIMIT = 51,       /* PopulationLimit= (in 10,000s; the original's 32000) */
     X_GOLD_LIMIT = 52,      /* GoldLimit= (the original's 30000) */
     X_MAP_TILES = 53,       /* MapTilesLimit= (a custom map's tiles; the original's 10000) */
+    X_CITIES = 54,          /* CitiesLimit= (the original's 255; src/include/biglimits.h) */
+    X_UNITS = 55,           /* UnitsLimit= (the original's 2048) */
     X_COUNT = 64
 };
 
@@ -249,6 +253,14 @@ int extras_retirement_warning_year(void);
 int extras_population_limit(void);
 int extras_gold_limit(void);
 int extras_map_tiles_limit(void);
+int extras_cities_limit(void);
+int extras_units_limit(void);
+struct MapView;
+int map_banners_on(void);       /* src/game/map_look.cpp: X45, X46 */
+void map_draw_city_banner(MapView *view, int city, int x, int y);
+void map_sight_begin(void);
+void map_sight_end(void);
+void map_sight_tile(MapView *view, int x, int y, int sx, int sy);
 /* B37 (docs/BUGS.md): the AI civ ai's emissary tells the player (civ human)
    that ai has ended their peace treaty (was_peace) or cease-fire */
 void diplo_treaty_break_notice(int ai, int human, int was_peace);

@@ -240,7 +240,7 @@ void __cdecl status_append_unit_orders(int unit)
         text_append_rparen();
       }
       else {
-        text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+        text_append(cities[city].name);
       }
     }
   }

@@ -3566,7 +3566,7 @@ void __cdecl parley_cede_city(uptr city,int civ)
   unit = (iptr)game.num_units;
   while (unit = unit - 1, -1 < unit) {
     if ((units[unit].id != 0) && (units[unit].owner == civ2)) {
-      if (((byte)units[unit].home_city == city) &&
+      if ((unit_home(units[unit]) == city) &&
          ((cities[city].x != units[unit].x || (cities[city].y != units[unit].y)))) {
         unit_delete_with_cargo(unit,1);
       }
@@ -3577,13 +3577,13 @@ void __cdecl parley_cede_city(uptr city,int civ)
         count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
         *count_ptr = *count_ptr - 1;
         units[unit].owner = (byte)civ;
-        units[unit].home_city = -1;
+        unit_set_home(units[unit],-1);
         units[unit].moves_used = '\0';
         units[unit].orders = ORDER_NONE;
         city = city_find_nearest(units[unit].x,units[unit].y,civ,
                                      0xffffffff,-1);
         if ((-1 < (int)city) && (cities[city].owner == civ)) {
-          units[unit].home_city = (i8)city;
+          unit_set_home(units[unit],(int)city);
         }
         unit_set_seen_by(unit,civ);
         if ((char)unit_types[units[unit].type].role < 5) {
@@ -3710,13 +3710,13 @@ void __cdecl parley_transfer_units(int civ,ParleyOfferItem *items)
         count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
         *count_ptr = *count_ptr - 1;
         units[unit].owner = (i8)civ;
-        units[unit].home_city = -1;
+        unit_set_home(units[unit],-1);
         units[unit].moves_used = '\0';
         units[unit].orders = ORDER_NONE;
         city = city_find_nearest(units[unit].x,units[unit].y,civ,
                                       0xffffffff,-1);
         if ((-1 < city) && (cities[city].owner == civ)) {
-          units[unit].home_city = (i8)city;
+          unit_set_home(units[unit],(int)city);
         }
         unit_set_seen_by(unit,civ);
         if ((char)unit_types[units[unit].type].role < 5) {

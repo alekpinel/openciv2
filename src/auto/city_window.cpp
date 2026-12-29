@@ -2026,7 +2026,7 @@ void CityWindow::draw_supported_units(int blit)
     unit_count = 0;
     for (unit = 0; unit < game.num_units; unit++) {
       if ((units[unit].id != 0) &&
-         ((uint)(byte)units[unit].home_city == (uint)city_index)) {
+         ((uint)unit_home(units[unit]) == (uint)city_index)) {
         unit_count++;
       }
     }
@@ -2053,7 +2053,7 @@ void CityWindow::draw_supported_units(int blit)
     clickmap.remove_by_id(6);
     for (unit = 0; unit < game.num_units; unit++) {
       if ((units[unit].id != 0) &&
-         ((uint)(byte)units[unit].home_city == (uint)city_index)) {
+         ((uint)unit_home(units[unit]) == (uint)city_index)) {
         icon_y = icon_offset_y + cell_y;
         gfx_draw_unit(this,unit,4,cell_x,cell_y,zoom2,0);
         upkeep_icons = 0;
@@ -2492,12 +2492,12 @@ void __cdecl city_window_present_unit_menu(int stack_idx)
     dialog2.add_option((const char *)city,option_id,unit2);
   }
   city6 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
-  if (city6 != (byte)units[unit].home_city) {
+  if (city6 != unit_home(units[unit])) {
     unit2 = 0;
     option_id = 5;
     city = (iptr)label_string(label_table.string_ids[0xb3]);
     dialog2.add_option((const char *)city,option_id,unit2);
-    if (units[unit].home_city != -1) {
+    if (unit_home(units[unit]) != -1) {
       unit2 = 0;
       option_id = 6;
       city = (iptr)label_string(label_table.string_ids[0xbd]);
@@ -2536,11 +2536,11 @@ void __cdecl city_window_present_unit_menu(int stack_idx)
     break;
   case 5:
     unit2 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
-    units[unit].home_city = (i8)unit2;
+    unit_set_home(units[unit],(int)unit2);
     ((CityWindow *)((i8 *)&city_wnd.window))->refresh();
     return;
   case 6:
-    ((CityWindow *)((i8 *)&city_wnd.window))->open((uint)(byte)units[unit].home_city);
+    ((CityWindow *)((i8 *)&city_wnd.window))->open((uint)unit_home(units[unit]));
     return;
   case 7:
     city2 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
@@ -2657,11 +2657,11 @@ void CityWindow::draw_units_present()
       scaled = scale(0);
       label_y = cell_y + scaled + unit_h;
       text_clear();
-      if (units[unit].home_city == -1) {
+      if (unit_home(units[unit]) == -1) {
         text_append_label(0xe);
       }
       else {
-        text_append((const char *)((uint)(byte)units[unit].home_city * 0x58 + (iptr)((u8 *)&cities + 32)));
+        text_append(cities[unit_home(units[unit])].name);
       }
       textbuf.buf[3] = 0;
       text_set_colors(10,0x1a,1,1);
@@ -2795,8 +2795,7 @@ void CityWindow::draw_units_present()
   for (i = 0; i < (char)cities[city_index].trade_routes;
       i = i + 1) {
     text_clear();
-    text_append((const char *)(cities[(city_index)].route_partner[i] *
-                       0x58 + (iptr)((u8 *)&cities + 32)));
+    text_append(cities[cities[(city_index)].route_partner[i]].name);
     text_append_space();
     if (*(char *)&cities[(city_index)].route_goods[i] < '\0') {
       text_append_label(0xc0);
@@ -2880,7 +2879,7 @@ void CityWindow::draw_support_map()
     }
   }
   for (unit = 0; unit < game.num_units; unit++) {
-    if ((units[unit].id != 0) && ((uint)(byte)units[unit].home_city == ((u32)city_index)))
+    if ((units[unit].id != 0) && ((uint)unit_home(units[unit]) == ((u32)city_index)))
     {
       value = map_wrap_x(units[unit].x - x_offset);
       gfx_target_fill_rect(value * pixel_size + origin_x,units[unit].y * pixel_size + origin_y,pixel_size,pixel_size,0x1d);
@@ -3408,7 +3407,7 @@ void CityWindow::update_title()
   text_clear();
   text_append_label(0x1f);
   text_append_space();
-  text_append_str((const char *)(city_index * 0x58 + (iptr)((u8 *)&cities + 32)));
+  text_append_str(cities[city_index].name);
   if (1 < city_wnd.size_level) {
     text_append_comma();
     text_append_year((int)game.year);
@@ -4737,7 +4736,7 @@ void CityWindow::on_unit_change(int unit,int x,int y)
       city_recalc(city_index,0);
       draw_info_panel(1);
       draw_production(1);
-      if ((uint)(byte)units[unit].home_city == (uint)city_index) {
+      if ((uint)unit_home(units[unit]) == (uint)city_index) {
         city_recalc(city_index,1);
         draw_supported_units(1);
         recalc_redraw(0);

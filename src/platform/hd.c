@@ -1934,6 +1934,29 @@ void hd_map_tile(void *bits, int x, int y, int w, int h, const int *clip)
     map_home[0] = x; map_home[1] = y; map_home[2] = w; map_home[3] = h;
 }
 
+void hd_map_dim(void *bits, int x, int y, int w, int h, const int *clip, int percent)
+{
+    Bitmap *b = bmp_of_bits(bits);
+    int d = hd_density, i, j, dx = x * d, dy = y * d, dw = w * d, dh = h * d;
+    int left = clip[0] * d, top = clip[1] * d, right = clip[2] * d, bottom = clip[3] * d;
+    if (!hd_art || !valid(b) || w <= 0 || h <= 0)
+        return;
+    sync_rect(b, x, y, x + w, y + h);
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (right > b->w * d) right = b->w * d;
+    if (bottom > b->h * d) bottom = b->h * d;
+    for (j = dy > top ? dy : top; j < dy + dh && j < bottom; j++) {
+        uint32_t *row = b->hd + (size_t)j * b->w * d;
+        for (i = dx > left ? dx : left; i < dx + dw && i < right; i++)
+            if (in_diamond(i - dx, j - dy, dw, dh)) {
+                uint32_t p = row[i];
+                row[i] = 0xff000000u | (p >> 16 & 255) * percent / 100 << 16 | (p >> 8 & 255) * percent / 100 << 8 |
+                         (p & 255) * percent / 100;
+            }
+    }
+}
+
 void hd_map_units(int on)
 {
     map_home_b = on ? map_tile_b : NULL;

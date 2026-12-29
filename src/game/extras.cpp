@@ -36,7 +36,7 @@ static const KeyItem extra_keys[] = {
     {X_SUPPRESS_POPUPS, "SuppressPopups"}, {X_COLOR, "ColorCorrection"},
     {X_FOREIGN_GOLD, "ForeignGold"}, {X_ARRANGE, "ArrangeWindowsSL"}, {X_PATH_LINES, "PathLines"},
     {X_SENTRY_GREY, "SentryHalftone"}, {X_ZOOM_1, "DefaultZoom1"},
-    {X_HOTKEY_LINES, "HotkeyUnderlines"},
+    {X_HOTKEY_LINES, "HotkeyUnderlines"}, {X_CITY_BANNERS, "CityBanners"}, {X_DIM_UNSEEN, "DimUnseen"},
 };
 
 /* The rule changes (extra_rule): off unless their key is set (=1; the
@@ -48,12 +48,13 @@ static const KeyItem rule_keys[] = {
     {X_ROTATION, "UnitRotation"}, {X_MASS_MOVE, "MassMove"}, {X_STACK_SENTRY, "StackSentry"},
     {X_RETIREMENT, "RetirementYear"}, {X_POP_LIMIT, "PopulationLimit"},
     {X_GOLD_LIMIT, "GoldLimit"}, {X_MAP_TILES, "MapTilesLimit"},
+    {X_CITIES, "CitiesLimit"}, {X_UNITS, "UnitsLimit"},
 };
 
 /* The limits' values (with their rule on) and their ranges: the most the
    game's fields and arithmetic hold (docs/EXTRAS.md). */
 static int retire_year = 2020, retire_warning = 2000, pop_limit = 32000, gold_limit = 30000,
-    map_tiles = 10000;
+    map_tiles = 10000, cities_most = 255, units_most = 2048;
 
 static int clamp_setting(int v, int lo, int hi)
 {
@@ -121,6 +122,11 @@ static void limits_load(void)
     /* MapTilesLimit: a custom map's width x height; map.area is 16 bits. */
     v = extras_setting("MapTilesLimit", plat_replay ? 32767 : 0);
     map_tiles = clamp_setting(v, 10000, 32767);
+    /* CitiesLimit, UnitsLimit: from the next game begun or loaded on. */
+    v = extras_setting("CitiesLimit", plat_replay ? CITIES_MAX : 0);
+    cities_most = clamp_setting(v, 255, CITIES_MAX);
+    v = extras_setting("UnitsLimit", plat_replay ? UNITS_MAX : 0);
+    units_most = clamp_setting(v, 2048, UNITS_MAX);
 }
 
 int ai_fix(int n, int civ)
@@ -298,6 +304,8 @@ int extras_retirement_warning_year(void) { return extra_rule(X_RETIREMENT) ? ret
 int extras_population_limit(void) { return extra_rule(X_POP_LIMIT) ? pop_limit : 32000; }
 int extras_gold_limit(void) { return extra_rule(X_GOLD_LIMIT) ? gold_limit : 30000; }
 int extras_map_tiles_limit(void) { return extra_rule(X_MAP_TILES) ? map_tiles : 10000; }
+int extras_cities_limit(void) { return extra_rule(X_CITIES) ? cities_most : 255; }
+int extras_units_limit(void) { return extra_rule(X_UNITS) ? units_most : 2048; }
 
 /* The additions' texts by key: a translation (lang/<code>.txt, src/include/
    lang.h) gives them as "openciv2.<key>". */
@@ -482,7 +490,7 @@ int extras_city_food_surplus(int city)
     int civ = c->owner, settlers = 0, unit;
     int cost = civs[civ].government > GOV_MONARCHY ? cosmic.settler_food_high : cosmic.settler_food_low;
     for (unit = 0; unit < game.num_units; unit++)
-        if (units[unit].id != 0 && units[unit].owner == civ && (byte)units[unit].home_city == city &&
+        if (units[unit].id != 0 && units[unit].owner == civ && unit_home(units[unit]) == city &&
             unit_types[units[unit].type].role == ROLE_SETTLE)
             settlers++;
     return (int)c->total_food - (int)c->size * (int)cosmic.food_per_citizen - settlers * cost;
@@ -1077,7 +1085,7 @@ void extras_draw_supported_units(CityWindow *w, int blit)
        that make citizens unhappy are counted in that order) */
     for (i = 0; i < game.num_units; i++) {
         int u = i, c = 0, k = 0, up = 0;
-        if (units[u].id == 0 || (uint)(byte)units[u].home_city != (uint)w->city_index)
+        if (units[u].id == 0 || (uint)unit_home(units[u]) != (uint)w->city_index)
             continue;
         if (unit_types[units[u].type].role == ROLE_SETTLE)
             up = city_calc.settler_food_cost;
@@ -1211,7 +1219,7 @@ int extras_city_support_wheel(int x, int y, int notches)
 /* ---- X31: the City Status advisor: total, header, sorting, production ---- */
 
 enum { SORT_NONE, SORT_SIZE, SORT_NAME, SORT_FOOD, SORT_SHIELDS, SORT_TRADE, SORT_PRODUCTION };
-static int status_sort, status_cities[256], status_count, status_list_top, status_header_top;
+static int status_sort, status_cities[CITIES_MAX + 1], status_count, status_list_top, status_header_top;
 static int status_col_name, status_col_res, status_col_prod;
 
 static int status_compare(const void *a, const void *b)
@@ -1233,7 +1241,7 @@ static void status_collect(int civ)
 {
     int city;
     status_count = 0;
-    for (city = 0; city < game.num_cities && status_count < 256; city++)
+    for (city = 0; city < game.num_cities && status_count <= CITIES_MAX; city++)
         if (cities[city].id != 0 && cities[city].owner == civ)
             status_cities[status_count++] = city;
     if (status_sort != SORT_NONE)

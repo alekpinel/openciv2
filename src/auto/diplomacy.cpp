@@ -2599,7 +2599,7 @@ void __cdecl diplo_gift_menu(int civ2,int civ)
       text_clear();
       text_append_label(0x77);
       text_append_space();
-      text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+      text_append(cities[city].name);
       unit = unit_stack_select_dialog(unit2,(const char *)&textbuf.buf,1);
       if (unit < 0) {
         civs[civ].diplo_request_count--;
@@ -2623,7 +2623,7 @@ void __cdecl diplo_gift_menu(int civ2,int civ)
       unit_count = (char *)&civs[civ].units_active[units[unit].type];
       *unit_count = *unit_count + 1;
       unit_stack_link(unit,cities[city4].x,cities[city4].y,1);
-      units[unit].home_city = -1;
+      unit_set_home(units[unit],-1);
       attitude_cost = (char)unit_types[units[unit].type].cost * 3;
       has_advance = civ_has_advance(civ,unit_types[units[unit].type].prerequisite);
       if (has_advance != 0) {
@@ -6252,7 +6252,7 @@ void __cdecl diplo_ai_military_aid(int civ)
                   unit_count = (char *)&civs[civ].units_active[units[unit2].type];
                   *unit_count = *unit_count - 1;
                   units[unit2].owner = (byte)civ2;
-                  units[unit2].home_city = (i8)city;
+                  unit_set_home(units[unit2],(int)city);
                   units[unit2].visibility = '\0';
                   unit_count = (char *)&civs[civ2].units_active[units[unit2].type];
                   *unit_count = *unit_count + 1;

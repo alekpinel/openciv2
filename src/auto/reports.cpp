@@ -1243,7 +1243,7 @@ void __cdecl intel_report_on_cities_clicked(void)
   for (city = 0; city < game.num_cities; city++) {
     if ((cities[city].id != 0) && (cities[city].owner == civ)) {
       text_clear();
-      text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+      text_append(cities[city].name);
       has_palace = city_has_improvement(city,IMP_PALACE);
       if (has_palace != 0) {
         text_append_space();
@@ -2136,7 +2136,7 @@ void __cdecl top_cities_draw(void)
       text_clear();
       text_append_int(rank + 1);
       text_append_period();
-      text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+      text_append(cities[city].name);
       text_append_space();
       text_append_lparen();
       text = civ_get_adjective(cities[city].owner);
@@ -3626,7 +3626,7 @@ void __cdecl casualty_timeline_draw(void)
                                  -1,0xffffffff,-1);
       if (-1 < name_x) {
         text_append((const char *)&str_empty_63);
-        text_append((const char *)(name_x * 0x58 + (iptr)((u8 *)&cities + 32)));
+        text_append(cities[name_x].name);
         text_append((const char *)&str_empty_64);
       }
       while (name_x = ((GameFont *)((i8 *)&advisor_bold_font))->text_width((const char *)&textbuf.buf),

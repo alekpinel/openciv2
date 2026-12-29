@@ -1097,8 +1097,8 @@ void ParleyWindow::sort_units_by_city(int first,int last,int pane)
     for (;;) {
       j++;
       if (last < j) break;
-      if (units[(int)window->list_items[pane][i]].home_city != -1) {
-        if (units[(int)window->list_items[pane][j]].home_city != -1) {
+      if (unit_home(units[(int)window->list_items[pane][i]]) != -1) {
+        if (unit_home(units[(int)window->list_items[pane][j]]) != -1) {
           _Str2 = (char *)unit_home_city_name(window->list_items[pane][j]);
           _Str1 = (char *)unit_home_city_name(window->list_items[pane][i]);
           cmp = _strcmp(_Str1,_Str2);
@@ -4760,7 +4760,7 @@ void __cdecl parley_draw_city_list(int pane)
           parley_draw_city_sprite(city,this2->list_first_row[pane] + row,
                              xLeft + 2,row_y,font_height,selected);
           text_clear();
-          text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+          text_append(cities[city].name);
           text_append_space();
           selected = city_has_improvement(city,IMP_PALACE);
           if ((selected == 0) && (sprite_style == 0)) {

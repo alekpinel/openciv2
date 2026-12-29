@@ -484,7 +484,7 @@ static void put_unit(std::string &o, int u)
     put(o, "{\"index\":%d,\"id\":%d,\"type\":%d,\"x\":%d,\"y\":%d,\"moves_left\":%d,\"hp\":%d,"
            "\"veteran\":%s,\"orders\":%d,\"home_city\":%d",
         u, x.id, x.type, x.x, x.y, unit_moves_left(u), unit_max_hp(u) - x.damage,
-        (x.flags & UNITF_VETERAN) ? "true" : "false", x.orders, x.home_city);
+        (x.flags & UNITF_VETERAN) ? "true" : "false", x.orders, unit_home(x));
     if (x.orders == ORDER_GOTO)
         put(o, ",\"goto\":[%d,%d]", x.goto_x, x.goto_y);
     if (x.flags & UNITF_AUTOMATED)

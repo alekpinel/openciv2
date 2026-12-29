@@ -141,6 +141,10 @@ Loøantaro (po 10 000)
 Oro
 @@openciv2.limit.MapTilesLimit
 Kvadratoj de propra mapo
+@@openciv2.limit.CitiesLimit
+Urboj en la mondo
+@@openciv2.limit.UnitsLimit
+Unuoj en la mondo
 @@openciv2.interface.title
 Interfacaj aldonoj
 @@openciv2.interface.intro
@@ -195,6 +199,10 @@ Gardostarantoj grize
 Novaj ludoj je zomo 1:1
 @@openciv2.extra.HotkeyUnderlines
 Substreki rapidklavojn de elektoj
+@@openciv2.extra.CityBanners
+Urbaj rubandoj (HD)
+@@openciv2.extra.DimUnseen
+Nevidata tero pli malhela (HD)
 @@openciv2.colours.title
 Koloroj kaj mesaøoj
 @@openciv2.colours.intro

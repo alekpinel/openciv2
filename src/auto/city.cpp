@@ -827,7 +827,7 @@ static void city_commodity_pick(uptr city,iptr civ,iptr supply_order[16],uint ad
     }
   }
   for (unit = 0; unit < game.num_units; unit++) {
-    if ((((units[unit].id != 0) && ((byte)units[unit].home_city == city)) &&
+    if ((((units[unit].id != 0) && (unit_home(units[unit]) == city)) &&
         (unit_types[units[unit].type].role == ROLE_TRADE)) && (-1 < (char)units[unit].counter)
        ) {
       for (i = 0; i < 3; i++) {
@@ -1046,7 +1046,7 @@ uptr __cdecl city_create(int x,int y,int civ)
         city = city + 1) {
     }
     if ((int)game.num_cities == city) {
-      if (0xfe < game.num_cities) {
+      if (city_limit <= game.num_cities) {
         if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) &&
            (game.multiplayer < 3)) {
           popup_debug_text((const char *)&str_toomanycities);
@@ -1317,7 +1317,7 @@ void __cdecl city_delete(uptr city,i32 from_network)
   iptr city3;
   byte owner_civ;
   iptr city2;
-  i8 new_home;
+  int new_home;
   
   if ((-1 < (int)city) && (cities[city].id != 0)) {
     net.city_delete_busy = 1;
@@ -1404,9 +1404,9 @@ void __cdecl city_delete(uptr city,i32 from_network)
                 net.city_delete_busy = 0;
                 return;
               }
-            } while ((units[unit].id == 0) || ((byte)units[unit].home_city != city));
+            } while ((units[unit].id == 0) || (unit_home(units[unit]) != city));
             if (units[unit].type != UNIT_PARTISANS) break;
-            units[unit].home_city = -1;
+            unit_set_home(units[unit],-1);
           }
           if (((((uint)game.human_players & 1 << (units[unit].owner & 0x1fU)) != 0) ||
               (city4 = city_at((int)units[unit].x,units[unit].y),
@@ -1416,8 +1416,8 @@ void __cdecl city_delete(uptr city,i32 from_network)
             cities[city4].flags = cities[city4].flags | CITYF_DEFENDER_LOST;
             break;
           }
-          new_home = (i8)city4;
-          units[unit].home_city = new_home;
+          new_home = city4;
+          unit_set_home(units[unit],new_home);
         }
         unit_destroy_redraw(unit,1);
       } while( true );
@@ -2045,7 +2045,7 @@ void __cdecl city_incite_transfer(int city,int civ,i32 reason)
         unit_counter = (char *)&civs[civ].units_active[units[unit].type];
         *unit_counter = *unit_counter + 1;
         units[unit].owner = (byte)civ;
-        units[unit].home_city = (i8)city;
+        unit_set_home(units[unit],(int)city);
         units[unit].moves_used = '\0';
         if ((units[unit].orders != ORDER_FORTIFYING) && (units[unit].orders != ORDER_FORTIFIED)) {
           units[unit].orders = ORDER_NONE;
@@ -2518,7 +2518,7 @@ void __cdecl city_calc_unit_support(uptr city)
       return;
     }
     if ((((units[unit].id != 0) && (units[unit].owner == civ)) &&
-        ((byte)units[unit].home_city == city)) &&
+        (unit_home(units[unit]) == city)) &&
        (units[unit].flags = units[unit].flags & ~(UNITF_AGGRESSIVE | UNITF_COSTS_SHIELD),
        (char)unit_types[units[unit].type].role < 6)) {
       result = city_count_unit_support(city,unit,(uint)government);
@@ -3750,7 +3750,7 @@ i32 __cdecl city_process_food(uptr city)
     unit2 = -1;
     for (unit = 0; unit < game.num_units; unit++) {
       if (((units[unit].id != 0) && (unit_types[units[unit].type].role == ROLE_SETTLE)) &&
-         ((byte)units[unit].home_city == city)) {
+         (unit_home(units[unit]) == city)) {
         unit2 = unit;
         break;
       }
@@ -3892,7 +3892,7 @@ void __cdecl city_disband_unsupported_units(uptr city)
         return;
       }
       if (((((units[unit].id != 0) && (units[unit].owner == civ)) &&
-           ((byte)units[unit].home_city == city)) &&
+           (unit_home(units[unit]) == city)) &&
           ((char)unit_types[units[unit].type].role < 6)) &&
          ((city_count_unit_support(city,unit,(uint)government), city_calc.total_shields < city_calc.shield_support ||
           ((((cities[city].flags & CITYF_DISORDER) != 0 && ((game.turn + unit & 7U) == 0)) &&
@@ -3901,7 +3901,7 @@ void __cdecl city_disband_unsupported_units(uptr city)
         max_dist = -1;
         unit2 = -1;
         for (unit = 0; unit < game.num_units; unit++) {
-          if (((units[unit].id != 0) && ((byte)units[unit].home_city == city)) &&
+          if (((units[unit].id != 0) && (unit_home(units[unit]) == city)) &&
              ((char)unit_types[units[unit].type].role < 6)) {
             if (within_support) {
               if ((4 < (char)unit_types[units[unit].type].role) ||
@@ -4906,14 +4906,14 @@ static void city_capture_aftermath_rehome_units(uptr city,iptr civ,int x2,int y,
 
   for (unit = (iptr)game.num_units - 1; -1 < unit; unit--) {
     if (((units[unit].id != 0) && (units[unit].owner == civ2)) &&
-       ((byte)units[unit].home_city == city)) {
+       (unit_home(units[unit]) == city)) {
       if (units[unit].type != UNIT_PARTISANS) {
         if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) == 0) &&
             (city2 = city_at((int)units[unit].x,units[unit].y),
             -1 < (int)city2)) && (city2 != city)) {
           if ((unit_types[units[unit].type].role == ROLE_DEFEND) &&
              (improvement2 = unit_stack_count_role(unit,ROLE_DEFEND), improvement2 == IMP_PALACE)) {
-            units[unit].home_city = (i8)city2;
+            unit_set_home(units[unit],(int)city2);
             continue;
           }
           cities[city2].flags = cities[city2].flags | CITYF_DEFENDER_LOST;
@@ -4923,7 +4923,7 @@ static void city_capture_aftermath_rehome_units(uptr city,iptr civ,int x2,int y,
         unit = (iptr)game.num_units;
         continue;
       }
-      units[unit].home_city = -1;
+      unit_set_home(units[unit],-1);
     }
   }
   if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) &&

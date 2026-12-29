@@ -138,6 +138,10 @@ U: επιφυλακή όλης της στοίβας
 Χρυσός
 @@openciv2.limit.MapTilesLimit
 Τετράγωνα προσαρμ. χάρτη
+@@openciv2.limit.CitiesLimit
+Πόλεις στον κόσμο
+@@openciv2.limit.UnitsLimit
+Μονάδες στον κόσμο
 @@openciv2.interface.title
 Προσθήκες Περιβάλλοντος
 @@openciv2.interface.intro
@@ -192,6 +196,10 @@ Shift στους ειδικούς
 Νέα παιχνίδια σε ζουμ 1:1
 @@openciv2.extra.HotkeyUnderlines
 Υπογράμμιση πλήκτρων επιλογών
+@@openciv2.extra.CityBanners
+Πινακίδες πόλεων (HD)
+@@openciv2.extra.DimUnseen
+Σκοτεινή γη εκτός θέας (HD)
 @@openciv2.colours.title
 Χρώματα και Μηνύματα
 @@openciv2.colours.intro

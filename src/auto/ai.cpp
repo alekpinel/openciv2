@@ -1229,13 +1229,13 @@ static void ai_assess_count_units(AiCivAssess *o)
             *mil_counter = *mil_counter + 1;
           }
           if (((unit_types[units[unit].type].role == ROLE_TRADE) &&
-              (units[unit].home_city != -1)) &&
-             (cities[(byte)units[unit].home_city].flags =
-                   cities[(byte)units[unit].home_city].flags | CITYF_HAD_CARAVAN, -1 < continent)) {
+              (unit_home(units[unit]) != -1)) &&
+             (cities[unit_home(units[unit])].flags =
+                   cities[unit_home(units[unit])].flags | CITYF_HAD_CARAVAN, -1 < continent)) {
             counter = (char *)&civs[civ].continent_trade_units[continent];
             *counter = *counter + 1;
           }
-          if ((unit_types[unit_type].role == ROLE_SETTLE) && (units[unit].home_city != -1)) {
+          if ((unit_types[unit_type].role == ROLE_SETTLE) && (unit_home(units[unit]) != -1)) {
             settlers_total++;
             if (continent < 0) continue;
             settler_count[continent]++;
@@ -1263,8 +1263,8 @@ static void ai_assess_count_units(AiCivAssess *o)
                 units[unit].flags = units[unit].flags | UNITF_AI_COLONIST;
               }
             }
-            if (units[unit].home_city != -1) {
-              city2 = units[unit].home_city;
+            if (unit_home(units[unit]) != -1) {
+              city2 = unit_home(units[unit]);
               if ((((cities[city2].flags & CITYF_AI_SETTLER_NEAR) != 0) && ((units[unit].flags & UNITF_AI_COLONIST) != 0))
                  && ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0)) {
                 settler_count[continent]--;
@@ -1327,7 +1327,7 @@ static void ai_assess_count_settlers(AiCivAssess *o)
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
         units[unit].flags = units[unit].flags | UNITF_AI_COLONIST;
       }
-      if (units[unit].home_city == -1) {
+      if (unit_home(units[unit]) == -1) {
         settlers_total++;
         city6 = tile_is_ocean((int)units[unit].x,(int)units[unit].y);
         if (city6 == 0) {
@@ -3115,11 +3115,11 @@ static int ai_orders_caravan(AiUnitOrders *o)
   }
   best_score = 0;
   city6 = 0xffffffff;
-  if (units[unit].home_city == -1) {
+  if (unit_home(units[unit]) == -1) {
     city5 = 0xffffffff;
   }
   else {
-    city5 = (uptr)(byte)units[unit].home_city;
+    city5 = (uptr)unit_home(units[unit]);
   }
   if ((int)city5 < 0) {
     city5 = city2;
@@ -3173,11 +3173,11 @@ static int ai_orders_caravan(AiUnitOrders *o)
     unit_set_goto(unit,99,(int)cities[city6].x,(int)cities[city6].y);
     return AI_ORDERS_FINISH_ORDERS;
   }
-  if (units[unit].home_city != -1) {
-    tile_byte = units[unit].home_city;
-    city7 = tile_landmass(cities[tile_byte].x,cities[tile_byte].y);
+  if (unit_home(units[unit]) != -1) {
+    city5 = unit_home(units[unit]);
+    city7 = tile_landmass(cities[city5].x,cities[city5].y);
     if (city7 == landmass) {
-      unit_set_goto(unit,99,(int)cities[tile_byte].x,(int)cities[tile_byte].y);
+      unit_set_goto(unit,99,(int)cities[city5].x,(int)cities[city5].y);
       return AI_ORDERS_FINISH_ORDERS;
     }
   }
@@ -3236,7 +3236,7 @@ static int ai_orders_diplomat(AiUnitOrders *o)
           civ2 = (uptr)cities[city].owner;
           cand_score = map_distance_diag(x2,y3,(int)cities[city].x,
                                         (int)cities[city].y);
-          if (((uint)(byte)units[unit].home_city % 3 != (int)city % 3) &&
+          if (((uint)unit_home(units[unit]) % 3 != (int)city % 3) &&
              (terrain = tile_improvements(x2,y3),
              (int)(((terrain & 0x10) >> 4) + 3) < cand_score)) {
             cand_score += 8;
@@ -3775,8 +3775,8 @@ static void ai_orders_ship_goal_trade(AiUnitOrders *o)
     for (unit = unit_stack_first(unit2); x = unit5, -1 < unit;
         unit = unit_next_in_stack(unit)) {
       if ((unit_types[units[unit].type].role == ROLE_TRADE) &&
-         (units[unit].home_city != -1)) {
-        city5 = (uptr)(byte)units[unit].home_city;
+         (unit_home(units[unit]) != -1)) {
+        city5 = (uptr)unit_home(units[unit]);
       }
     }
     unit = unit5;
@@ -4053,11 +4053,11 @@ static int ai_orders_transport_unload(AiUnitOrders *o)
         for (unit4 = unit_stack_first(unit2); -1 < (int)unit4;
             unit4 = unit_next_in_stack(unit4)) {
           if (unit_types[units[unit4].type].role == ROLE_TRADE) {
-            if (units[unit4].home_city == -1) {
+            if (unit_home(units[unit4]) == -1) {
               city5 = 0xffffffff;
             }
             else {
-              city5 = (uptr)(byte)units[unit4].home_city;
+              city5 = (uptr)unit_home(units[unit4]);
             }
           }
         }
@@ -4552,11 +4552,11 @@ static int ai_orders_terraformer(AiUnitOrders *o)
   int &x2 = o->x2; uptr &terrain2 = o->terrain2; uint &y2 = o->y2;
   uptr &dir = o->dir; uptr &city2 = o->city2; int &own_dist = o->own_dist;
   uint &tile_flags = o->tile_flags;
-  if (units[unit].home_city == -1) {
+  if (unit_home(units[unit]) == -1) {
     city = city2;
   }
   else {
-    city = (uptr)(byte)units[unit].home_city;
+    city = (uptr)unit_home(units[unit]);
   }
   if ((-1 < (int)city) &&
      (city7 = tile_landmass(cities[city].x,cities[city].y),
@@ -6186,7 +6186,7 @@ static i32 ai_orders_transport_loop(AiUnitOrders *o)
     if (((is_settler) &&
         (landmass_table_block.landmass_recs[landmass].fertile_tiles >> 3 <
          (short)(ushort)civs[civ].continent_cities[landmass])) &&
-       (units[unit].home_city != -1)) {
+       (unit_home(units[unit]) != -1)) {
       if ((own_dist == 0) && (cities[city2].size < '\n')) {
         cities[city2].size++;
         unit_destroy_redraw(unit,1);
@@ -6236,7 +6236,7 @@ static i32 ai_orders_guard(AiUnitOrders *o)
     }
     if ((int)(char)unit_types[units[unit].type].attack < (int)unit4) {
       units[unit].ai_task = 'F';
-      units[unit].home_city = (i8)city2;
+      unit_set_home(units[unit],(int)city2);
       stay_home = false;
       best_dir = 8;
       city3 = best_dir;

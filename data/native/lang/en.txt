@@ -136,6 +136,10 @@ Population (10,000s)
 Gold
 @@openciv2.limit.MapTilesLimit
 Custom map squares
+@@openciv2.limit.CitiesLimit
+Cities in the world
+@@openciv2.limit.UnitsLimit
+Units in the world
 @@openciv2.interface.title
 Interface Additions
 @@openciv2.interface.intro
@@ -190,6 +194,10 @@ Sentries in grey shades
 New games at zoom 1:1
 @@openciv2.extra.HotkeyUnderlines
 Underline options' hotkeys
+@@openciv2.extra.CityBanners
+City banners (HD)
+@@openciv2.extra.DimUnseen
+Darker land out of sight (HD)
 @@openciv2.colours.title
 Colours and Messages
 @@openciv2.colours.intro

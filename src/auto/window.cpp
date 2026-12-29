@@ -339,7 +339,7 @@ void __cdecl menu_find_city(void)
       }
       if (visible) {
         text_clear();
-        text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+        text_append(cities[city].name);
         if (civ != civ2) {
           text_append_space();
           text_append_lparen();
@@ -367,7 +367,7 @@ void __cdecl menu_find_city(void)
     city2 = dialog2.show_modal(0);
     /* BF-101 (Peter Johnson's ledger): a choice past the 256 cities (the 257th
        row of a GAME.TXT @FINDCITY section) is no choice */
-    if ((city2 >= 0) && (city2 < 0x100)) {
+    if ((city2 >= 0) && (city2 <= city_limit)) {
       ((MapView *)((i8 *)&map_views_block.map_views))->center_on((int)cities[city2].x,(int)cities[city2].y);
       if ((dialog2.result_extra != 0) && ((cities[city2].owner == civ2 || (game.reveal_map != '\0')))
          ) {

@@ -24,10 +24,19 @@ static_assert(sizeof(Unit) == 32 && sizeof(City) == 88 && sizeof(WaveSource) == 
               "production layouts");
 static GameState game;
 static struct {
-    Unit units[2048];
+    Unit units[16000 + 2];
 } power_graph_history_block;
-static Unit *const units = power_graph_history_block.units;
-static City cities[256];
+static City city_table[2000 + 1];
+#include "biglimits.h"
+static_assert(UNITS_MAX == 16000 && CITIES_MAX == 2000, "the tables above");
+#define units power_graph_history_block.units
+City *cities = city_table;
+int city_limit = 255, unit_limit = 2048;
+void limits_for_game(int num_cities, int num_units) {
+    city_limit = num_cities > 255 ? num_cities : 255;
+    unit_limit = num_units > 2048 ? num_units : 2048;
+}
+void limits_units_read(void) {}
 static struct {
     short unit, city;
 } next_ids;
@@ -122,7 +131,7 @@ static int load(int which) {
 // the game writes them; each case breaks one field.
 static void valid_records() {
     memset(units, 0, sizeof power_graph_history_block);
-    memset(cities, 0, sizeof cities);
+    memset(cities, 0, sizeof city_table);
     memset(unit_types, 0, sizeof unit_types);
     unit_types[48].role = ROLE_TRADE;
     game.num_units = 3;
@@ -323,14 +332,14 @@ static void map_and_events() {
 }
 int main() {
     for (int version : {0x26, 0x29, 0x2c}) {
-        for (int count : {-1, 2049, 32767}) {
+        for (int count : {-1, UNITS_MAX + 1, 32767}) {
             game.num_units = (short)count;
             game.num_cities = 0;
             reads = 0;
             next_ids.unit = 7;
             assert(save_read_units_cities(version, 0) == 0 && reads == 0 && next_ids.unit == 7);
         }
-        for (int count : {-1, 257, 32767}) {
+        for (int count : {-1, CITIES_MAX + 1, 32767}) {
             game.num_units = 0;
             game.num_cities = (short)count;
             reads = 0;

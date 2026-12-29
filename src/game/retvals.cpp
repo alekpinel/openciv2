@@ -1771,7 +1771,7 @@ static uint hut_nomads(uint civ,int x,uint y)
   }
   tmp = unit_create(UNIT_SETTLERS,civ,x,y);
   if (-1 < tmp) {
-    units[tmp].home_city = 0xff;
+    unit_set_home(units[tmp],-1);
   }
   if (unit_sound_editor_window_block.unit_move_by_local_human == '\0') {
     return 0;
@@ -1829,7 +1829,7 @@ uint __cdecl unit_enter_hut(int unit_id)
           for (unit_id = 0; unit_id < game.num_units; unit_id = unit_id + 1) {
             if (((units[unit_id].id != 0) &&
                 (unit_types[(uint)units[unit_id].type].role == '\x05')) &&
-               (units[unit_id].home_city == -1)) {
+               (unit_home(units[unit_id]) == -1)) {
               settlers = settlers + 1;
             }
           }
@@ -1901,7 +1901,7 @@ uint __cdecl unit_enter_hut(int unit_id)
             if ((((units[unit_id].id != 0) &&
                  ((int)units[unit_id].owner == civ)) &&
                 (unit_types[(uint)units[unit_id].type].role == '\x05')) &&
-               (units[unit_id].home_city == -1)) {
+               (unit_home(units[unit_id]) == -1)) {
               settler_count = settler_count + 1;
             }
           }

@@ -1,0 +1,37 @@
+# Rule changes X54 and X55 (docs/EXTRAS.md, CitiesLimit and UnitsLimit): a
+# saved game grows past the original's 255 cities and 2048 units, is saved,
+# loaded back and plays a turn.  hook.log: "limits probe: ..." the same
+# before the save and after the load, no home wrong.
+# test: CIV2_TEST_EXTRAS=54,55
+wait 8000
+key Down Down Down Down     # Load a Game
+wait 500
+file Ca_Auto.SAV
+key Return
+wait 20000
+key Return
+wait 8000
+call limits_fill_probe 0 300 2600
+wait 2000
+key ctrl+s
+wait 3000
+file TESTSAVE.SAV
+key Return
+wait 6000
+key Return
+wait 4000
+key ctrl+l
+wait 3000
+file TESTSAVE.SAV
+key Return
+wait 20000
+call limits_probe 0 0
+key Return
+wait 6000
+shot x54-a-reloaded
+key ctrl+n
+wait 60000
+key Return
+wait 5000
+call limits_probe 0 0
+shot x54-b-turn

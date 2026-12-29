@@ -255,7 +255,7 @@ static void city_choose_production_count_units(ChooseProdState *s,iptr unit_type
         if ((units[unit].flags & UNITF_AI_COLONIST) != 0) {
           s->flagged_settlers++;
         }
-        if (units[unit].home_city == -1) {
+        if (unit_home(units[unit]) == -1) {
           s->homeless_settlers++;
           continue;
         }

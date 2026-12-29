@@ -1980,7 +1980,7 @@ void MapView::draw_tile_city(i32 screen_x,int screen_y,int x,int y)
     }
     if (((visible2 != 0) || (game.reveal_map != '\0')) ||
        (((game.game_flags & GAME_SCENARIO) != 0 && ((scenario.flags[0] & 8) != 0)))) {
-      gfx_draw_city(this,city,0,screen_x,screen_y - half_tile_height_u,
+      gfx_draw_city(this,city,map_banners_on() && (cities[city].flags & CITYF_DISORDER) == 0,screen_x,screen_y - half_tile_height_u,
                          (int)(short)zoom_u);
     }
   }
@@ -2131,6 +2131,8 @@ void MapView::draw_tile(int x,int y,int civ)
   tile_to_screen(&screen_x,&screen_y,x,y);
   draw_tile_terrain(this,screen_x,screen_y,x,y,civ,
                      (int)(short)zoom_u,-1);
+  if (hd_on && -1 < civ && map_show_hidden_terrain == 0 && map_in_bounds(x,y) != 0)
+    map_sight_tile(this,x,y,screen_x,screen_y);   /* X46 */
   win_dispatch_custom_msgs();
   if (2 < game.multiplayer) {
     net.process_messages(1,0);
@@ -2234,6 +2236,10 @@ void MapView::draw_city_names(i32 center_x,i32 center_y,int radius)
             tile_to_screen(&screen_x,&screen_y,x2,y2);
             label_x = half_tile_width_u + screen_x;
             label_y = ((int)(tile_height_u * 3) >> 2) + screen_y;
+            if (map_banners_on()) {   /* X45 */
+              map_draw_city_banner(this,city,label_x,label_y);
+              continue;
+            }
             text_set_colors(10,0xffffffff,0xffffffff,0xffffffff);
             text_width = zoom_scale(2);
             if (text_width < 3) {
@@ -2419,6 +2425,7 @@ void MapView::redraw_area(i32 tile_x,i32 tile_y,i32 radius, int viewer_civ,int d
     else {
       civ = -1;
     }
+    map_sight_begin();
     draw_tile_radius(tile_x,tile_y,radius,civ);
     if ((((moving_units_mode == 0) && (blink.unit_phase != '\0')) && (blink.unit_active != '\0')) &&
        ((map_view_index == 0 &&
@@ -2431,6 +2438,7 @@ void MapView::redraw_area(i32 tile_x,i32 tile_y,i32 radius, int viewer_civ,int d
     if (do_blit != 0) {
       blit_tile_radius(tile_x,tile_y,radius);
     }
+    map_sight_end();
     net.map_redraw_busy = 0;
   }
   return;
@@ -2469,6 +2477,7 @@ void MapView::redraw(int viewer_civ,int do_blit)
     else {
       civ = -1;
     }
+    map_sight_begin();
     draw_all_tiles(civ);
     if (extra_ui(X_SUPPRESS_POPUPS) && map_view_index == 0) {
       extras_draw_map_messages((iptr)this,0);   /* X33 */
@@ -2480,6 +2489,7 @@ void MapView::redraw(int viewer_civ,int do_blit)
     if ((map_click_in_progress == 0) && (net.mp_simultaneous_moves == '\0')) {
       win_drain_input_msgs();
     }
+    map_sight_end();
     net.map_redraw_busy = 0;
   }
   return;

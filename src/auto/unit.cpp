@@ -691,11 +691,11 @@ void __cdecl unit_caravan_establish_trade(int unit,uptr city)
   civ = (iptr)(char)civ2;
   civ3 = cities[city].owner;
   civ4 = (int)(char)civ3;
-  if (units[unit].home_city == -1) {
+  if (unit_home(units[unit]) == -1) {
     city2 = 0xffffffff;
   }
   else {
-    city2 = (uptr)(byte)units[unit].home_city;
+    city2 = (uptr)unit_home(units[unit]);
   }
   if (((int)city2 < 0) &&
      (city2 = city_find_nearest(units[unit].x,units[unit].y,civ,0xffffffff,-1)
@@ -767,12 +767,14 @@ void __cdecl unit_sprite_scan_shield_offset(int unit_type,int x,int y)
 i32 __cdecl unit_make_dummy(int unit_type,int owner)
 
 {
+  DummyUnit &dummy_unit = *(DummyUnit *)(units + unit_limit);  /* (a larger table: its own) */
+
   dummy_unit.type = (i8)unit_type;
   dummy_unit.owner = (i8)owner;
   dummy_unit.x = 0xffce;
   dummy_unit.y = 0xffce;
   dummy_unit.flags = 0;
-  dummy_unit.home_city = 0xff;
+  unit_set_home(units[unit_limit],-1);
   dummy_unit.moves_used = 0;
   dummy_unit.visibility = 0;
   dummy_unit.byte_0e = 0;
@@ -782,7 +784,7 @@ i32 __cdecl unit_make_dummy(int unit_type,int owner)
   dummy_unit.orders = 0xff;
   dummy_unit.goto_x = 0xffff;
   dummy_unit.goto_y = 0xffff;
-  return 0x800;
+  return unit_limit;
 }
 
 /* 0048710a auto */
@@ -1588,13 +1590,13 @@ void __cdecl unit_set_fortified(int unit)
   iptr city;
   i32 improvements2;
   iptr city2;
-  i8 home_byte;
+  int home_byte;
   uint old_home;
   
   blink.unit_active = 0;
   units[unit].orders = ORDER_FORTIFIED;
   if ((((uint)game.human_players & 1 << (units[unit].owner & 0x1fU)) == 0) &&
-     (-1 < units[unit].home_city)) {
+     (-1 < unit_home_signed(units[unit]))) {
     city = city_at((int)units[unit].x,units[unit].y);
     if (city < 0) {
       improvements2 = tile_improvements(units[unit].x,units[unit].y);
@@ -1602,14 +1604,14 @@ void __cdecl unit_set_fortified(int unit)
           (city2 = city_find_nearest(units[unit].x,units[unit].y,
                                       units[unit].owner,0xffffffff,-1), -1 < city2)) &&
          (2 < cities[city2].size)) {
-        if (units[unit].home_city == -1) {
+        if (unit_home(units[unit]) == -1) {
           old_home = 0xffffffff;
         }
         else {
-          old_home = (uint)(byte)units[unit].home_city;
+          old_home = (uint)unit_home(units[unit]);
         }
-        home_byte = (i8)city2;
-        units[unit].home_city = home_byte;
+        home_byte = city2;
+        unit_set_home(units[unit],home_byte);
         if (-1 < (int)old_home) {
           ((CityWindow *)((i8 *)&city_wnd.window))->refresh_if_city(old_home);
         }
@@ -1617,14 +1619,14 @@ void __cdecl unit_set_fortified(int unit)
       }
     }
     else if (2 < cities[city].size) {
-      if (units[unit].home_city == -1) {
+      if (unit_home(units[unit]) == -1) {
         old_home = 0xffffffff;
       }
       else {
-        old_home = (uint)(byte)units[unit].home_city;
+        old_home = (uint)unit_home(units[unit]);
       }
-      home_byte = (i8)city;
-      units[unit].home_city = home_byte;
+      home_byte = city;
+      unit_set_home(units[unit],home_byte);
       if (-1 < (int)old_home) {
         ((CityWindow *)((i8 *)&city_wnd.window))->refresh_if_city(old_home);
       }
@@ -2639,10 +2641,10 @@ void __cdecl unit_cmd_terraform(int order)
 void __cdecl unit_cmd_home_city(void)
 
 {
-  byte city;
+  int city;
   iptr unit;
   int new_city;
-  i8 new_home;
+  int new_home;
   
   blink.unit_active = 0;
   unit = (iptr)game.active_unit;
@@ -2650,13 +2652,13 @@ void __cdecl unit_cmd_home_city(void)
   if (new_city < 0) {
     unit_go_home(unit);
   }
-  else if ((unit_types[units[unit].type].role == ROLE_TRADE) && (units[unit].home_city != -1)) {
+  else if ((unit_types[units[unit].type].role == ROLE_TRADE) && (unit_home(units[unit]) != -1)) {
     dlg_game_txt_with_unit((const char *)&str_caravanhome,unit);
   }
   else {
-    city = units[unit].home_city;
-    new_home = (i8)new_city;
-    units[unit].home_city = new_home;
+    city = city_limit > 255 ? unit_home(units[unit]) : (byte)units[unit].home_city;
+    new_home = new_city;
+    unit_set_home(units[unit],new_home);
     ((CityWindow *)((i8 *)&city_wnd.window))->refresh_if_city((uint)city);
     ((CityWindow *)((i8 *)&city_wnd.window))->refresh_if_city(new_city);
   }
@@ -2945,7 +2947,7 @@ void __cdecl unit_cmd_goto_city(void)
             (*(char *)&cities[city].revealed_size[civ] != '\0')) || (game.reveal_map != '\0'))
         {
           text_clear();
-          text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+          text_append(cities[city].name);
           if (unit_role == ROLE_SETTLE) {
             improved_tiles = 0;
             for (tile_index = 0; tile_index < 0x14; tile_index++) {
@@ -3186,7 +3188,7 @@ i32 __cdecl unit_caravan_enter_city(int unit,uptr city)
     civ2 = units[unit].owner;
     civ = (int)(char)civ2;
     choice = 1;
-    if (((int)units[unit].home_city == city) &&
+    if ((unit_home_signed(units[unit]) == city) &&
        ((1 << (civ2 & 0x1f) & (uint)game.human_players) == 0)) {
       choice = 0;
     }
@@ -3214,7 +3216,7 @@ i32 __cdecl unit_caravan_enter_city(int unit,uptr city)
                  (&pollution_sprite_block.unit_sprites[(uint)units[unit].type]),0,0);
       if (-1 < (char)units[unit].counter) {
         text_clear();
-        text_append((const char *)(city * 0x58 + (iptr)((u8 *)&cities + 32)));
+        text_append(cities[city].name);
         text_append_space();
         in_demand = 0;
         for (k = 0; k < 3; k++) {
@@ -3237,7 +3239,7 @@ i32 __cdecl unit_caravan_enter_city(int unit,uptr city)
       option_id = 0;
       label = (iptr)label_string(label_table.string_ids[0xa1]);
       dialog2.add_option((const char *)label,option_id,result);
-      city2 = (int)units[unit].home_city != city;
+      city2 = unit_home_signed(units[unit]) != city;
       if ((bool)city2) {
         result = 0;
         option_id = 1;
@@ -3289,9 +3291,9 @@ i32 __cdecl unit_caravan_enter_city(int unit,uptr city)
       }
       text_set_number_arg(1,shields_left);
       popup_game((const char *)&str_addtowonder);
-      if (units[unit].home_city != -1) {
-        cities[(byte)units[unit].home_city].flags =
-             cities[(byte)units[unit].home_city].flags | CITYF_TRADE_DIRTY;
+      if (unit_home(units[unit]) != -1) {
+        cities[unit_home(units[unit])].flags =
+             cities[unit_home(units[unit])].flags | CITYF_TRADE_DIRTY;
       }
       unit_destroy_redraw(unit,1);
       if (2 < game.multiplayer) {
@@ -3322,13 +3324,13 @@ i32 __cdecl unit_stack_validate(int unit)
   iptr unit4;
   i32 valid;
   
-  if ((unit < 0) || (0x801 < unit)) {
+  if ((unit < 0) || (unit_limit + 1 < unit)) {
     ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->report(7,(const char*)&str_id_0_id_max_units_2,(const char*)&str_d_ss_franklinton_unit_cpp,0x11);
   }
   valid = 1;
   if (net.unit_stack_check_enabled == 0) {
     stack_count = unit_stack_sum(unit,0xb);
-    if (0x7ff < stack_count) {
+    if (unit_limit <= stack_count) {
       dbg_logf((const char *)&str_infinite_unit_stack_id_d_repairing,unit);
       valid = 0;
       unit4 = unit;
@@ -3882,7 +3884,7 @@ int __cdecl unit_create(int unit_type,uptr civ,int x,int y)
   i32 max_moves;
   int city;
   iptr unit;
-  i8 home;
+  int home;
   
   net.unit_create_busy = 1;
   if ((game.multiplayer < 3) || (is_host = net.is_host(), is_host != '\0')) {
@@ -3890,8 +3892,8 @@ int __cdecl unit_create(int unit_type,uptr civ,int x,int y)
         unit = unit + 1) {
     }
     if (game.num_units == unit) {
-      if (((0x7ff < game.num_units) || (0x79c < civs[civ].num_military_units)) ||
-         (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0 && (0x7f7 < game.num_units)
+      if (((unit_limit <= game.num_units) || (unit_limit - 100 < civs[civ].num_military_units)) ||
+         (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0 && (unit_limit - 9 < game.num_units)
           ))) {
         if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) &&
            (game.multiplayer < 3)) {
@@ -3927,11 +3929,11 @@ int __cdecl unit_create(int unit_type,uptr civ,int x,int y)
     units[unit].flags = 0;
     units[unit].visibility = '\0';
     units[unit].orders = ORDER_NONE;
-    units[unit].home_city = -1;
+    unit_set_home(units[unit],-1);
     city = city_find_nearest(x,y,-1,0xffffffff,-1);
     if (((civ != 0) && (-1 < city)) && ((int)cities[city].owner == (civ & 0xff))) {
-      home = (i8)city;
-      units[unit].home_city = home;
+      home = city;
+      unit_set_home(units[unit],home);
     }
     units[unit].counter = '\0';
     units[unit].aux_timer = '\0';
@@ -4026,14 +4028,14 @@ void __cdecl unit_delete(int unit,int update_ui)
       x = units[unit].x;
       y = units[unit].y;
       unit_type = units[unit].type;
-      if (units[unit].home_city == -1) {
+      if (unit_home(units[unit]) == -1) {
         home = 0xffffffff;
       }
       else {
-        home = (uint)(byte)units[unit].home_city;
+        home = (uint)unit_home(units[unit]);
       }
       civ = (int)units[unit].owner;
-      if ((-1 < civ) && (unit < 0x800)) {
+      if ((-1 < civ) && (unit < unit_limit)) {
         if ((civs[civ].num_military_units != 0) &&
            ((char)unit_types[units[unit].type].role < 5)) {
           civs[civ].num_military_units--;
@@ -4179,7 +4181,7 @@ int __cdecl unit_stack_sum(int unit,int mode)
   if (mode != 0xb) {
     unit = unit_stack_first(unit);
   }
-  while ((-1 < unit && (sum < 0x800))) {
+  while ((-1 < unit && (sum < unit_limit))) {
     switch(mode) {
     case 0:
       sum += (char)unit_types[units[unit].type].cost;
@@ -4346,7 +4348,7 @@ int __cdecl unit_gather_cargo(int unit,int lift_off,int send_update)
   int on_ocean;
   
   on_ocean = 0;
-  if ((unit < -1) || (0x801 < unit)) {
+  if ((unit < -1) || (unit_limit + 1 < unit)) {
     ((ErrorContext *)((i8 *)&err_report_ctx_block.err_report_ctx))->report(7,(const char*)&str_ship_1_ship_max_units_2,(const char*)&str_d_ss_franklinton_unit_cpp_2,0x61d);
   }
   net.unit_gather_cargo_busy = 1;
@@ -4807,11 +4809,11 @@ int __cdecl unit_home_city_name(int unit)
 {
   int name2;
   
-  if (units[unit].home_city == -1) {
+  if (unit_home(units[unit]) == -1) {
     name2 = (iptr)label_string(label_table.string_ids[0xe]);
   }
   else {
-    name2 = (uint)(byte)units[unit].home_city * 0x58 + (iptr)((u8 *)&cities + 32);
+    name2 = (iptr)cities[unit_home(units[unit])].name;
   }
   return name2;
 }
@@ -4862,11 +4864,11 @@ static void unit_stack_select_text(iptr unit)
   text_append_string_id(unit_types[units[unit].type].name);
   text_append_space();
   text_append_lparen();
-  if (units[unit].home_city == -1) {
+  if (unit_home(units[unit]) == -1) {
     city = 0xffffffff;
   }
   else {
-    city = (uint)(byte)units[unit].home_city;
+    city = (uint)unit_home(units[unit]);
   }
   text_append_city_name(city);
   if (unit_types[units[unit].type].role == ROLE_TRADE) {

@@ -137,6 +137,9 @@ void hd_sprite_mode(int mode);
 void hd_map_tile(void *bits, int x, int y, int w, int h, const int *clip);
 void hd_map_units(int on);
 void hd_map_forget(void *bits);
+/* The square just drawn (its diamond in the box, clipped) at percent of its
+   brightness, on the plane only: land out of sight (src/game/map_look.cpp). */
+void hd_map_dim(void *bits, int x, int y, int w, int h, const int *clip, int percent);
 /* The sprite (its data handle) is drawn from a picture of the pack. */
 int hd_sprite_pictured(const void *sprite, unsigned handle);
 /* The game's pixels in the rectangle: into the plane, enlarged where they

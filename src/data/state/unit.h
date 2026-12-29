@@ -180,7 +180,8 @@ struct power_graph_history_block {
 #pragma pack(pop)
 extern struct power_graph_history_block power_graph_history_block;
 inline constexpr DummyUnit &dummy_unit = power_graph_history_block.dummy_unit;
-extern Unit *const units;  /* = power_graph_history_block.units */
+extern Unit *units;  /* power_graph_history_block.units, or a larger table */
+#include "biglimits.h"
 #pragma pack(push, 1)
 struct sprite_picker_sprite_block {
     Sprite sprite_picker_sprite;  /* 006ac8e8 */

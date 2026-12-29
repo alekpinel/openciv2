@@ -1,0 +1,25 @@
+# HD graphics (docs/EXTRAS.md, CityBanners and DimUnseen): a saved game's
+# map with the cities' banners and the land out of sight darker, zoomed out
+# and in, then a turn's moves.  Not compared with a recording: look at the
+# NAME-hd screenshots.
+# run: CIV2_TEST_HD=2 CIV2_TEST_FULL=1024x768 CIV2_TEST_EXTRAS=45,46
+wait 8000
+key Down Down Down Down     # "Load a Game"
+wait 500
+file Ca_Auto.SAV
+key Return
+wait 20000
+key Return
+wait 12000
+shot banners-01-map
+click 908 145               # the world window: the cities
+wait 6000
+shot banners-01b-cities
+key z                       # zoom out
+wait 12000
+shot banners-02-zoomout
+key x
+wait 12000
+key x                       # zoom in
+wait 12000
+shot banners-03-zoomin

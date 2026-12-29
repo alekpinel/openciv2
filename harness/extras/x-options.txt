@@ -84,7 +84,7 @@ key Down                    # Interface additions
 key Return
 wait 1000
 shot xo-n-interface
-click 40 214                # Turn in the status panel
+click 40 203                # Turn in the status panel
 wait 500
 shot xo-o-interface-chosen
 key Return
