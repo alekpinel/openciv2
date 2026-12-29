@@ -34,7 +34,7 @@ wait 3000
 key Return
 wait 5000
 key Return
-wait 6000000
+wait 1500000
 shot 10-intro
 key Return
 wait 5000

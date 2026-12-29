@@ -430,7 +430,7 @@ async function main() {
         from = await mark();
         await tapDesk(size.kids[0].x + 40, size.kids[0].y + size.kids[0].h / 2);   // Small
         await settle(800, 10000);
-        await tapDesk(size.kids[3].x + size.kids[3].w / 2, size.kids[3].y + size.kids[3].h / 2);   // OK
+        await tapDesk(size.kids[4].x + size.kids[4].w / 2, size.kids[4].y + size.kids[4].h / 2);   // OK (after the four sizes)
         await settle(1500, 20000);
         check(windows(await since(from)).some((w) => w.title === 'Choose Difficulty Level'),
               'upright: the dialog\'s choice and OK tapped (the next question asked)');

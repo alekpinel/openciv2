@@ -1,0 +1,101 @@
+# Big games (docs/EXTRAS.md): 21 civilizations and the huge world chosen in
+# the setup's own dialogs, all of them on the map in their own colours, the
+# reports that list them, saved, loaded back and a turn played.  hook.log:
+# "big probe: ..." the same before the save and after the load.
+# test: CIV2_TEST_EXTRAS=1 CIV2_TEST_BIG=1 CIV2_TEST_TIMERS=1 CIV2_TEST_FULL=1280x960
+# test own-hd: CIV2_TEST_EXTRAS=1 CIV2_TEST_BIG=1 CIV2_TEST_TIMERS=1 CIV2_TEST_FULL=1280x960 CIV2_TEST_HD=2 CIV2_NO_GRAPHICS=1 CIV2_NO_TEXT=1 CIV2_NO_RULES=1
+wait 8000
+key Return
+wait 3000
+shot 01-size
+key Down
+wait 500
+key Down
+wait 500
+key Return
+wait 3000
+key Return
+wait 3000
+shot 02-rivals
+key Down Down Down Down Down
+wait 500
+shot 03-rivals
+key Return
+wait 3000
+key Return
+wait 3000
+key Return
+wait 3000
+key Return
+wait 3000
+shot 04-tribe
+key Return
+wait 3000
+key Return
+wait 5000
+key Return
+wait 1500000
+shot 10-intro
+key Return
+wait 5000
+key Return
+wait 5000
+key Return
+wait 5000
+key Return              # the tutorial's windows
+wait 5000
+call big_meet_probe 0
+wait 5000
+shot 12-map
+click 1150 200          # the world window
+wait 9000
+key Return              # (another of the tutorial's)
+wait 9000
+shot 12b-map
+key F3
+wait 9000
+shot 13-foreign
+key Return              # the intelligence report on the first
+wait 9000
+shot 13b-intelligence
+key Escape
+wait 3000
+key Escape
+wait 3000
+key Escape
+wait 3000
+key F9
+wait 4000
+shot 14-F9
+key Escape
+wait 3000
+key Escape              # (the rating)
+wait 3000
+key F11
+wait 9000
+shot 15-F11
+key Escape
+wait 3000
+call big_probe 0
+key ctrl+s
+wait 3000
+file BIGSAVE.SAV
+key Return
+wait 9000
+key Return
+wait 4000
+key ctrl+l
+wait 3000
+file BIGSAVE.SAV
+key Return
+wait 30000
+key Return
+wait 9000
+shot 18-loaded
+call big_probe 0
+key ctrl+n
+wait 60000
+key Return
+wait 9000
+call big_probe 0
+shot 19-turn

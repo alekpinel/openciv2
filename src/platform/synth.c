@@ -589,19 +589,20 @@ static const struct Sheet {
    ramp (0 to 31) and the others below, near the original's; among them the
    civilizations' colours, which the game reads from CITIES (CIV_INDEX: the
    flag, its darker shade, the text's), in red, white, green, blue, yellow,
-   cyan, orange and purple; and 148 (the game's 158, 0x9e), the main
+   cyan, orange and purple, and two for a big game's
+   (src/game/bigcivs.cpp: 48 olive, 172 magenta); and 148 (the game's 158, 0x9e), the main
    window's ground around the new game's backdrop (set_bg_color), the
    original's brown (an art colour there, a dark green, before).  The art
    takes the other entries. */
 static const struct { unsigned char i, rgb[3]; } FIXED[] = {
     {32, {88, 168, 40}}, {33, {80, 160, 40}}, {34, {72, 152, 32}}, {35, {72, 144, 32}}, {36, {64, 136, 32}},
-    {38, {56, 120, 24}}, {43, {24, 80, 8}}, {45, {8, 64, 8}}, {47, {0, 48, 0}}, {71, {80, 104, 192}},
+    {38, {56, 120, 24}}, {43, {24, 80, 8}}, {45, {8, 64, 8}}, {47, {0, 48, 0}}, {48, {187, 187, 67}}, {71, {80, 104, 192}},
     {72, {72, 96, 184}}, {74, {64, 80, 168}}, {75, {56, 72, 160}}, {76, {48, 56, 152}}, {82, {8, 8, 104}},
     {83, {0, 0, 96}}, {84, {64, 184, 200}}, {85, {56, 176, 192}}, {89, {32, 136, 152}}, {90, {32, 120, 144}},
     {96, {240, 0, 0}}, {101, {168, 0, 0}}, {104, {255, 255, 0}}, {107, {240, 184, 8}}, {108, {240, 160, 8}},
     {109, {232, 128, 8}}, {111, {224, 80, 16}}, {112, {255, 224, 80}}, {114, {224, 184, 64}}, {119, {136, 96, 24}},
     {125, {152, 88, 88}}, {129, {248, 200, 176}}, {146, {56, 32, 8}}, {148, {143, 123, 99}}, {162, {48, 88, 184}},
-    {165, {112, 216, 48}}, {166, {0, 112, 255}}, {167, {184, 144, 255}}, {173, {128, 104, 176}}, {175, {112, 64, 136}},
+    {165, {112, 216, 48}}, {166, {0, 112, 255}}, {167, {184, 144, 255}}, {172, {203, 103, 171}}, {173, {128, 104, 176}}, {175, {112, 64, 136}},
     {176, {255, 240, 208}}, {180, {224, 216, 176}}, {188, {168, 152, 120}},
 };
 static const unsigned char CIV_INDEX[8][3] = {

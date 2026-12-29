@@ -82,6 +82,7 @@ const CASES = [
     'x-basic', 'x-b20-buttons', 'x-b20-buttons-classic', 'x-options', 'x-options-sharp',
     'x-sharp', 'x-own-text', 'x-lang-de', 'x-lang-el-sharp', 'x-lang-zh',
     'x-no-install', 'x-no-install-hd', 'x-no-install2-hd', 'x-no-install-options',
+    'x-bigcivs', 'x-bigcivs-own-hd',    // (21 civilizations, saved and loaded)
     'suite:newgame', 'suite:citywindow', 'suite:talks',
     // the media (the CD's videos and music; HD graphics with the install):
     // a herald in the diplomacy room, Classic and HD (the Japanese emissary
