@@ -1433,6 +1433,7 @@ static int set_production(int c, int item)
     } else if (-item >= IMP_COUNT || !civ_can_build_wonder(civ, -item - IMP_FIRST_WONDER))
         return fail("the city cannot build that wonder");
     cities[c].flags &= ~(CITYF_AUTOBUILD | CITYF_AUTO_UNITS_ONLY | CITYF_AUTO_IMPROVEMENTS_ONLY);
+    city_save_build_state(c);
     shields = (int)city_shields_after_change(c, item);
     if (cities[c].building >= 0)
         civs[civ].units_in_production[cities[c].building]--;
