@@ -98,7 +98,7 @@ void __cdecl cheat_toggle_all_advances(uptr civ)
     }
     for (advance = 0; advance < ADV_COUNT; advance++) {
       game.advance_known_by[advance] =
-           game.advance_known_by[advance] & ~(byte)(1 << ((byte)civ & 0x1f));
+           game.advance_known_by[advance] & ~(uint)(1 << ((byte)civ & 0x1f));
     }
     civs[civ].future_techs = '\0';
     civs[civ].num_advances = 1;
@@ -166,7 +166,7 @@ void __cdecl cheat_edit_technologies(void)
                civs[civ].advances[advance2] & ~bit_mask[0];
           civ_byte = (byte)civ;
           game.advance_known_by[advance3] =
-               game.advance_known_by[advance3] & ~(byte)(1 << (civ_byte & 0x1f));
+               game.advance_known_by[advance3] & ~(uint)(1 << (civ_byte & 0x1f));
         }
         civs[civ].num_advances = '\0';
         last_choice = advance3;
@@ -512,7 +512,7 @@ void __cdecl cheat_reveal_map(void)
     }
     if (-1 < game.view_civ) {
       human_civ[0] = (iptr)game.view_civ;
-      game.human_players = (u8)(1 << (game.view_civ & 0x1fU));
+      game.human_players = (uint)(1 << (game.view_civ & 0x1fU));
     }
     ((MapView *)((i8 *)&map_views_block.map_views))->update_title();
     map_redraw_all_views(human_civ[0],1);
@@ -554,7 +554,7 @@ void __cdecl cheat_set_human_player(void)
     }
     else {
       civ_byte = (byte)choice;
-      game.human_players = (u8)(1 << (civ_byte & 0x1f));
+      game.human_players = (uint)(1 << (civ_byte & 0x1f));
       game.player_civ = civ_byte;
       game.turn_civ = civ_byte;
       human_civ[0] = choice;
@@ -608,7 +608,7 @@ void __cdecl cheat_kill_civ(void)
   civ = dialog2.show_modal(0);
   if (civ >= 0) {
     (*((char *)&civ2 + 0)) = (byte)civ;
-    game.human_players = game.human_players & ~(byte)(1 << ((byte)civ2 & 0x1f));
+    game.human_players = game.human_players & ~(uint)(1 << ((byte)civ2 & 0x1f));
     if (2 < game.multiplayer) {
       net_send_message(NM_UNLOCK_NATION,0,0,civ,0,0,0,0,0,0);
     }
@@ -1260,7 +1260,7 @@ void __cdecl cheat_scenario_params(void)
   iptr city;
   i8 name_buf[260];
   Tile *tile_ptr;
-  int known_ptrs[8];
+  int known_ptrs[CIV_MAX];
   Tile *tile;
   i8 number_input[4];
   int tile_index;
@@ -1313,8 +1313,8 @@ void __cdecl cheat_scenario_params(void)
     else if (choice == 5) {
       tile = map_data.tiles;
       for (tile_index = 0; tile_index < map.area; tile_index++) {
-        if ((tile->owner & 0xf0) == 0xf0) {
-          tile->owner = tile->owner & 0xf;
+        if (tile_owner_of(tile) < 0) {
+          tile_owner_put(tile,0);
         }
         tile++;
       }
@@ -1323,8 +1323,8 @@ void __cdecl cheat_scenario_params(void)
     else if (choice == 6) {
       tile = map_data.tiles;
       for (tile_index = 0; tile_index < map.area; tile_index++) {
-        if (((tile->owner & 0xf0) != 0xf0) && ((tile->improvements & (TILE_UNIT | TILE_CITY)) == 0)) {
-          tile->owner = tile->owner | 0xf0;
+        if ((-1 < tile_owner_of(tile)) && ((tile->improvements & (TILE_UNIT | TILE_CITY)) == 0)) {
+          tile_owner_put(tile,-1);
         }
         tile++;
       }
@@ -1337,7 +1337,7 @@ void __cdecl cheat_scenario_params(void)
         known_ptrs[player] = value;
       }
       for (tile_index = 0; tile_index < map.area; tile_index++) {
-        tile_ptr->visible = 0xff;
+        tile_ptr->visible = CIV_ALL;
         for (player = 1; player < CIV_SLOTS; player++) {
           *(i8 *)known_ptrs[player] = tile_ptr->improvements;
           known_ptrs[player]++;
@@ -1346,12 +1346,12 @@ void __cdecl cheat_scenario_params(void)
       }
       for (city = 0; city < game.num_cities; city++) {
         if (cities[city].id != 0) {
-          cities[city].known_to = 0xff;
+          cities[city].known_to = CIV_ALL;
           for (player = 0; player < CIV_SLOTS; player++) {
             *(i8 *)&cities[city].revealed_size[player] = cities[city].size;
           }
           value = (int)tile_at(cities[city].x,cities[city].y);
-          ((Tile *)value)->visible = 0xff;
+          ((Tile *)value)->visible = CIV_ALL;
         }
       }
       scenario.flags[0] = scenario.flags[0] | 8;
@@ -1362,9 +1362,9 @@ void __cdecl cheat_scenario_params(void)
       for (tile_index = 0; tile_index < map.area; tile_index++) {
         tile_ptr->visible = 0;
         if (((tile_ptr->improvements & (TILE_UNIT | TILE_CITY)) != 0) &&
-           (owner = (int)(uint)tile_ptr->owner >> 4, owner < CIV_SLOTS)) {
+           (owner = tile_owner_of(tile_ptr), (uint)owner < (uint)CIV_SLOTS)) {
           (*((char *)&player + 0)) = (sbyte)owner;
-          tile_ptr->visible = (char)(1 << (sbyte)player);
+          tile_ptr->visible = (uint)(1 << (sbyte)player);
         }
         tile_ptr++;
       }

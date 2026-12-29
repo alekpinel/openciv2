@@ -1118,6 +1118,7 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
         tile->improvements = 0;
         tile = tile_at(x2,y2);
         tile->radius = 0;
+        tile_radius_put(tile,0);
         tile = tile_at(x2,y2);
         tile->landmass = 0;
         for (civ = 0; civ < CIV_SLOTS; civ++) {
@@ -1154,7 +1155,7 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
       for (x2 = 0; x2 < map.width; x2++) {
         for (y2 = 0; y2 < map.height; y2++) {
           tile = tile_at(x2,y2);
-          tile->visible = tile->visible & ~(byte)(1 << ((byte)civ & 0x1f));
+          tile->visible = tile->visible & ~(uint)(1 << ((byte)civ & 0x1f));
         }
       }
       civ_create(civ);

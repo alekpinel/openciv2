@@ -228,7 +228,7 @@ void __cdecl status_append_unit_orders(int unit)
       text_append_space();
       city = city_at((int)units[unit].goto_x,units[unit].goto_y);
       if ((((-1 < city) && (game.reveal_map == '\0')) &&
-          ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) == 0)) &&
+          ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to) == 0)) &&
          ((int)cities[city].owner != (uint)(byte)(*(i8 *)&human_civ))) {
         city = -1;
       }

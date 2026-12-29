@@ -114,7 +114,7 @@ extern RODATA i8 save_name_min_sec_sep_str[4];
 extern RODATA i8 save_name_ext_dot_str[4];
 extern RODATA i8 load_dialog_wildcard_str[4];
 extern RODATA i8 game_load_scn_ext_str[8];
-extern i32 net_meet_pending_flags[CIV_SLOTS];
+extern CivTab<i32, 13> net_meet_pending_flags;
 extern int turn_resume_new_game;
 extern u8 turn_resume_new_game_rest[4];
 /* Flags of the turn being played. */
@@ -407,7 +407,8 @@ struct prefs_game_rules_block {
 extern struct prefs_game_rules_block prefs_game_rules_block;
 inline constexpr ScenarioHeader &scenario = prefs_game_rules_block.scenario;
 inline constexpr GamePrefs &prefs = prefs_game_rules_block.prefs;
-extern CivNames civ_names[CIV_SLOTS];
+extern CivNames civ_names_table[CIV_BASE];
+extern CivNames *civ_names;
 /* The multiplayer game's options (saved with the game). */
 #pragma pack(push, 1)
 typedef struct MpGameOptions {
@@ -421,9 +422,9 @@ typedef struct MpGameOptions {
 /* Per civilization: where its map view was centred, whether its introduction was shown (hot seat). */
 #pragma pack(push, 1)
 typedef struct CivViewState {
-    i16 saved_cursor_x[CIV_SLOTS];  /* 00654b40 */
-    i16 saved_cursor_y[CIV_SLOTS];  /* 00654b50 */
-    i16 intro_shown[CIV_SLOTS];  /* 00654b60 */
+    CivTab<i16, 14> saved_cursor_x;  /* 00654b40 */
+    CivTab<i16, 15> saved_cursor_y;  /* 00654b50 */
+    CivTab<i16, 16> intro_shown;  /* 00654b60 */
 } CivViewState;
 #pragma pack(pop)
 /* Autoplay (the game playing itself for some turns). */
@@ -459,14 +460,14 @@ struct civ_saved_cursor_x_block {
     CivViewState civ_view;  /* 00654b40 */
     int mp_turn_time_limit_ms;  /* 00654b70 */
     union {
-        i8 civ_passwords[CIV_SLOTS][32];  /* 00654b74: by civilization, scrambled */
+        CivTab<i8[32], 17> civ_passwords;  /* 00654b74: by civilization, scrambled */
         i8 civ_passwords_bytes[256];  /* (scrambled as one buffer) */
     };
     MpGameOptions mp_options;  /* 00654c74 */
     i32 cheat_saved_turn_time_ms;  /* 00654c7e */
     u8 cheat_saved_turn_time_ms_rest[290];
-    i8 civ_email_addresses[CIV_SLOTS][32];  /* 00654da4: by civilization */
-    i8 net_player_setup_table[CIV_SLOTS][32];  /* 00654ea4 */
+    CivTab<i8[32], 18> civ_email_addresses;  /* 00654da4: by civilization */
+    CivTab<i8[32], 19> net_player_setup_table;  /* 00654ea4 */
     SavedTurn saved_turn;  /* 00654fa4 */
     AutoplayState autoplay;  /* 00654fa8 */
     MpDoubles mp_doubles;  /* 00654fac */
@@ -738,7 +739,7 @@ struct setup_picwnd_block {
     i32 g_timer_blink[2];  /* 006ab5ac */
     HHOOK mp_window_drag_hook;  /* 006ab5b4 */
     u8 mp_window_drag_hook_rest[8];
-    i32 diplo_recent_peace_table[CIV_SLOTS];  /* 006ab5c0 */
+    CivTab<i32, 20> diplo_recent_peace_table;  /* 006ab5c0 */
     BorderIntruders border_intruders;  /* 006ab5e0 */
     i8 exe_dir_path[128];  /* 006ab600 */
     i8 fallback_drive_root[1];  /* 006ab680 */

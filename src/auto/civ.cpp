@@ -1342,6 +1342,9 @@ static void rules_load_leader_from_table(iptr leader,int load_civ_data)
   if (load_civ_data == 0) {
     leaders[leader].color = old_value;
   }
+  else {
+    leader_color_read(leader);
+  }
   old_value = leaders[leader].city_style;
   leaders[leader].city_style = row->city_style;
   if (load_civ_data == 0) {
@@ -1488,6 +1491,7 @@ void __cdecl rules_load_govts_leaders(int load_civ_data)
     else {
       value = int_clamp(leaders[leader].color,1,7);
       leaders[leader].color = (i16)value;
+      leader_color_read(leader);
     }
     old_value = leaders[leader].city_style;
     value = text_next_int();
@@ -2786,7 +2790,7 @@ void __cdecl civ_update_power_ranks(void)
   uptr leader_civ;
   uptr civ;
   int unit_strength;
-  int power[8];
+  int power[CIV_MAX];
   int rank;
   iptr city;
   iptr unit_type;
@@ -2871,7 +2875,7 @@ void __cdecl civ_update_power_ranks(void)
         best_power = power[civ2];
       }
     }
-    game.power_rank[civ] = 8 - (char)rank;
+    game.power_rank[civ] = CIV_SLOTS - (char)rank;
     power[civ] = -1;
   }
   game.game_flags = game.game_flags & ~GAME_AI_GANG_UP;
@@ -2885,7 +2889,7 @@ void __cdecl civ_update_power_ranks(void)
   }
   game.best_human_rank = '\0';
   game.worst_human_rank = '\0';
-  for (civ = 7; -1 < (int)civ; civ--) {
+  for (civ = CIV_SLOTS - 1; -1 < (int)civ; civ--) {
     if (((uint)game.human_players & 1 << (game.civ_by_rank[civ] & 0x1f)) != 0) {
       game.best_human_rank = (byte)civ;
       break;
@@ -2898,10 +2902,10 @@ void __cdecl civ_update_power_ranks(void)
     }
   }
   alert_ai = 0;
-  civ = (uptr)game.civ_by_rank[7];
-  if ((((((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) != 0) &&
-       (4 < civs[game.civ_by_rank[7]].num_cities)) &&
-      (civs[game.civ_by_rank[7]].units_active[UNIT_NUCLEAR_MISSILE] == '\0')) &&
+  civ = (uptr)game.civ_by_rank[CIV_SLOTS - 1];
+  if ((((((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) != 0) &&
+       (4 < civs[game.civ_by_rank[CIV_SLOTS - 1]].num_cities)) &&
+      (civs[game.civ_by_rank[CIV_SLOTS - 1]].units_active[UNIT_NUCLEAR_MISSILE] == '\0')) &&
      ((200 < game.turn && (game.difficulty != DIFF_CHIEFTAIN)))) {
     alert_ai = 1;
   }
@@ -3158,7 +3162,7 @@ void __cdecl civ_process_cities_turn(uptr civ)
     civs[civ].government_score[GOV_REPUBLIC] = 0;
   }
   if (-1 < leaders[civs[civ].tribe].attack) {
-    if ((((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) == 0) &&
+    if ((((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) == 0) &&
        ((leaders[civs[civ].tribe].attack == 1 ||
         ((leaders[civs[civ].tribe].attack == '\0' &&
          (leaders[civs[civ].tribe].civilize < '\0')))))) {
@@ -4116,10 +4120,10 @@ static void civ_create_grant_advances(iptr civ)
   iptr leader2;
 
   was_alive = (uint)game.civs_alive & 1 << ((byte)civ & 0x1f);
-  game.civs_alive = game.civs_alive & ~(byte)(1 << ((byte)civ & 0x1f));
+  game.civs_alive = game.civs_alive & ~(uint)(1 << ((byte)civ & 0x1f));
   for (leader2 = 0; leader2 < 99; leader2++) {
     if (((((uint)game.human_players & 1 << (game.first_discoverer[leader2] & 0x1f)) == 0) ||
-        (result = bits_count8((int)(char)game.advance_known_by[leader2]), 2 < result))
+        (result = bits_count8((uint)game.advance_known_by[leader2]), 2 < result))
        && ((game.human_players & game.advance_known_by[leader2]) != 0)) {
       if (game.difficulty == DIFF_CHIEFTAIN) {
         grant_roll = 0;
@@ -4134,7 +4138,7 @@ static void civ_create_grant_advances(iptr civ)
     }
   }
   if (was_alive != 0) {
-    game.civs_alive = game.civs_alive | (byte)(1 << ((byte)civ & 0x1f));
+    game.civs_alive = game.civs_alive | (uint)(1 << ((byte)civ & 0x1f));
   }
 }
 
@@ -4172,7 +4176,7 @@ static bool civ_create_pick_leader(iptr civ,int &no_start_units)
     }
   }
   if (candidate_count == 0) {
-    game.civs_alive = game.civs_alive & ~(byte)(1 << ((byte)civ & 0x1f));
+    game.civs_alive = game.civs_alive & ~(uint)(1 << ((byte)civ & 0x1f));
     net.civ_create_busy = 0;
     return true;
   }
@@ -4480,7 +4484,7 @@ static void civ_create_reset_civ(iptr civ,int *continent_city_counts)
   clear_mask = ~(1 << ((byte)civ & 0x1f));
   for (leader2 = 0; leader2 < 100; leader2++) {
     *(i8 *)&civs[civ].advance_source[leader2] = 0xff;
-    game.advance_known_by[leader2] = game.advance_known_by[leader2] & (byte)clear_mask;
+    game.advance_known_by[leader2] = game.advance_known_by[leader2] & clear_mask;
   }
   for (leader = 0; leader < CIV_SLOTS; leader++) {
     *(i32 *)&civs[civ].treaties[leader] = 0;
@@ -4561,7 +4565,7 @@ int __cdecl civ_create(int civ)
             result = 1;
           }
           else {
-            game.civs_alive = game.civs_alive & ~(byte)(1 << ((byte)civ & 0x1f));
+            game.civs_alive = game.civs_alive & ~(uint)(1 << ((byte)civ & 0x1f));
             civs[civ].tribe = (i16)old_tribe;
             alive_count = 0;
             for (leader2 = 1; leader2 < CIV_SLOTS; leader2++) {
@@ -4689,11 +4693,11 @@ int __cdecl civ_check_destroyed(int civ,int civ2)
       }
       net_batch_flush();
       if (2 < game.multiplayer) {
-        game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+        game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
         net_send_message(NM_UNLOCK_NATION,0,0,civ,0,0,0,0,0,0);
       }
       if (game.multiplayer == 1) {
-        game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+        game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
         bot_destroyed(civ);  /* (port) a bot's: its game is over (docs/BOTS.md) */
       }
       civ_create(civ);
@@ -5252,7 +5256,7 @@ void __cdecl civ_give_advance(uptr civ,int advance,int civ2,int skip_pedia,int f
         first_discovery = 1;
       }
       game.advance_known_by[advance] =
-           game.advance_known_by[advance] | (byte)(1 << ((byte)civ & 0x1f));
+           game.advance_known_by[advance] | (uint)(1 << ((byte)civ & 0x1f));
     }
     if (game.turn == 0) {
       if (2 < game.multiplayer) {
@@ -6388,7 +6392,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
   relinked = false;
   net.civ_eliminate_busy = 1;
   if ((game.multiplayer < 3) || (net.host_flag != '\0')) {
-    game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+    game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
     if (2 < game.multiplayer) {
       net_send_message(NM_UNLOCK_NATION,0,0,civ,0,0,0,0,0,0);
     }
@@ -6500,7 +6504,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
           if (seen_mask != 0) {
             for (unit = tile_first_unit(x4,y2); -1 < unit;
                 unit = unit_next_in_stack(unit)) {
-              units[unit].visibility = units[unit].visibility | (byte)seen_mask;
+              units[unit].visibility = units[unit].visibility | seen_mask;
             }
           }
         }
@@ -6523,7 +6527,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
         }
       }
       civ_reset_spaceship(civ);
-      game.civs_alive = game.civs_alive & ~(byte)(1 << ((byte)civ & 0x1f));
+      game.civs_alive = game.civs_alive & ~(uint)(1 << ((byte)civ & 0x1f));
       for (x2 = 0; x2 < map.width; x2++) {
         for (y3 = 0; y3 < map.height; y3++) {
           tile_set_visible(x2,y3,1 << ((byte)civ & 0x1f),0,1);
@@ -7194,9 +7198,9 @@ i32 __cdecl civ_civil_war(int civ)
   uptr city;
   int landmass_sizes[64];
   iptr landmass2;
-  byte rebel_bit;
+  uint rebel_bit;
   uint x2;
-  byte civ_bit;
+  uint civ_bit;
   iptr saved_unit;
   Tile *tiles;
   iptr civ2;
@@ -7245,13 +7249,13 @@ i32 __cdecl civ_civil_war(int civ)
         result = 0;
       }
       else {
-        game.civs_alive = game.civs_alive & ~(byte)(1 << ((byte)civ2 & 0x1f));
+        game.civs_alive = game.civs_alive & ~(uint)(1 << ((byte)civ2 & 0x1f));
         city2 = civ_create(civ2);
         if (city2 == 0) {
           result = 0;
         }
         else {
-          game.civs_alive = game.civs_alive | (byte)(1 << ((byte)civ2 & 0x1f));
+          game.civs_alive = game.civs_alive | (uint)(1 << ((byte)civ2 & 0x1f));
           adjective = civ_get_adjective(civ);
           text_set_string_arg(0,(const char *)adjective);
           adjective = civ_get_adjective(civ2);
@@ -7276,8 +7280,8 @@ i32 __cdecl civ_civil_war(int civ)
           *(i32 *)&civs[civ2].treaties[civ] = 0x2001;
           *(i32 *)&civs[civ].treaties[civ2] = 0x82801;
           tiles = map_data.tiles;
-          civ_bit = (byte)(1 << ((byte)civ & 0x1f));
-          rebel_bit = (byte)(1 << ((byte)civ2 & 0x1f));
+          civ_bit = (uint)(1 << ((byte)civ & 0x1f));
+          rebel_bit = (uint)(1 << ((byte)civ2 & 0x1f));
           y2 = 0;
           x2 = 0;
           net_batch_begin();

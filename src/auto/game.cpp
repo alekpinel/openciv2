@@ -316,7 +316,7 @@ int __cdecl game_main_menu_loop(void)
         (*(byte *)&saved_turn.civ) = (byte)(*(i8 *)&human_civ);
         (*(byte *)&turn_loop.resume_civ) = (byte)(*(i8 *)&human_civ);
         game.multiplayer = '\0';
-        game.human_players = (u8)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+        game.human_players = (uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
       }
       else if (game_palette_block.event_dont_play_wonders != 0) {
         game.game_options = game.game_options & ~OPT_WONDER_MOVIES;
@@ -536,7 +536,7 @@ void __cdecl game_main(void)
       }
       passwords_reset();
       ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
-      _memset(net_map_lock_slots_block.net_map_locks,-1,0xc0);
+      _memset(net_map_lock_slots_block.net_map_locks.low,-1,0xc0);
       for (unit = 0; unit < unit_limit; unit++) {
         units[unit].id = 0;
         units[unit].prev_in_stack = -1;
@@ -1072,7 +1072,7 @@ i32 __cdecl main_frame_on_close(void)
 {
   int confirmed;
   char *name_str;
-  u8 saved_human_players2;
+  uint saved_human_players2;
   
   if (((game.multiplayer < 3) || (net.host_handoff_stage == '\0')) &&
      (confirmed = popup_game_with_sprite(str_reallyquit_2,(Sprite *)&popup_info_icon_sprite,0), confirmed != 0)) {
@@ -1111,7 +1111,7 @@ i32 __cdecl main_frame_on_close(void)
       mapviews_redraw_cursor();
       if ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) == 0) {
         if (game.multiplayer < 3) {
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
         }
         else {
           net_send_message(NM_UNLOCK_NATION,0,0,(*(i8 *)&human_civ),0,0,0,0,0,0);
@@ -2396,7 +2396,7 @@ void __cdecl game_play_loop(void)
 {
   bool pbem_saved;
   bool human_moved;
-  byte test_humans;
+  uint test_humans;
   int retired;
   uptr civ;
   byte saved_human_civ;
@@ -2429,7 +2429,7 @@ void __cdecl game_play_loop(void)
       quit = game_handle_game_over();
       if ((game.multiplayer == 1) &&
          ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) != 0)) {
-        game.human_players = game.human_players & ~(byte)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+        game.human_players = game.human_players & ~(uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
       }
       if (((quit != 0) && (game.multiplayer == '\0')) ||
          ((quit != 0 && ((game.multiplayer == 1 && (human_count < 2)))))) break;
@@ -2519,7 +2519,7 @@ void __cdecl game_play_loop(void)
         }
         else {
           if (game.multiplayer == 1) {
-            game.human_players = game.human_players & (byte)(1 << ((byte)civ & 0x1f));
+            game.human_players = game.human_players & (uint)(1 << ((byte)civ & 0x1f));
           }
           game_turn_start_popups();
           if ((game.multiplayer == 1) && (civ_saved_cursor_x_block.mp_turn_time_limit_ms != 0)) {
@@ -2550,7 +2550,7 @@ void __cdecl game_play_loop(void)
           quit = game_handle_game_over();
           if ((game.multiplayer == 1) &&
              ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) != 0)) {
-            game.human_players = game.human_players & ~(byte)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+            game.human_players = game.human_players & ~(uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
             if (bot_lost) {
               /* (port) destroyed in its own turn, which left it alive with
                  no city and no player: gone, as in another's turn */
@@ -2765,7 +2765,7 @@ i32 __cdecl game_mp_client_turn_loop(void)
           mp_turn_timer_start(1);
         }
         ai_process_civ_units();
-        game.human_players = (*(u8 *)&map_views_block.saved_human_players);
+        game.human_players = map_views_block.saved_human_players;
         key_state = GetAsyncKeyState(0x1b);
         if (((int)key_state & 0x8001U) != 0) {
           autoplay.turns_left = 1;
@@ -2982,7 +2982,7 @@ static int mp_host_own_turn(uptr civ,Dialog *dialog2,i32 force_process)
       mp_turn_timer_start(1);
     }
     ai_process_civ_units();
-    game.human_players = (*(u8 *)&map_views_block.saved_human_players);
+    game.human_players = map_views_block.saved_human_players;
     key_state = GetAsyncKeyState(0x1b);
     if (((int)key_state & 0x8001U) != 0) {
       autoplay.turns_left = 1;
@@ -3166,7 +3166,7 @@ void __cdecl game_balance_start_positions(void)
   iptr civ;
   int landmass_starts[64];
   int y2;
-  iptr start_units[8];
+  iptr start_units[CIV_MAX];
   iptr landmass2;
   int size_bonus;
   int y3;
@@ -3180,7 +3180,7 @@ void __cdecl game_balance_start_positions(void)
   int min_dist;
   iptr k;
   int score;
-  int civ_scores[8];
+  int civ_scores[CIV_MAX];
   int special_count;
   
   for (landmass2 = 0; landmass2 < 0x40; landmass2++) {
@@ -3338,9 +3338,9 @@ void __cdecl game_accelerated_start(int extra_level)
   iptr x4;
   int y2;
   int x2;
-  int start_y2[8];
+  int start_y2[CIV_MAX];
   uint terrain2;
-  int start_x2[8];
+  int start_x2[CIV_MAX];
   int y3;
   int dist;
   iptr i;
@@ -3672,7 +3672,7 @@ void __cdecl game_quit_or_retire(int retire)
 {
   int confirmed;
   char *text;
-  u8 saved_human_players2;
+  uint saved_human_players2;
   
   /* (port) Without a game, Quit ends the program at once and Retire does
      nothing: the original asked "really quit?" even over the intro. */
@@ -3736,7 +3736,7 @@ void __cdecl game_quit_or_retire(int retire)
       mapviews_redraw_cursor();
       if ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) == 0) {
         if (game.multiplayer < 3) {
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
         }
         else {
           net_send_message(NM_UNLOCK_NATION,0,0,(*(i8 *)&human_civ),0,0,0,0,0,0);

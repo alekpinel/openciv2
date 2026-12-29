@@ -162,10 +162,10 @@ int extras_test_autoplay(int civ)
     /* turn, the strongest civ, the human players; each civ: cities, their
        sizes, units, units lost, war (W) or peace (P) with each other civ
        and its attitude to it */
-    plat_log("ai-test turn %d year %d leader %d humans %02x\n", game.turn, game.year, game.civ_by_rank[7],
+    plat_log("ai-test turn %d year %d leader %d humans %02x\n", game.turn, game.year, game.civ_by_rank[CIV_SLOTS - 1],
              (unsigned)game.human_players);
     for (c = 1; c < CIV_SLOTS; c++) {
-        char rel[8 * 8] = "", *p = rel;
+        char rel[8 * CIV_MAX] = "", *p = rel;
         int units = 0, lost = 0;
         if (!(game.civs_alive & 1 << c))
             continue;

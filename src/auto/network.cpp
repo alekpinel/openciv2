@@ -69,7 +69,7 @@ void __cdecl net_host_quit_handoff(void)
   game.human_players = net.pending_human_players | game.human_players;
   net.pending_human_players = 0;
   if (1 < net.net_player_count[0]) {
-    game.human_players = game.human_players & ~(byte)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+    game.human_players = game.human_players & ~(uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
     net.players_awaited = net.net_player_count[0] - 1;
     net_send_message(NM_SERVER_QUIT_REQUEST,0xff,0,0,0,0,0,0,0,0);
     net_drop_flagged_players();
@@ -288,7 +288,7 @@ i32 __cdecl net_client_transfer_server(void)
           net_send_message(NM_PLAYER_LIST,0xff,0,0,0,0,0,0,0,0);
           XD_FlushSendBuffer(60000);
         }
-        _memset(net_map_lock_slots_block.net_map_locks,-1,0xc0);
+        _memset(net_map_lock_slots_block.net_map_locks.low,-1,0xc0);
         net.session_phase = 3;
         net_reset_error_counts();
         net.nm_server_quit_count = 0;
@@ -444,7 +444,7 @@ i32 __cdecl net_check_lost_connections(void)
           }
         }
         if (no_player) {
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
           if ((1 << ((byte)civ & 0x1f) & (int)(short)(*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask)) != 0) {
             (*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask) = (*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask) & ~(ushort)(1 << ((byte)civ & 0x1f));
             net_send_message(NM_LOCK_DATA,0xff,(short)(*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask),0,0,0,0,0,0,0);
@@ -465,7 +465,7 @@ i32 __cdecl net_check_lost_connections(void)
           net_send_text_args(0x53,0xff,1,0,0,0);
           net.civ_drop_requested[slot_civ] = 0;
           (*((char *)&civ + 0)) = (byte)slot_civ;
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
           net.remove_player(net.net_slots[slot].id);
           if ((1 << ((byte)civ & 0x1f) & (int)(short)(*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask)) != 0) {
             (*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask) = (*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask) & ~(ushort)(1 << ((byte)civ & 0x1f));
@@ -510,7 +510,7 @@ int __cdecl net_drop_flagged_players(void)
       net.civ_drop_requested[slot_civ] = 0;
       net.lost_conn_by_player[net.net_slots[slot].id] = 0;
       civ_bit = (byte)slot_civ;
-      game.human_players = game.human_players & ~(byte)(1 << (civ_bit & 0x1f));
+      game.human_players = game.human_players & ~(uint)(1 << (civ_bit & 0x1f));
       net.remove_player(net.net_slots[slot].id);
       if ((1 << (civ_bit & 0x1f) & (int)(short)(*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask)) != 0) {
         (*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask) = (*(ushort *)&civ_saved_cursor_x_block.net_claimed_civs_mask) & ~(ushort)(1 << (civ_bit & 0x1f));
@@ -1861,10 +1861,10 @@ i32 __cdecl net_host_register_player_civ(NetPlayerInfoMsg *player_info,int playe
     }
     human_civ[0] = (iptr)game.player_civ;
     if (net.session_phase < 3) {
-      game.human_players = game.human_players | (byte)(1 << ((byte)join_civ & 0x1f));
+      game.human_players = game.human_players | (uint)(1 << ((byte)join_civ & 0x1f));
     }
     else {
-      net.pending_human_players = net.pending_human_players | (byte)(1 << ((byte)join_civ & 0x1f));
+      net.pending_human_players = net.pending_human_players | (uint)(1 << ((byte)join_civ & 0x1f));
     }
     female_byte = (u8)is_female;
     leaders[civs[game.player_civ].tribe].female = female_byte;
@@ -1908,10 +1908,10 @@ i32 __cdecl net_host_register_player_civ(NetPlayerInfoMsg *player_info,int playe
   else {
     join_civ = player_info->civ;
     if (net.session_phase < 3) {
-      game.human_players = game.human_players | (byte)(1 << ((byte)join_civ & 0x1f));
+      game.human_players = game.human_players | (uint)(1 << ((byte)join_civ & 0x1f));
     }
     else {
-      net.pending_human_players = net.pending_human_players | (byte)(1 << ((byte)join_civ & 0x1f));
+      net.pending_human_players = net.pending_human_players | (uint)(1 << ((byte)join_civ & 0x1f));
     }
     game.player_civ = (byte)join_civ;
     game.turn_civ = (byte)join_civ;
@@ -1946,10 +1946,10 @@ i32 __cdecl net_host_register_player_civ(NetPlayerInfoMsg *player_info,int playe
   }
   else {
     if (net.session_phase < 3) {
-      game.human_players = game.human_players & ~(byte)(1 << ((byte)join_civ & 0x1f));
+      game.human_players = game.human_players & ~(uint)(1 << ((byte)join_civ & 0x1f));
     }
     else {
-      net.pending_human_players = net.pending_human_players & ~(byte)(1 << ((byte)join_civ & 0x1f));
+      net.pending_human_players = net.pending_human_players & ~(uint)(1 << ((byte)join_civ & 0x1f));
     }
     net_send_message(NM_UNLOCK_NATION,0,player_info->leader_index,player_info->civ,0,0,0,0,0,0);
     result = 0;
@@ -2796,14 +2796,14 @@ void NetSession::remove_player(int player_id)
     if ((0 < net_slots[slot].civ) &&
        (net_slots[slot].civ < CIV_SLOTS)) {
       game.human_players =
-           ~(byte)(1 << ((byte)net_slots[slot].civ & 0x1f)) & game.human_players
+           ~(uint)(1 << ((byte)net_slots[slot].civ & 0x1f)) & game.human_players
       ;
     }
     net_slots[slot].id = 0;
     net_slots[slot].address[0] = 0;
     net_slots[slot].is_host = 0;
     net_slots[slot].active = 0;
-    civ_slot_ptr = (u8 *)net_civ_slots + net_slots[slot].civ * 4;
+    civ_slot_ptr = (u8 *)net_civ_slots.low + net_slots[slot].civ * 4;
     civ_slot_ptr[0] = 0xff;
     civ_slot_ptr[1] = 0xff;
     civ_slot_ptr[2] = 0xff;
@@ -3175,7 +3175,7 @@ static int net_client_autoplay_turn(Dialog &dialog2,i8 &turn_ok)
       mp_turn_timer_start(1);
     }
     ai_process_civ_units();
-    game.human_players = (*(u8 *)&map_views_block.saved_human_players);
+    game.human_players = map_views_block.saved_human_players;
     esc_state = GetAsyncKeyState(0x1b);
     if (((int)esc_state & 0x8001U) != 0) {
       autoplay.turns_left = 1;

@@ -477,8 +477,8 @@ void __cdecl diffeng_register_blocks(void)
   memblock_ensure_locked((MemBlock *)&unit_types_block.str_empty_188);
   ((DiffEngSection *)((i8 *)&diffeng_sections_block.diffeng_sections))->init((void *)&str_empty_115,4,0);
   ((DiffEngSection *)((i32 *)&diffeng_game_section_block.diffeng_game_section))->init(&game,0x14c,1);
-  ((DiffEngSection *)((i32 *)&diffeng_civ_names_section_block.diffeng_civ_names_section))->init(&civ_names,sizeof civ_names,2);
-  ((DiffEngSection *)((i32 *)&diffeng_civs_section_block.diffeng_civs_section))->init(&civs,sizeof civs,3);
+  ((DiffEngSection *)((i32 *)&diffeng_civ_names_section_block.diffeng_civ_names_section))->init(civ_names,sizeof civ_names_table,2);
+  ((DiffEngSection *)((i32 *)&diffeng_civs_section_block.diffeng_civs_section))->init(civs,sizeof civ_table,3);
   ((DiffEngSection *)((i8 *)&diffeng_landmass_section))->init(&landmass_table_block.landmass_table,0x400,4);
   ((DiffEngSection *)((i8 *)&diffeng_units_section))->init(((u8 *)units),0x10000,5);
   ((DiffEngSection *)((i8 *)&diffeng_cities_section))->init(cities,0x5800,6);

@@ -438,7 +438,7 @@ int __cdecl setup_start_scenario(void)
   iptr gov;
   i8 dst[256];
   int level;
-  int option_civs[8];
+  int option_civs[CIV_MAX];
   int start_option = -1;
   int started;
   
@@ -525,7 +525,7 @@ int __cdecl setup_start_scenario(void)
       saved_turn.civ = (i8)human_civ[0];
       turn_loop.resume_civ = (i8)human_civ[0];
       (*((char *)&civ + 0)) = (byte)option_civs[choice];
-      game.human_players = (u8)(1 << ((byte)civ & 0x1f));
+      game.human_players = (uint)(1 << ((byte)civ & 0x1f));
       game.player_civ = (byte)civ;
       game.turn_civ = (byte)civ;
       game.game_options = game.game_options & ~OPT_TUTORIAL;
@@ -613,7 +613,7 @@ i32 __cdecl load_game_pick_civ(int title_offset)
   int enabled_count;
   int option_count2;
   DialogOption *option;
-  iptr option_civs[8];
+  iptr option_civs[CIV_MAX];
   
   Dialog dlg(0x4000);
   while( true ) {
@@ -666,7 +666,7 @@ i32 __cdecl load_game_pick_civ(int title_offset)
     if (sel < 0) break;
     human_civ[0] = option_civs[sel];
     (*((char *)&civ + 0)) = (byte)human_civ[0];
-    game.human_players = game.human_players | (byte)(1 << ((byte)civ & 0x1f));
+    game.human_players = game.human_players | (uint)(1 << ((byte)civ & 0x1f));
     game.player_civ = (byte)civ;
     game.turn_civ = (byte)civ;
     choice = civ_check_password(human_civ[0]);
@@ -2106,7 +2106,7 @@ static TribeStep setup_tribe_leader_name(Dialog *dlg,char *input_text,int *resul
     ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->close();
   }
   if (cancelled != 0) {
-    game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+    game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
     if (2 < game_mode) {
       net_send_message(NM_UNLOCK_NATION,0,leader2,game.player_civ,0,0,0,0,0,0);
     }
@@ -2158,7 +2158,7 @@ static TribeStep setup_tribe_custom_names(Dialog *dlg,int *choice,int *result,ip
     cancelled = dlg->load_text_section((const char *)&str_game_7,(const char *)&str_customtribe_2,0x17,(const char*)&civ_names[game.player_civ].leader_name,
                           0,0,0,1);
     if (cancelled != 0) {
-      game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+      game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
       if (in_game == 0) {
         ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->close();
       }
@@ -2200,7 +2200,7 @@ static TribeStep setup_tribe_custom_names(Dialog *dlg,int *choice,int *result,ip
     }
     cancelled = dlg->load_game_section((const char *)&str_customtribe2_2,1);
     if (cancelled != 0) {
-      game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+      game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
       if (in_game == 0) {
         ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->close();
       }
@@ -2245,7 +2245,7 @@ static TribeStep setup_tribe_custom_names(Dialog *dlg,int *choice,int *result,ip
     }
   }
   if (*choice < 0) {
-    game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+    game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
     if (2 < game_mode) {
       net_send_message(NM_UNLOCK_NATION,0,leader2,game.player_civ,0,0,0,0,0,0);
     }
@@ -2304,7 +2304,7 @@ static TribeStep setup_tribe_city_style(Dialog *dlg,char *input_text,int *choice
     }
   } while ((-1 < *choice) && (3 < (*choice & 0xffff)));
   if (*choice < 0) {
-    game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+    game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
     if (2 < game_mode) {
       net_send_message(NM_UNLOCK_NATION,0,leader2,game.player_civ,0,0,0,0,0,0);
     }
@@ -2350,7 +2350,7 @@ static TribeStep setup_tribe_city_style(Dialog *dlg,char *input_text,int *choice
       }
       return TRIBE_FINISH;
     }
-    game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+    game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
   }
   return TRIBE_RETRY;
 }
@@ -2533,7 +2533,7 @@ int __cdecl setup_choose_tribe(int player_slot,int game_mode,int in_game)
       civs[game.player_civ].leader_portrait += 21;
     }
     (*(i8 *)&human_civ) = (iptr)game.player_civ;
-    game.human_players = (byte)(1 << (game.player_civ & 0x1fU)) | game.human_players;
+    game.human_players = (uint)(1 << (game.player_civ & 0x1fU)) | game.human_players;
     bot_note_seat(player_slot,(int)game.player_civ);  /* (port) */
     is_female = (u8)choice;
     leaders[civs[game.player_civ].tribe].female = is_female;
@@ -2568,7 +2568,7 @@ int __cdecl setup_choose_tribe(int player_slot,int game_mode,int in_game)
     if (in_game == 0) {
       ((SetupPicWindow *)((i8 *)&setup_picwnd_state.window))->close();
     }
-    game.human_players = ~(byte)(1 << (game.player_civ & 0x1fU)) & game.human_players;
+    game.human_players = ~(uint)(1 << (game.player_civ & 0x1fU)) & game.human_players;
     if (2 < game_mode) {
       net_send_message(NM_UNLOCK_NATION,0,leader2,game.player_civ,0,0,0,0,0,0);
     }
@@ -2605,7 +2605,7 @@ int __cdecl setup_choose_tribe(int player_slot,int game_mode,int in_game)
       }
     }
     game.human_players =
-         ~(byte)(1 << ((byte)leaders[game_section_dialog_block.setup_slot_tribes[player_slot]].color & 0x1f)) &
+         ~(uint)(1 << ((byte)leaders[game_section_dialog_block.setup_slot_tribes[player_slot]].color & 0x1f)) &
          game.human_players;
   }
   return choice;
@@ -2783,7 +2783,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
   int player_idx;
   DialogOption *option;
   iptr govt;
-  uptr option_civs[8];
+  uptr option_civs[CIV_MAX];
   
   Dialog dlg(0x4000);
   game.human_players = '\0';
@@ -2848,7 +2848,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
           if (player_idx == 0) {
             (*(byte *)&turn_loop.resume_civ) = (byte)civ;
           }
-          game.human_players = game.human_players | (byte)(1 << ((byte)civ & 0x1f));
+          game.human_players = game.human_players | (uint)(1 << ((byte)civ & 0x1f));
           game.player_civ = (byte)civ;
           game.turn_civ = (byte)civ;
           game.game_options = game.game_options & ~OPT_TUTORIAL;
@@ -2857,7 +2857,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
         dialog_prepend_title_label(&dlg,player_idx + 0x25e);
         result = dlg.run_modal(name_text,0);
         if (result == 0) break;
-        game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+        game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
       }
       crt_strcpy((char *)(&civ_names[game.player_civ].leader_name),name_text);
       dlg.load_game_section((const char *)&str_gender_6,1);
@@ -2872,7 +2872,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
       }
       snd_play_effect(SND_MENUOK,0,0,0);
       if (-1 < result) break;
-      game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+      game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
     }
     is_female = (u8)result;
     leaders[civs[game.player_civ].tribe].female = is_female;
@@ -3082,7 +3082,7 @@ void __cdecl game_join_dialog(void)
   }
   game.player_civ = (i8)saved_player_civ;
   net.hotseat_human_players = game.human_players;
-  game.human_players = (u8)saved_humans;
+  game.human_players = saved_humans;
   human_civ[0] = saved_human_civ;
   ((SurfaceWindow *)((i8 *)&status_wnd.window))->SurfaceWindow::show();
   ((SurfaceWindow *)((i8 *)&minimap_state.window))->SurfaceWindow::show();
@@ -3137,7 +3137,7 @@ void __cdecl setup_choose_opponents(int num_humans)
     sign = (byte)(rnd >> 0x1f);
     (*((char *)&civ + 0)) = (((byte)rnd ^ sign) - sign & 7 ^ sign) - sign;
     if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0) {
-      game.civs_alive = game.civs_alive | (byte)(1 << ((byte)civ & 0x1f));
+      game.civs_alive = game.civs_alive | (uint)(1 << ((byte)civ & 0x1f));
     }
     else {
       i--;
@@ -3205,7 +3205,7 @@ i32 __cdecl setup_join_pick_civ(int player_idx)
   int sel_idx;
   DialogOption *option;
   iptr govt;
-  iptr option_civs[8];
+  iptr option_civs[CIV_MAX];
   
   Dialog dlg(0x4000);
   sel_idx = 0;
@@ -3284,7 +3284,7 @@ i32 __cdecl setup_join_pick_civ(int player_idx)
     }
     civ = option_civs[choice];
     (*((char *)&civ2 + 0)) = (byte)civ;
-    game.human_players = game.human_players | (byte)(1 << ((byte)civ2 & 0x1f));
+    game.human_players = game.human_players | (uint)(1 << ((byte)civ2 & 0x1f));
     arg_d = 1;
     arg_c = 0;
     arg_b = 0;
@@ -3302,7 +3302,7 @@ i32 __cdecl setup_join_pick_civ(int player_idx)
         }
         pw_ok = civ_check_password(human_civ[0]);
         if (pw_ok == 0) {
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)civ2 & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)civ2 & 0x1f));
         }
         else {
           dlg.load_game_section((const char *)&str_gender_7,1);
@@ -3333,11 +3333,11 @@ i32 __cdecl setup_join_pick_civ(int player_idx)
             ret = 0;
             return ret;
           }
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)civ2 & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)civ2 & 0x1f));
         }
       }
       else {
-        game.human_players = game.human_players & ~(byte)(1 << ((byte)civ2 & 0x1f));
+        game.human_players = game.human_players & ~(uint)(1 << ((byte)civ2 & 0x1f));
       }
     }
   } while( true );

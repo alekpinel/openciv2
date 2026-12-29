@@ -120,7 +120,7 @@ static void unit_reveal_surroundings_adjacent(iptr unit,int allow_contact,int x2
       city = city_at(x,y2);
       if ((-1 < city) && (civ = (uptr)cities[city].owner, civ != civ2)) {
         if ((is_human) && (!map_revealed)) {
-          if ((civ_bit & (int)(char)cities[city].known_to) == 0) {
+          if ((civ_bit & (uint)cities[city].known_to) == 0) {
             redraw_flags = redraw_flags | 5;
           }
           else if (*(char *)&cities[city].revealed_size[civ2] != cities[city].size) {
@@ -266,7 +266,7 @@ static void unit_reveal_surroundings_far(iptr unit,int x2,int y,uptr civ2,uint c
               (is_ocean = tile_is_ocean(x,y3), is_ocean == (unit_domain == 2))))) {
             if (-1 < city) {
               if ((is_human) && (!map_revealed)) {
-                if ((civ_bit & (int)(char)cities[city].known_to) == 0) {
+                if ((civ_bit & (uint)cities[city].known_to) == 0) {
                   redraw_flags = redraw_flags | 10;
                 }
                 else if (*(char *)&cities[city].revealed_size[civ2] != cities[city].size) {
@@ -403,7 +403,7 @@ void __cdecl unit_reveal_surroundings(int unit,int allow_contact)
   is_stealth = unit_types[units[unit].type].flags & UTYPE_SUBMARINE;
   unit_domain = unit_types[units[unit].type].domain;
   y3 = tile_is_ocean(x2,y);
-  civ_bit = 1 << (civ3 & 0x1f) & 0xff;
+  civ_bit = 1 << (civ3 & 0x1f) & CIV_ALL;
   redraw_flags = 0;
   is_human = human_civ[0] == civ2;
   if (civ2 == 0) {
@@ -2119,8 +2119,8 @@ void __cdecl unit_paradrop(int unit,int x,int y)
   int from_y;
   iptr from_x;
   uint anim_dir;
-  int civ_sees[8];
-  int civ_animates[8];
+  int civ_sees[CIV_MAX];
+  int civ_animates[CIV_MAX];
   uptr civ4;
   uptr civ2;
   
@@ -3675,11 +3675,10 @@ void __cdecl unit_stack_link(int unit,int x,int y,int sync)
         map_tile->improvements = map_tile->improvements | TILE_UNIT;
         civ = (int)units[unit].owner;
         if ((civ < 0) || (CIV_SLOTS < civ)) {
-          civ = 0xf;
+          civ = CIV_NOBODY;
         }
         map_tile = tile_at(x,y);
-        map_tile->owner = map_tile->owner & 0xf;
-        map_tile->owner = map_tile->owner | (byte)(civ << 4);
+        tile_owner_put(map_tile,civ);
       }
     }
     else {
@@ -4144,7 +4143,7 @@ void __cdecl unit_set_seen_by(int unit,int civ)
 
 {
   if (((-1 < civ) && (units[unit].owner != civ)) && (-1 < unit)) {
-    units[unit].visibility = units[unit].visibility | (byte)(1 << ((byte)civ & 0x1f));
+    units[unit].visibility = units[unit].visibility | (uint)(1 << ((byte)civ & 0x1f));
   }
   return;
 }
@@ -4166,7 +4165,7 @@ void __cdecl unit_stack_add_visibility(int unit,i32 vis_mask)
 
 {
   for (unit = unit_stack_first(unit); -1 < unit; unit = unit_next_in_stack(unit)) {
-    units[unit].visibility = units[unit].visibility | (byte)vis_mask;
+    units[unit].visibility = units[unit].visibility | (uint)vis_mask;
   }
   return;
 }

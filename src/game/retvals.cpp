@@ -378,13 +378,13 @@ static void save_adapt_game_mode(uint saved_multiplayer)
     if (((*(byte *)&turn_loop.resume_civ) == 0) || ((1 << ((*(byte *)&turn_loop.resume_civ) & 0x1f) & (uint)game.civs_alive) == 0)) {
       for (event_idx = 1; event_idx < CIV_SLOTS; event_idx = event_idx + 1) {
         if ((1 << ((byte)event_idx & 0x1f) & (uint)game.civs_alive) != 0) {
-          game.human_players = (byte)(1 << ((byte)event_idx & 0x1f));
+          game.human_players = (uint)(1 << ((byte)event_idx & 0x1f));
           break;
         }
       }
     }
     else {
-      game.human_players = (byte)(1 << ((*(byte *)&turn_loop.resume_civ) & 0x1f));
+      game.human_players = (uint)(1 << ((*(byte *)&turn_loop.resume_civ) & 0x1f));
     }
   }
   if (saved_multiplayer != 0) {
@@ -412,6 +412,7 @@ int __cdecl save_read_game(char *path)
   int idx;
   char save_path[260];
   int skip_destroyed;
+  int is_big;
   char *slash_ptr;
   i8 game_txt_path2[260];
   
@@ -439,6 +440,10 @@ int __cdecl save_read_game(char *path)
   }
   count_read = _fread(&version,2,1,_File);
   if (count_read == 0) return status;
+  is_big = (version & 0xffff) == SAVE_BIG;
+  if (is_big) {
+    version = 0x2c;
+  }
   if (0x2c < (version & 0xffff)) {
     status = 4;
     return status;
@@ -482,8 +487,10 @@ int __cdecl save_read_game(char *path)
   }
   __chdir(((i8 *)&game_dirs.home));
   ui_flush_input();
+  civs_for_game(is_big ? CIV_MAX : CIV_BASE);
   rules_load(1);
   status = 3;
+  if (is_big && !bigcivs_file(_File,1,0)) return status;
   ui_flush_input();
   result = save_load_gpk(version & 0xffff,_File);
   if (result == 0) return status;
@@ -514,6 +521,7 @@ int __cdecl save_read_game(char *path)
   count_read = _fread(((i8 *)&landmass_table_block.landmass_table),0x400,1,_File);
   if ((count_read == 0) || (result = save_read_units_cities(version & 0xffff,_File), result == 0))
   return status;
+  if (is_big && !bigcivs_file(_File,2,0)) return status;
   for (idx = 0; idx < 0x15; idx = idx + 1) {
     count_read = _fread(&leaders[idx].times_used,1,1,_File);
     if (((count_read == 0) || (count_read = _fread(&leaders[idx].city_name_index,1,1,_File), count_read == 0))
@@ -538,7 +546,7 @@ int __cdecl save_read_game(char *path)
       }
     }
   }
-  count_read = _fread(power_graph_history_block.power_graph_history,150 * CIV_SLOTS,1,_File);
+  count_read = _fread(power_graph_history_block.power_graph_history,150 * CIV_BASE,1,_File);
   if ((count_read == 0) || (count_read = _fread(((i16 *)&grey_palette_block.save_layout_record),0x6a,1,_File), count_read == 0)) return status;
   save_unpack_layout_rects();
   ui_flush_input();
@@ -562,7 +570,7 @@ int __cdecl save_read_game(char *path)
     /* BF-224, BF-284: the scenario's name ends within its 80 bytes; its
        objective civ is a civ */
     if ((memchr(scenario.name,0,sizeof scenario.name) == (void *)0x0) ||
-       (scenario.objective_civ < 0) || (7 < scenario.objective_civ)) return status;
+       (scenario.objective_civ < 0) || (CIV_SLOTS - 1 < scenario.objective_civ)) return status;
   }
   if (skip_destroyed == 0) {
     count_read = _fread(((i16 *)&destroyed_civs.count),0x152,1,_File);
@@ -601,7 +609,7 @@ int __cdecl save_read_game(char *path)
       }
     }
     /* BF-281: the civ to resume with is a civ */
-    if (7 < (*(byte *)&saved_turn.civ)) return status;
+    if (CIV_SLOTS - 1 < (*(byte *)&saved_turn.civ)) return status;
     (*(byte *)&turn_loop.resume_civ) = (*(byte *)&saved_turn.civ);
     passwords_refresh_flags();
   }

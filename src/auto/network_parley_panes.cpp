@@ -4910,7 +4910,7 @@ void ParleyWindow::build_city_list(int pane,int keep_selection)
        (((sprite_picker_sprite_block.parley_pane_own_cities[pane] != 0 && (cities[city].owner == (*(i8 *)&human_civ)))
         || (((sprite_picker_sprite_block.parley_pane_own_cities[pane] == 0 &&
              ((int)cities[city].owner == other_civ)) &&
-            (((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) != 0 ||
+            (((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to) != 0 ||
              ((int)cities[city].owner == ((*(i8 *)&human_civ) & 0xffU))))))))) {
       parley_wnd2->list_items[pane][parley_wnd2->list_counts[pane]] =
            city;

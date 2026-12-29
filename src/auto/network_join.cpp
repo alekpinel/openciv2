@@ -1379,7 +1379,7 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
   int option_count2;
   iptr selected2;
   DialogOption *option;
-  iptr option_civs[8];
+  iptr option_civs[CIV_MAX];
   int wait_start;
   
   Dialog dlg(0x4000);
@@ -1501,14 +1501,14 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
     }
     dlg.close();
     (*((char *)&civ + 0)) = (byte)civ2;
-    game.human_players = game.human_players | (byte)(1 << ((byte)civ & 0x1f));
+    game.human_players = game.human_players | (uint)(1 << ((byte)civ & 0x1f));
     game.player_civ = (byte)civ;
     game.turn_civ = (byte)civ;
     game.game_options = game.game_options & ~OPT_TUTORIAL;
     human_civ[0] = civ2;
     result = civ_check_password(civ2);
     if (result == 0) {
-      game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+      game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
       net_send_message(NM_UNLOCK_NATION,0,0,civ2,0,0,0,0,0,0);
     }
     else {
@@ -1528,7 +1528,7 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
       net.player_info_gender = result;
       snd_play_effect(SND_MENUOK,0,0,0);
       if (result < 0) {
-        game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+        game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
         net_send_message(NM_UNLOCK_NATION,0,0,civ2,0,0,0,0,0,0);
       }
       else {
@@ -1556,7 +1556,7 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
             ret = 0;
             return ret;
           }
-          game.human_players = game.human_players & ~(byte)(1 << ((byte)civ & 0x1f));
+          game.human_players = game.human_players & ~(uint)(1 << ((byte)civ & 0x1f));
           net_send_message(NM_UNLOCK_NATION,0,0,civ2,0,0,0,0,0,0);
         }
       }

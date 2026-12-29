@@ -955,7 +955,7 @@ void __cdecl gfx_load_city_sprites(void)
     y2 += 0x31;
   }
   flag_x = 1;
-  for (civ = 0; civ < CIV_SLOTS; civ++) {
+  for (civ = 0; civ < CIV_BASE; civ++) {
     editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][0].free();
     editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][1].free();
     sprite_grab_from_sheet(&editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][0],flag_x,0x1a9,0xe,0x16);
@@ -968,6 +968,7 @@ void __cdecl gfx_load_city_sprites(void)
     civ_primary_colors_block.civ_colors[civ].secondary = color;
     flag_x += 0xf;
   }
+  civ_looks_load();
   fortify_overlay_sprites_block.fortify_overlay_sprites[0].free();
   fortify_overlay_sprites_block.fortress_sprite.free();
   sprite_grab_city_cell(&fortify_overlay_sprites_block.fortify_overlay_sprites[0],0x8f,0x1a7);

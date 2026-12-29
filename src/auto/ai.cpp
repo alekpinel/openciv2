@@ -965,8 +965,8 @@ static void ai_assess_continent_policy(AiCivAssess *o)
     attack_count++;
   }
   base_density = 6;
-  if (((((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) != 0) &&
-      (4 < civs[game.civ_by_rank[7]].num_cities)) && (0x96 < game.turn)) {
+  if (((((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) != 0) &&
+      (4 < civs[game.civ_by_rank[CIV_SLOTS - 1]].num_cities)) && (0x96 < game.turn)) {
     base_density = 7;
   }
   if ((game.game_flags & GAME_LARGE_MAP) != 0) {
@@ -1138,7 +1138,7 @@ static void ai_assess_count_cities(AiCivAssess *o)
           }
         }
         else if ((((200 < (int)((uint)game.difficulty * (int)game.turn)) ||
-                  ((1 << ((byte)civ & 0x1f) & (int)(char)cities[city].known_to) != 0)) ||
+                  ((1 << ((byte)civ & 0x1f) & (uint)cities[city].known_to) != 0)) ||
                  ((int)cities[city].owner == (civ & 0xff))) ||
                 (((uint)game.human_players & 1 << (cities[city].owner & 0x1fU)) == 0)) {
           city6 = diplo_is_hostile(civ,cities[city].owner);
@@ -1670,7 +1670,7 @@ static int ai_barb_demand_ransom(AiBarbMove *o)
   if (ransom <= value) {
     ransom = value;
   }
-  if ((((game.power_rank[civ] == 7) && (200 < game.year)) &&
+  if ((((game.power_rank[civ] == RANK(7)) && (200 < game.year)) &&
       (4 < civs[civ].num_cities)) &&
      (ransom = (civs[civ].gold / 100) * 100, ransom < 1000)) {
     ransom = civs[civ].gold + 1;
@@ -3254,7 +3254,7 @@ static int ai_orders_diplomat(AiUnitOrders *o)
                    ((((units[unit].type != UNIT_SPY &&
                       ((int)((uint)civs[civ2].num_advances -
                             (uint)civs[civ].num_advances) < 10)) &&
-                     (((GOV_FUNDAMENTALISM < civs[civ].government || (game.power_rank[civ2] < 7))
+                     (((GOV_FUNDAMENTALISM < civs[civ].government || (game.power_rank[civ2] < RANK(7)))
                       || (((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) !=
                            0 && (civs[civ2].num_advances <
                                  civs[civ].num_advances)))))) ||
@@ -3821,7 +3821,7 @@ static void ai_orders_ship_goal_trade(AiUnitOrders *o)
             cand_score += cand_score / 3;
           }
           if (((((uint)game.human_players & 1 << (cities[city].owner & 0x1fU)
-                ) != 0) && (game.power_rank[cities[city].owner] == 7)) &&
+                ) != 0) && (game.power_rank[cities[city].owner] == RANK(7))) &&
              (4 < civs[civ2].num_cities)) {
             cand_score = cand_score / 2;
           }
@@ -3953,8 +3953,8 @@ static void ai_orders_ship_goal_war(AiUnitOrders *o)
               ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0)) &&
              (((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) == 0 ||
               ((*(byte *)&civs[civ].treaties[civ2] & TREATY_HOSTILE_INTENT) != 0)))
-             ) && ((((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f))
-                    == 0 || ((int)game.civ_by_rank[7] == (ai_fix(43,(int)civ) ? (int)civ2 : (int)civ))))) &&  /* B43 */
+             ) && ((((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f))
+                    == 0 || ((int)game.civ_by_rank[CIV_SLOTS - 1] == (ai_fix(43,(int)civ) ? (int)civ2 : (int)civ))))) &&  /* B43 */
            (city7 = tile_landmass(cities[city].x,
                                    cities[city].y), here_landmass != city7))
         {

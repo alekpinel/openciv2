@@ -207,7 +207,7 @@ static int save_game_record_valid(void)
   if ((5 < game.difficulty) || (3 < game.barbarian_activity) ||
      ((uint)(int)game.turn_civ > CIV_SLOTS - 1) || ((uint)(int)game.player_civ > CIV_SLOTS - 1) ||
      ((game.multiplayer < 3) && ((uint)(int)game.saved_current_civ > CIV_SLOTS - 1)) ||
-     (7 < game.best_human_rank) || (7 < game.worst_human_rank) || (6 < game.num_enemies)) {
+     (CIV_SLOTS - 1 < game.best_human_rank) || (CIV_SLOTS - 1 < game.worst_human_rank) || (CIV_SLOTS - 2 < game.num_enemies)) {
     return 0;
   }
   for (civ = 0; civ < CIV_SLOTS; civ++) {
@@ -286,7 +286,7 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
       dbg_logf_int2((const char *)&str_load_gpk_fixing_up_game_enemies_d_incons_2,(uint)game.num_enemies,(uint)game.civs_alive);
       game.num_enemies = (u8)enemy_count;
     }
-    nread = _fread(civ_names,sizeof civ_names,1,file);
+    nread = _fread(civ_names,sizeof(CivNames) * CIV_SLOTS,1,file);
     if (nread == 0) {
       return 0;
     }
@@ -343,11 +343,11 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
       dbg_logf_int2((const char *)&str_load_gpk_fixing_up_game_enemies_d_incons,(uint)game.num_enemies,(uint)game.civs_alive);
       game.num_enemies = (u8)enemy_count;
     }
-    nread = _fread(civ_names,sizeof civ_names,1,file);
+    nread = _fread(civ_names,sizeof(CivNames) * CIV_SLOTS,1,file);
     if (nread == 0) {
       return 0;
     }
-    nread = _fread(civs,sizeof civs,1,file);
+    nread = _fread(civs,sizeof(Civ) * CIV_SLOTS,1,file);
     if (nread == 0) {
       return 0;
     }
@@ -561,7 +561,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
   iptr advance;
   ScenarioEvent *event;
   i32 result;
-  u8 saved_humans;
+  uint saved_humans;
   i16 version[2];
   int leader;
   char path[260];
@@ -582,8 +582,11 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
   if (file != (FILE *)0x0) {
     save_write_cstr_eof((const char *)str_ptr_civilize,file);
     game.saved_current_civ = *(i8 *)&human_civ;
-    version[0] = 0x2c;
+    version[0] = big_game ? SAVE_BIG : 0x2c;
     nwritten = _fwrite(version,2,1,file);
+    if (big_game && !bigcivs_file(file,1,1)) {
+      nwritten = 0;
+    }
     if (nwritten != 0) {
       if (is_scenario == 0) {
         game.game_flags = game.game_flags & ~GAME_SAVED_AS_SCENARIO;
@@ -596,11 +599,11 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             rc = civ_has_advance(civ,advance);
             if (rc != 0) {
               game.advance_known_by[advance] =
-                   game.advance_known_by[advance] | (byte)(1 << ((byte)civ & 0x1f));
+                   game.advance_known_by[advance] | (uint)(1 << ((byte)civ & 0x1f));
             }
           }
           if (game.advance_known_by[advance] != '\0') {
-            rc = bits_count8((int)(char)game.advance_known_by[advance]);
+            rc = bits_count8((uint)game.advance_known_by[advance]);
             if (rc == 1) {
               for (civ = 1; civ < CIV_SLOTS; civ++) {
                 rc = civ_has_advance(civ,advance);
@@ -610,7 +613,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
               }
             }
             else {
-              game.first_discoverer[advance] = 8;
+              game.first_discoverer[advance] = CIV_SLOTS;
             }
           }
         }
@@ -638,8 +641,8 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
         }
       }
       nwritten = _fwrite(&game,0x14a,1,file);
-      if (((((((nwritten != 0) && (nwritten = _fwrite(civ_names,sizeof civ_names,1,file), nwritten != 0)) &&
-             (nwritten = _fwrite(civs,sizeof civs,1,file), nwritten != 0)) &&
+      if (((((((nwritten != 0) && (nwritten = _fwrite(civ_names,sizeof(CivNames) * CIV_SLOTS,1,file), nwritten != 0)) &&
+             (nwritten = _fwrite(civs,sizeof(Civ) * CIV_SLOTS,1,file), nwritten != 0)) &&
             ((rc = map_write(file,0), rc == 0 &&
              (nwritten = _fwrite(map_data.coarse[0],(int)map.quarter_w * (int)map.quarter_h,1,file),
              nwritten != 0)))) &&
@@ -650,6 +653,9 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             (nwritten = _fwrite(units,(int)game.num_units << 5,1,file), nwritten != 0)))))) &&
          ((game.num_cities == 0 ||
           (nwritten = _fwrite(cities,game.num_cities * 0x58,1,file), nwritten != 0)))) {
+        if (big_game && !bigcivs_file(file,2,1)) {
+          return result;
+        }
         for (leader = 0; leader < 0x15; leader++) {
           nwritten = _fwrite(&leaders[leader].times_used,1,1,file);
           if (((nwritten == 0) ||
@@ -677,7 +683,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             }
             game.player_civ = (byte)civ;
           }
-          nwritten = _fwrite(power_graph_history_block.power_graph_history,150 * CIV_SLOTS,1,file);
+          nwritten = _fwrite(power_graph_history_block.power_graph_history,150 * CIV_BASE,1,file);
           if (nwritten != 0) {
             saved_screen_rect_block.saved_screen_rect[0] = caption_small_font_block.screen_rect[0];
             saved_screen_rect_block.saved_screen_rect_top = caption_small_font_block.screen_rect_top;
@@ -686,7 +692,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             save_pack_layout_rects();
             nwritten = _fwrite(((i16 *)&grey_palette_block.save_layout_record),0x6a,1,file);
             if (nwritten != 0) {
-              for (leader = 0; leader < CIV_SLOTS; leader++) {
+              for (leader = 0; leader < CIV_BASE; leader++) {
                 nwritten = _fwrite(&map_views_block.map_view_recs[leader].open,2,1,file);
                 if (((nwritten == 0) ||
                     (nwritten = _fwrite(&map_views_block.map_view_recs[leader].track_moves,2,1,file), nwritten == 0))

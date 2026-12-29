@@ -1389,7 +1389,7 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
   int att_firepower;
   int defense2;
   uptr loser_civ;
-  int civ_sees[8];
+  int civ_sees[CIV_MAX];
   i32 result;
   int def_firepower;
   int show_treaty_msg;

@@ -989,7 +989,7 @@ GAMEDATA(4) char str_lanconnectfail_7[16] = "LANCONNECTFAIL";  /* 0062c27c */
 GAMEDATA(4) char str_hostchangeclient[20] = "HOSTCHANGECLIENT";  /* 0062c28c */
 GAMEDATA(16) char str_d_ss_franklinton_netmgr_poll_cpp_6[36] = "D:\\Ss\\Franklinton\\NetMgr Poll.cpp";  /* 0062c2a0 */
 GAMEDATA(4) char str_pstrings_charptr_pevents_pstrings_scenar[420] = "pStrings > (CharPtr)pEvents && pStrings < scenarioevents.heap.base + scenarioevents.heap.base_size";  /* 0062c2c4 */
-GAMEDATA(8) i32 net_meet_pending_flags[8] = {0};  /* 0062c468 */
+GAMEDATA(8) CivTab<i32, 13> net_meet_pending_flags = {0};  /* 0062c468 */
 GAMEDATA(8) int turn_resume_new_game = {0};  /* 0062c488 */
 GAMEDATA(1) u8 turn_resume_new_game_rest[4] = {0};  /* what follows it, named by nothing */
 GAMEDATA(16) struct year_table_start_years_block year_table_start_years_block = {0};  /* 0062c490 */
@@ -1134,7 +1134,7 @@ GAMEDATA(4) u8 str_empty_114[4] = {0};  /* 0062ce74 */
 GAMEDATA(8) char str_editorsa_gif[80] = "EDITORSA.GIF";  /* 0062ce78 */
 GAMEDATA(8) i8 *str_ptr_civ2_dat = {0};  /* 0062cec8 */
 GAMEDATA(1) u8 str_ptr_civ2_dat_rest[4] = {0};  /* what follows it, named by nothing */
-GAMEDATA(16) i8 setup_chosen_leaders[8] = {-1, -1, -1, -1, -1, -1, -1, -1};  /* 0062ced0 */
+GAMEDATA(16) CivTab<i8, 12> setup_chosen_leaders = {{-1, -1, -1, -1, -1, -1, -1, -1}};  /* 0062ced0 */
 GAMEDATA(8) char str_civ2_dat[12] = "CIV2.DAT";  /* 0062ced8 */
 GAMEDATA(4) i8 prefs_defaults_empty_str[4] = {0};  /* 0062cee4 */
 GAMEDATA(8) i8 prefs_turn_timer_default_str[4] = {0x36, 0x30};  /* 0062cee8 */
@@ -3337,9 +3337,9 @@ GAMEDATA(16) struct prefs_game_rules_block prefs_game_rules_block = {0};  /* 006
 GAMEDATA(8) Cosmic cosmic = {0};  /* 0064bcc8 */
 GAMEDATA(1) u8 cosmic_rest[3] = {0};  /* what follows it, named by nothing */
 GAMEDATA(4) int minimap_margin = {0};  /* 0064bcf4 */
-GAMEDATA(8) CivNames civ_names[8] = {0};  /* 0064bcf8 */
+GAMEDATA(8) CivNames civ_names_table[8] = {0};  /* 0064bcf8 */
 GAMEDATA(8) Improvement improvements[67] = {0};  /* 0064c488 */
-GAMEDATA(16) Civ civs[8] = {0};  /* 0064c6a0 */
+GAMEDATA(16) Civ civ_table[8] = {0};  /* 0064c6a0 */
 GAMEDATA(16) City city_table[256] = {0};  /* 0064f340 */
 GAMEDATA(16) struct civ_saved_cursor_x_block civ_saved_cursor_x_block = {0};  /* 00654b40 */
 GovTitle *const government_titles = civ_saved_cursor_x_block.government_titles;
@@ -4799,7 +4799,7 @@ void gamedata_init(void)
     *(uptr *)((u8 *)str_ptr_labels_rest + 0) = (uptr)&str_tutorial;
     memcpy(&advances, advances_init, sizeof advances_init - 1);
     memcpy(&terrain_types, terrain_types_init, sizeof terrain_types_init - 1);
-    *(uptr *)((u8 *)start_positions.y_rest + 6) = (uptr)&civs;
+    *(uptr *)((u8 *)start_positions.y_rest + 6) = (uptr)&civ_table;
     memcpy(&diag_neighbor_bits_block, diag_neighbor_bits_block_init, sizeof diag_neighbor_bits_block_init - 1);
     memcpy(&dir_dx_table_block, dir_dx_table_block_init, sizeof dir_dx_table_block_init - 1);
     memcpy(&dir_dy_table_block, dir_dy_table_block_init, sizeof dir_dy_table_block_init - 1);

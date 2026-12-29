@@ -141,7 +141,7 @@ void __cdecl menu_load_game(void)
     (*(byte *)&saved_turn.civ) = (byte)(*(i8 *)&human_civ);
     (*(byte *)&turn_loop.resume_civ) = (byte)(*(i8 *)&human_civ);
     game.multiplayer = '\0';
-    game.human_players = (u8)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+    game.human_players = (uint)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
     if (((byte)game.game_options & OPT_MUSIC) == 0) {
       snd_cd_stop();
     }

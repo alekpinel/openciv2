@@ -266,7 +266,7 @@ struct advisor_window_block {
     int mp_meeting_reply;  /* 0063f278 */
     u8 mp_meeting_reply_rest[708];
     CommodityDemand commodity_demand;  /* 0063f540 */
-    i8 wonder_notice_flags[CIV_SLOTS][28];  /* 0063f580: by civilization and wonder */
+    CivTab<i8[28], 11> wonder_notice_flags;  /* 0063f580: by civilization and wonder */
     int nearest_city_dist;  /* 0063f660 */
     u8 nearest_city_dist_rest[4];
     CommoditySupply commodity_supply;  /* 0063f668 */

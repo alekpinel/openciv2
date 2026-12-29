@@ -113,8 +113,8 @@ extern u8 str_empty_162[4];  /* only EditorWindow::terrain_editor_create_edit us
 typedef struct MapStorage {
     Tile *tiles;  /* 00636598 */
     u8 tiles_rest[4];
-    void *known_handles[CIV_SLOTS];  /* 006365a0 */
-    u8 *known[CIV_SLOTS];  /* 006365c0 */
+    CivTab<void *, 24> known_handles;  /* 006365a0 */
+    CivTab<u8 *, 25> known;  /* 006365c0 */
     u8 *coarse[4];  /* 006365e0 */
     u8 allocated;  /* 006365f0 */
     u8 allocated_rest[3];
@@ -282,7 +282,7 @@ struct map_views_block {
     i32 saved_human_players;  /* 00673b08 */
     u8 saved_human_players_rest[36];
     i32 tech_prereq_depth_cache[122];  /* 00673b30 */
-    i32 civ_password_prompt_pending[CIV_SLOTS];  /* 00673d18 */
+    CivTab<i32, 26> civ_password_prompt_pending;  /* 00673d18 */
     i32 civ_has_password[14];  /* 00673d38 */
     i32 citypref_improvements[40];  /* 00673d70 */
     TextParse text_parse;  /* 00673e10 */

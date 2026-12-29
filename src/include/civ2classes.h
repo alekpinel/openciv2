@@ -1254,7 +1254,7 @@ typedef struct NetPlayerListMsg {
     i32 seq;                        /* 0x0c */
     i32 player_count;               /* 0x10 */
     NetPlayerSlot slots[7];         /* 0x14 */
-    i32 civ_slots[CIV_SLOTS];               /* 0x260 */
+    i32 civ_slots[CIV_BASE];               /* 0x260 */
     /* methods */
     NetMsgHeader *init();    /* 0046d860 */
 } NetPlayerListMsg;
@@ -2383,16 +2383,16 @@ typedef struct ParleyWindow : SurfaceWindow {
     u32 chat_log_edit;              /* 0x29c */
     u32 send_button;                /* 0x2a0 */
     u32 clear_button;               /* 0x2a4 */
-    u32 send_checkboxes[CIV_SLOTS];         /* 0x2a8 chat: per civ */
-    u32 mute_checkboxes[CIV_SLOTS];         /* 0x2c8 */
+    u32 send_checkboxes[CIV_BASE];         /* 0x2a8 chat: per civ */
+    u32 mute_checkboxes[CIV_BASE];         /* 0x2c8 */
     u32 anonymous_checkbox;         /* 0x2e8 */
     u32 mute_anonymous_checkbox;    /* 0x2ec */
     u32 broadcast_checkbox;         /* 0x2f0 */
     u32 remain_anonymous;           /* 0x2f4 */
     u32 mute_anonymous;             /* 0x2f8 */
     u32 broadcast_all;              /* 0x2fc */
-    u32 send_to_civs[CIV_SLOTS];            /* 0x300 */
-    u32 muted_civs[CIV_SLOTS];              /* 0x320 */
+    u32 send_to_civs[CIV_BASE];            /* 0x300 */
+    u32 muted_civs[CIV_BASE];              /* 0x320 */
     u32 conceal_button;             /* 0x340 */
     u32 reveal_button;              /* 0x344 */
     u32 mode_button;                /* 0x348 */

@@ -1446,7 +1446,7 @@ void __cdecl map_window_click(i32 screen_x,i32 screen_y,int alt_click)
                     result = civ_has_advance((*(i8 *)&human_civ),ADV_TRADE);
                     if (((result != 0) &&
                         (result = tile_visible_to(x2,y2,(*(i8 *)&human_civ)), result != 0)) &&
-                       ((((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to)
+                       ((((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to)
                           != 0 || ((int)cities[city].owner == ((*(i8 *)&human_civ) & 0xffU))) ||
                         (((game.game_flags & GAME_SCENARIO) != 0 && ((scenario.flags[0] & 8) != 0)))))) {
                       city_info_popup(city);
@@ -1501,7 +1501,7 @@ void __cdecl map_window_click(i32 screen_x,i32 screen_y,int alt_click)
                   result = civ_has_advance((*(i8 *)&human_civ),ADV_TRADE);
                   if (((result != 0) &&
                       (result = tile_visible_to(x2,y2,(*(i8 *)&human_civ)), result != 0)) &&
-                     ((((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to)
+                     ((((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to)
                         != 0 || ((int)cities[city].owner == ((*(i8 *)&human_civ) & 0xffU))) ||
                       (((game.game_flags & GAME_SCENARIO) != 0 && ((scenario.flags[0] & 8) != 0)))))) {
                     city_info_popup(city);
@@ -2398,6 +2398,7 @@ i32 __cdecl map_load_dialog(void)
           tile->owner = 0xf0;
           tile++;
         }
+        tiles_unowned();
         for (civ = 1; civ < CIV_SLOTS; civ++) {
           _memset(map_data.known[civ],0,(int)map.area);
         }
@@ -2450,7 +2451,7 @@ void __cdecl tile_reveal_to_civ(int x,int y,int civ)
   
   if (-1 < civ) {
     net_batch_begin();
-    tile_set_visible(x,y,1 << ((byte)civ & 0x1f) & 0xff,1,1);
+    tile_set_visible(x,y,1 << ((byte)civ & 0x1f) & CIV_ALL,1,1);
     tile_update_known(x,y,civ);
     city = city_at(x,y);
     if (city < 0) {
@@ -5939,6 +5940,7 @@ void __cdecl map_alloc(void)
     error_report(0xfffffff6,5,0,map.quarter_w,3);
   }
   map_data.allocated = 1;
+  tiles_unowned();
   return;
 }
 
@@ -6191,10 +6193,7 @@ int __cdecl tile_owner(int x,int y)
   }
   else {
     tile = tile_at(x,y);
-    owner2 = (int)(uint)tile->owner >> 4;
-    if (owner2 == 0xf) {
-      owner2 = -1;
-    }
+    owner2 = tile_owner_of(tile);
   }
   return owner2;
 }
@@ -6231,7 +6230,7 @@ int __cdecl tile_radius_civ(int x,int y)
   Tile *tile;
   
   tile = tile_at(x,y);
-  return (int)(uint)tile->radius >> 5;
+  return tile_radius_of(tile);
 }
 
 /* 005b8b1a auto */
@@ -6587,14 +6586,14 @@ void __cdecl tile_set_visible(int x,int y,int bits,int set,int sync)
   Tile *tile;
   
   tile = tile_at(x,y);
-  old_value = (char)tile->visible;
+  old_value = (uint)tile->visible;
   if (set == 0) {
-    tile->visible = tile->visible & ~(byte)bits;
+    tile->visible = tile->visible & ~(uint)bits;
   }
   else {
-    tile->visible = tile->visible | (byte)bits;
+    tile->visible = tile->visible | (uint)bits;
   }
-  if (((sync != 0) && ((char)tile->visible != old_value)) && (2 < game.multiplayer)) {
+  if (((sync != 0) && ((uint)tile->visible != old_value)) && (2 < game.multiplayer)) {
     if ((net.host_flag == '\0') && (net.tile_batch_active != '\0')) {
       net_batch_add(2,x,y,bits,set,0);
     }
@@ -6645,12 +6644,11 @@ void __cdecl tile_set_owner(int x,int y,int owner,int sync)
   Tile *tile;
   
   if ((owner < 0) || (CIV_SLOTS < owner)) {
-    owner = 0xf;
+    owner = CIV_NOBODY;
   }
   tile = tile_at(x,y);
   old_value = (char)tile->owner;
-  tile->owner = tile->owner & 0xf;
-  tile->owner = tile->owner | (byte)(owner << 4);
+  tile_owner_put(tile,owner);
   if (((sync != 0) && ((char)tile->owner != old_value)) && (2 < game.multiplayer)) {
     if ((net.host_flag == '\0') && (net.tile_batch_active != '\0')) {
       net_batch_add(4,x,y,owner,0,0);
@@ -6702,8 +6700,7 @@ void __cdecl tile_set_radius_civ(int x,int y,int radius_civ,int sync)
   
   tile = tile_at(x,y);
   old_value = (char)tile->radius;
-  tile->radius = tile->radius & 0x1f;
-  tile->radius = (byte)((radius_civ & 7U) << 5) | tile->radius;
+  tile_radius_put(tile,radius_civ);
   if (((sync != 0) && ((char)tile->radius != old_value)) && (2 < game.multiplayer)) {
     if ((net.host_flag == '\0') && (net.tile_batch_active != '\0')) {
       net_batch_add(6,x,y,radius_civ,0,0);

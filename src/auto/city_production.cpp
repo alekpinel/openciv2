@@ -54,7 +54,7 @@ struct ChooseProdState {
   iptr choice;
   int best_raw_score;
   /* the main function's arrays */
-  i8 *wonder_builders;
+  CivMask *wonder_builders;
   int *units_in_build;
   int *unit_counts;
 };
@@ -202,15 +202,15 @@ static void city_choose_production_survey_cities(ChooseProdState *s,iptr city)
             if (cities[s->city2].building < -0x26) {
               s->wonders_building++;
               if (cities[city].total_shields < cities[s->city2].total_shields) {
-                *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] =
-                     *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] |
-                     (byte)(1 << (s->civ5 & 0x1f));
+                s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] =
+                     s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] |
+                     (uint)(1 << (s->civ5 & 0x1f));
               }
               ret = (uint)improvements[-(int)cities[s->city2].building].cost * city_calc.shield_rows;
               if (ret - cities[s->city2].shield_box == 0 || ret < cities[s->city2].shield_box)
               {
-                *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] =
-                     *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] | 1;
+                s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] =
+                     s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] | 1;
               }
             }
             if (-1 < cities[s->city2].building) {
@@ -224,9 +224,9 @@ static void city_choose_production_survey_cities(ChooseProdState *s,iptr city)
           s->foreign_same_build++;
         }
         if (cities[s->city2].building < -0x26) {
-          *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] =
-               *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] |
-               (byte)(1 << (cities[s->city2].owner & 0x1fU));
+          s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] =
+               s->wonder_builders[-IMP_FIRST_WONDER - cities[s->city2].building] |
+               (uint)(1 << (cities[s->city2].owner & 0x1fU));
         }
         if (((((uint)game.human_players & 1 << (cities[s->city2].owner & 0x1fU)) != 0) &&
             (-0x26 < cities[s->city2].building)) && (cities[s->city2].building < -0x22)) {
@@ -319,7 +319,7 @@ static iptr city_choose_production_barbarian(iptr city)
   if (game.difficulty == DIFF_CHIEFTAIN) {
     return unit_type;
   }
-  ret = bits_count8((int)(char)game.advance_known_by[obsolete_by2]);
+  ret = bits_count8((uint)game.advance_known_by[obsolete_by2]);
   if (ret < 2) {
     return unit_type;
   }
@@ -1205,15 +1205,15 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
     }
     break;
   case WONDER_EIFFEL_TOWER:
-    if (((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) != 0) {
+    if (((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) != 0) {
       adjusted = score - 1;
-      if (3 < civs[game.civ_by_rank[7]].reputation) {
+      if (3 < civs[game.civ_by_rank[CIV_SLOTS - 1]].reputation) {
         adjusted = score - 2;
       }
       score = adjusted;
       adjusted = score;
-      if ((7 < civs[game.civ_by_rank[7]].num_cities) &&
-         (adjusted = score - 1, game.power_rank[s->civ] == 6)) {
+      if ((7 < civs[game.civ_by_rank[CIV_SLOTS - 1]].num_cities) &&
+         (adjusted = score - 1, game.power_rank[s->civ] == CIV_SLOTS - 2)) {
         adjusted = score - 2;
       }
     }
@@ -1253,9 +1253,9 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
         }
       }
       if (tmp == 0) {
-        if (((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) != 0) {
+        if (((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) != 0) {
           score--;
-          ret = civ_has_advance(game.civ_by_rank[7],ADV_ROCKETRY);
+          ret = civ_has_advance(game.civ_by_rank[CIV_SLOTS - 1],ADV_ROCKETRY);
           if (ret == 0) {
             score--;
           }
@@ -1271,7 +1271,7 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
     adjusted = score -
             ((int)leaders[civs[s->civ].tribe].civilize +
             leaders[civs[s->civ].tribe].attack * -2);
-    if (game.power_rank[s->civ] == 7) {
+    if (game.power_rank[s->civ] == RANK(7)) {
       adjusted--;
     }
     break;
@@ -1300,7 +1300,7 @@ static uint city_choose_production_rivals(ChooseProdState *s,iptr city)
   if (cities[city].building > -IMP_FIRST_WONDER) {
     return 0;
   }
-  return (uint)*(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[city].building];
+  return (uint)s->wonder_builders[-IMP_FIRST_WONDER - cities[city].building];
 }
 
 /* Part of city_choose_production (00498e8b): a wonder: its score and whether
@@ -1339,12 +1339,12 @@ static void city_choose_production_try_wonder(ChooseProdState *s,iptr city,iptr 
       score--;
     }
     if ((((s->wonder_in_progress == 0) || ((int)cities[city].building == -improvement)) ||
-        ((((game.human_players & *(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[city].building]) ==
+        ((((game.human_players & s->wonder_builders[-IMP_FIRST_WONDER - cities[city].building]) ==
            0 || ((*(short *)((int)&game + cities[city].building * -2 + 0xb0) != -1 ||
                  ((int)cities[city].shield_box <
                   (int)((uint)improvements[-(int)cities[city].building].cost * city_calc.shield_rows)
                   / 2)))) &&
-         ((*(byte *)&s->wonder_builders[-IMP_FIRST_WONDER - cities[city].building] & 1) == 0)))) &&
+         ((s->wonder_builders[-IMP_FIRST_WONDER - cities[city].building] & 1) == 0)))) &&
        (((DIFF_WARLORD < game.difficulty || (preq2 = (iptr)improvements[improvement].preq, preq2 < 0))
         || ((game.human_players & game.advance_known_by[preq2]) != 0)))) {
       if (wonder != WONDER_MANHATTAN) {
@@ -1516,7 +1516,7 @@ static int city_choose_production_diplomat_score(ChooseProdState *s,iptr city,ip
              && ((unit_type == UNIT_SPY ||
                  (((7 < (int)((uint)civs[civ2].num_advances -
                              (uint)civs[s->civ].num_advances) || (race_behind != 0)) ||
-                  (game.power_rank[civ2] == 7)))))) &&
+                  (game.power_rank[civ2] == RANK(7))))))) &&
             ((((*(byte *)&civs[s->civ].treaties[civ2] & TREATY_ALLIANCE) != 0 ||
               (race_behind != 0)) ||
              ((civs[civ2].government < GOV_REPUBLIC ||
@@ -2106,7 +2106,7 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
   int units_in_build[62];
   int lost_cities;
   iptr unit_type;
-  i8 wonder_builders[28];
+  CivMask wonder_builders[28];
   iptr wonder;
   uptr civ2;
   iptr unit_type2;
@@ -2114,6 +2114,7 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
   ChooseProdState st;
 
   st.wonder_builders = wonder_builders;
+  civ_mask_list(wonder_builders);
   st.units_in_build = units_in_build;
   st.unit_counts = unit_counts;
   st.expand_bonus = 0;
@@ -2315,7 +2316,7 @@ static void city_process_production_announce(uptr city,uptr civ,iptr wonder,iptr
     announce = 0;
   }
   if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) {
-    cities[city].known_to = 0xff;
+    cities[city].known_to = CIV_ALL;
   }
   text_set_label_arg(1,improvements[improvement].name);
   str = civ_get_adjective(civ);
@@ -2444,7 +2445,7 @@ static void city_process_production_complete_improvement(uptr city,uptr civ,int 
         for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
           if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0) &&
               ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0)) &&
-             (((1 << ((byte)civ2 & 0x1f) & (int)(char)cities[city].known_to) != 0 ||
+             (((1 << ((byte)civ2 & 0x1f) & (uint)cities[city].known_to) != 0 ||
               ((int)cities[city].owner == (civ2 & 0xff))))) {
             if (human_civ[0] == civ2) {
               snd_play_effect(SND_LARGEXPL,1,0,0);
@@ -2999,7 +3000,7 @@ static void city_process_production_ai_buy(uptr city,uptr civ,int net_shields)
   gold_spent = int_clamp(0,gold_spent,cost2 - cities[city].shield_box);
   cities[city].shield_box += (short)gold_spent;
   refund = ((int)((uint)game.difficulty * gold_spent) / 10) /
-             (int)(8 - (uint)game.power_rank[game.best_human_rank]);
+             (int)(CIV_SLOTS - (uint)game.power_rank[game.best_human_rank]);
   if (civs[game.worst_human_rank].gold < civs[civ].gold) {
     if (999 < civs[civ].gold) {
       refund = refund / 2;

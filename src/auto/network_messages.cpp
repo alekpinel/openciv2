@@ -549,7 +549,7 @@ static void *net_send_build_packet(int msg_type,i32 arg1,i32 arg2,i32 arg3,i32 a
     packet = net_msg_build_packet(msg_type,((u8 *)leaders),0,0,0,0,0,0,0x3f0);
     break;
   case NM_KINGS:
-    packet = net_msg_build_packet(msg_type,&civs,0,0,0,0,0,0,0x7524);
+    packet = net_msg_build_packet(msg_type,civs,0,0,0,0,0,0,0x7524);
     break;
   case NM_CARAVAN:
     packet = net_msg_build_packet(msg_type,&commodity_names,0,0,0,0,0,0,0x40);
@@ -1442,7 +1442,7 @@ void NetSession::recv_join_request(int *msg_hdr,int sender)
             slot = slot + 1) {
         }
         if (slot < 7) {
-          civ_flag = (u8 *)civ_new_player_flags + net.net_slots[slot].civ * 4;
+          civ_flag = (u8 *)civ_new_player_flags.low + net.net_slots[slot].civ * 4;
           civ_flag[0] = 1;
           civ_flag[1] = '\0';
           civ_flag[2] = '\0';

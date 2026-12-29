@@ -1381,10 +1381,10 @@ i32 __cdecl unit_move_dir(int unit,uptr dir,i32 move_flags)
   /* has_hut, civ_sees[8], civ_animates[8] in a row, as in the original's
      frame: with no player here (human_civ -1) civ_sees[-1] is has_hut and
      civ_animates[-1] is civ_sees[7] (unit_move_dir_local_view) */
-  int views[17];
+  int views[1 + 2 * CIV_MAX];
   int &has_hut = views[0];
   int *civ_sees = views + 1;
-  int *civ_animates = views + 9;
+  int *civ_animates = views + 1 + CIV_SLOTS;
   uptr terrain2;
   uint src_is_ocean;
   int attack_done;

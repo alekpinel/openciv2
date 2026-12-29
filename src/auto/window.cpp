@@ -333,7 +333,7 @@ void __cdecl menu_find_city(void)
         visible = true;
       }
       civ_byte = (byte)civ2;
-      if (((1 << (civ_byte & 0x1f) & (int)(char)cities[city].known_to) != 0) ||
+      if (((1 << (civ_byte & 0x1f) & (uint)cities[city].known_to) != 0) ||
          ((int)cities[city].owner == (civ2 & 0xffU))) {
         visible = true;
       }
@@ -1713,7 +1713,7 @@ void __cdecl accel_start_develop_city(int city,int num_tiles)
       result = tile_landmass(cities[city].x,cities[city].y);
       landmass = tile_landmass(x,y);
       if (result == landmass) {
-        tile_set_visible(x,y,1 << (civ & 0x1f) & 0xff,1,1);
+        tile_set_visible(x,y,1 << (civ & 0x1f) & CIV_ALL,1,1);
       }
     }
   }

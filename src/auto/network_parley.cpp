@@ -3323,7 +3323,7 @@ void __cdecl parley_give_maps(int receiver,int civ,int map_kind)
   iptr target_civ;
   iptr unit;
   byte known_bits;
-  byte recv_bit;
+  uint recv_bit;
   iptr city;
   uint y2;
   uint x2;
@@ -3397,7 +3397,7 @@ void __cdecl parley_give_maps(int receiver,int civ,int map_kind)
   if ((map_kind == 0) || (map_kind == 1)) {
     for (city = 0; city < game.num_cities; city++) {
       if ((cities[city].id != 0) &&
-         (((giver_mask & (int)(char)cities[city].known_to) != 0 ||
+         (((giver_mask & (uint)cities[city].known_to) != 0 ||
           (cities[city].owner == civ)))) {
         if (cities[city].owner == civ) {
           *(i8 *)&cities[city].revealed_size[receiver] = cities[city].size;

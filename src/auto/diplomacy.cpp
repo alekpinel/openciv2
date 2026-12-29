@@ -68,8 +68,8 @@ static void diplo_stance_continents(iptr civ2,iptr civ,int war_count)
       }
       else {
         if ((civs[civ].continent_cities[continent] < 2) &&
-           ((((int)game.turn <= war_count * -0x32 + 200 || (6 < game.power_rank[civ2])) ||
-            (6 < game.power_rank[civ])))) {
+           ((((int)game.turn <= war_count * -0x32 + 200 || (RANK(6) < game.power_rank[civ2])) ||
+            (RANK(6) < game.power_rank[civ])))) {
           strength = (uint)civs[civ].continent_attack[continent];
         }
         else {
@@ -104,7 +104,7 @@ static void diplo_stance_other_civs(iptr civ2,iptr civ)
         if (game.power_rank[civ] < game.power_rank[civ2]) {
           diplo_eval.peace_inclination--;
         }
-        if ((((game.power_rank[civ2] == 7) && (4 < civs[civ2].num_cities)) &&
+        if ((((game.power_rank[civ2] == RANK(7)) && (4 < civs[civ2].num_cities)) &&
             (200 < game.turn)) &&
            ((game.difficulty != DIFF_CHIEFTAIN &&
             ((*(byte *)&civs[civ3].treaties[civ2] & TREATY_CONTACT) != 0)))) {
@@ -219,7 +219,7 @@ void __cdecl diplo_eval_ai_stance(int civ2,int civ)
     diplo_eval.tribute_demand += ((int)(diplo_eval.tribute_demand + (diplo_eval.tribute_demand >> 0x1f & 3U)) >> 2);
   }
   diplo_eval.target_is_leader = 0;
-  if ((((game.power_rank[civ2] == 7) && (4 < civs[civ2].num_cities)) &&
+  if ((((game.power_rank[civ2] == RANK(7)) && (4 < civs[civ2].num_cities)) &&
       ((1 < civs[civ].num_cities &&
        ((civs[civ2].units_active[UNIT_NUCLEAR_MISSILE] == '\0' && (game.difficulty != DIFF_CHIEFTAIN)))))) &&
      (200 < game.turn)) {
@@ -234,7 +234,7 @@ void __cdecl diplo_eval_ai_stance(int civ2,int civ)
     if (diplo_eval.ai_aggressive == 0) {
       diplo_eval.tribute_demand = int_clamp(diplo_eval.tribute_demand,0,
                                         (civs[civ2].gold / 0x32) /
-                                        (int)(8 - (uint)game.power_rank[civ]));
+                                        (int)(CIV_SLOTS - (uint)game.power_rank[civ]));
     }
     diplo_eval.ai_aggressive = 1;
     (*(uint *)&diplo_eval.ai_fear_level) = 0;
@@ -620,11 +620,11 @@ i32 __cdecl diplo_offer_sell_tech(int civ,int civ2,int mode)
     if (0x32 < diplo_eval.cur_attitude) {
       price = (diplo_eval.cur_attitude * price) / 0x32;
     }
-    if ((((game.power_rank[civ] == 7) && (4 < civs[civ].num_cities)) && (200 < game.turn)
+    if ((((game.power_rank[civ] == RANK(7)) && (4 < civs[civ].num_cities)) && (200 < game.turn)
         ) && (game.difficulty != DIFF_CHIEFTAIN)) {
       price = price << 1;
     }
-    known_count = bits_count8((int)(char)game.advance_known_by[diplo_eval.wanted_tech]);
+    known_count = bits_count8((uint)game.advance_known_by[diplo_eval.wanted_tech]);
     known_count--;
     if (known_count < 2) {
       known_count = 1;
@@ -901,7 +901,7 @@ diplo_tech_exchange(int civ2,int civ,i32 x,i32 y,int mode,int eval_only
         return mode;
       }
     }
-    if ((((((game.power_rank[civ2] == 7) && (4 < civs[civ2].num_cities)) && (!allied)) &&
+    if ((((((game.power_rank[civ2] == RANK(7)) && (4 < civs[civ2].num_cities)) && (!allied)) &&
          ((treaty = civs[civ].treaties[civ2], early_game = game.turn < 0xc9,
           ret = diplo_attitude_level(diplo_eval.cur_attitude),
           (int)((early_game + 3) - (uint)((treaty & TREATY_PEACE) == 0)) < ret &&
@@ -980,7 +980,7 @@ diplo_tech_exchange(int civ2,int civ,i32 x,i32 y,int mode,int eval_only
     if (ret == 2) {
       ret = civ_has_advance(civ,diplo_eval.offer_tech_2nd);
       if ((((ret != 0) || (ret = civ_has_wonder(civ,WONDER_MARCO_POLO), ret != 0)) ||
-          ((game.power_rank[civ2] == 7 && (4 < civs[civ2].num_cities)))) ||
+          ((game.power_rank[civ2] == RANK(7) && (4 < civs[civ2].num_cities)))) ||
          ((offer2_value < offer_value &&
           ((ai_tech_count < civ_tech_count || (ret = diplo_attitude_level(diplo_eval.cur_attitude), 4 < ret)))))) {
         diplo_leader_play_reaction(3);
@@ -1172,7 +1172,7 @@ void __cdecl diplo_declare_war(int civ,int civ3,int civ2)
     else {
       if (((*(byte *)&civs[civ].treaties[civ3] & TREATY_PEACE) != 0) &&
          ((*(byte *)&civs[civ].treaties[civ3] & TREATY_CEASEFIRE) != 0)) {
-        if ((game.power_rank[civ] == 7) && ((4 < civs[civ].num_cities && (civ2 < 0))))
+        if ((game.power_rank[civ] == RANK(7)) && ((4 < civs[civ].num_cities && (civ2 < 0))))
         {
           civs[civ].reputation++;
         }
@@ -1184,7 +1184,7 @@ void __cdecl diplo_declare_war(int civ,int civ3,int civ2)
           *counter = *counter - 1;
         }
       }
-      if (((game.power_rank[civ] == 7) && (4 < civs[civ].num_cities)) && (civ2 < 0)) {
+      if (((game.power_rank[civ] == RANK(7)) && (4 < civs[civ].num_cities)) && (civ2 < 0)) {
         civs[civ].reputation++;
       }
       if ((game.difficulty != DIFF_CHIEFTAIN) && (has_wonder = civ_has_wonder(civ,WONDER_EIFFEL_TOWER), has_wonder == 0)) {
@@ -1351,20 +1351,20 @@ static bool diplo_alliance_willing(iptr civ2,iptr civ,uint &reasons)
   if (game.difficulty < DIFF_PRINCE) {
     score--;
   }
-  if ((game.power_rank[civ] < 5) && (game.power_rank[civ2] < 5)) {
+  if ((game.power_rank[civ] < RANK(5)) && (game.power_rank[civ2] < RANK(5))) {
     if ((DIFF_WARLORD < game.difficulty) && (ally_count == 0)) {
       score--;
     }
     score--;
   }
   if (game.power_rank[civ2] < game.power_rank[civ]) {
-    if (5 < game.power_rank[civ]) {
+    if (RANK(5) < game.power_rank[civ]) {
       score++;
     }
-    if (6 < game.power_rank[civ]) {
+    if (RANK(6) < game.power_rank[civ]) {
       score++;
     }
-    if ((game.power_rank[civ2] < 6) &&
+    if ((game.power_rank[civ2] < RANK(6)) &&
        (civs[civ].military_strength < civs[civ2].military_strength)) {
       score--;
     }
@@ -1383,7 +1383,7 @@ static bool diplo_alliance_willing(iptr civ2,iptr civ,uint &reasons)
   agree = (int)score < diplo_eval.peace_inclination;
   city = diplo_attitude_level(diplo_eval.cur_attitude);
   agree = game.difficulty == DIFF_CHIEFTAIN || city < 4 && agree;
-  if ((game.power_rank[civ2] == 7) && (ally_count != 0)) {
+  if ((game.power_rank[civ2] == RANK(7)) && (ally_count != 0)) {
     agree = false;
   }
   if ((int)((-(uint)(game.difficulty == DIFF_CHIEFTAIN) & 2) + 2) <
@@ -1391,8 +1391,8 @@ static bool diplo_alliance_willing(iptr civ2,iptr civ,uint &reasons)
      ) {
     agree = false;
   }
-  if ((game.power_rank[civ2] < 4) &&
-     ((int)((uint)game.power_rank[civ2] * 0x14) < (int)game.turn)) {
+  if ((game.power_rank[civ2] < RANK(4)) &&
+     ((int)((uint)game.power_rank[civ2] * 7 / (CIV_SLOTS - 1) * 0x14) < (int)game.turn)) {
     agree = true;
   }
   if (((0 < diplo_eval.war_target_civ) && (city = diplo_is_hostile(civ2,diplo_eval.war_target_civ), city == 0))
@@ -1410,11 +1410,11 @@ static bool diplo_alliance_willing(iptr civ2,iptr civ,uint &reasons)
     }
   }
   if (((diplo_eval.war_target_civ < 1) || (reasons == 0)) &&
-     ((game.power_rank[civ2] < 7 &&
-      ((((game.power_rank[civ] < 7 && (99 < game.turn)) &&
-        (ally_count < (int)(7 - (uint)game.power_rank[civ2]))) &&
+     ((game.power_rank[civ2] < RANK(7) &&
+      ((((game.power_rank[civ] < RANK(7) && (99 < game.turn)) &&
+        (ally_count < (int)(CIV_SLOTS - 1 - (uint)game.power_rank[civ2]))) &&
        (city = diplo_attitude_level(diplo_eval.cur_attitude), city < 5)))))) {
-    best_rank = 8;
+    best_rank = CIV_SLOTS;
     target = -1;
     for (other = 1; other < CIV_SLOTS; other++) {
       if ((((civ != other) && (civ2 != other)) &&
@@ -1430,7 +1430,7 @@ static bool diplo_alliance_willing(iptr civ2,iptr civ,uint &reasons)
         best_rank = game.power_rank[other] - at_war;
       }
     }
-    if ((0 < diplo_eval.war_target_civ) && (game.power_rank[diplo_eval.war_target_civ] != 7)) {
+    if ((0 < diplo_eval.war_target_civ) && (game.power_rank[diplo_eval.war_target_civ] != RANK(7))) {
       target = diplo_eval.war_target_civ;
     }
     if (0 < target) {
@@ -1544,7 +1544,7 @@ static uint diplo_answer_alliance(iptr civ2,iptr civ)
         diplo_leader_play_reaction(3);
         city = popup_game((const char *)&str_perhapssolidarity);
         if (city == 0) {
-          if (((reasons != 0) || (game.power_rank[civ2] == 7)) ||
+          if (((reasons != 0) || (game.power_rank[civ2] == RANK(7))) ||
              ((2 < (int)((uint)civs[civ2].reputation -
                         (int)civs[civ].reputation_credit[civ2]) ||
               (diplo_eval.ai_declare_war != 0)))) {
@@ -1582,9 +1582,9 @@ static uint diplo_answer_alliance(iptr civ2,iptr civ)
                  (int)civs[civ].reputation_credit[civ2]) < 3)) &&
           (diplo_eval.captured_city_count == 0)) {
     if ((civs[civ2].num_cities < 4) ||
-       ((game.power_rank[civ2] != 7 &&
+       ((game.power_rank[civ2] != RANK(7) &&
         (((int)((uint)game.power_rank[civ2] - (uint)game.power_rank[civ]) < 3 ||
-         (game.power_rank[civ2] < 5)))))) {
+         (game.power_rank[civ2] < RANK(5))))))) {
       city = diplo_attitude_level(diplo_eval.cur_attitude);
       if (city < 4) {
         if (game.power_rank[civ2] < game.power_rank[civ]) {
@@ -1784,7 +1784,7 @@ static uint diplo_answer_peace(iptr civ2,iptr civ)
         diplo_leader_play_reaction(3);
         city = popup_game((const char *)&str_perhapssolidarity_2);
         if (city == 0) {
-          if ((((peace_flags & 6) != 0) || (game.power_rank[civ2] == 7)) ||
+          if ((((peace_flags & 6) != 0) || (game.power_rank[civ2] == RANK(7))) ||
              (3 < (int)((uint)civs[civ2].reputation -
                        (int)civs[civ].reputation_credit[civ2]))) {
             civs[civ].diplo_request_count++;
@@ -1932,7 +1932,7 @@ static uint diplo_answer_demand(iptr civ2,iptr civ,int proposal)
         attitude_delta = 5;
       }
       if (((civs[civ2].num_advances < civs[civ].num_advances) &&
-          (game.power_rank[civ2] < game.power_rank[civ])) || (game.power_rank[civ2] < 4)
+          (game.power_rank[civ2] < game.power_rank[civ])) || (game.power_rank[civ2] < RANK(4))
          ) {
         attitude_delta = 0;
       }
@@ -1983,7 +1983,7 @@ static uint diplo_answer_demand(iptr civ2,iptr civ,int proposal)
       if (city == 0) {
         if (((civs[civ2].num_advances < civs[civ].num_advances) &&
             (game.power_rank[civ2] < game.power_rank[civ])) ||
-           (game.power_rank[civ2] < 4)) {
+           (game.power_rank[civ2] < RANK(4))) {
           diplo_leader_play_reaction(3);
           popup_game_with_sprite(str_sympathy,(Sprite *)(((i8 *)&diplo_popup_portrait_sprite) +
                                             ((game.advance_known_by[ADV_COMMUNISM] != '\0') - 1 & 0xffff7c80
@@ -2087,8 +2087,8 @@ static void diplo_favor_share_maps(iptr civ2,iptr civ)
   i32 arg_b;
   iptr target_civ;
   iptr unit;
-  byte civ2_mask_byte;
-  byte civ_mask_byte;
+  uint civ2_mask_byte;
+  uint civ_mask_byte;
   iptr city;
   uint y2;
   uint x2;
@@ -2154,9 +2154,9 @@ static void diplo_favor_share_maps(iptr civ2,iptr civ)
   }
   for (city = 0; city < game.num_cities; city++) {
     if (cities[city].id != 0) {
-      if (((civ_mask & (int)(char)cities[city].known_to) == 0) &&
+      if (((civ_mask & (uint)cities[city].known_to) == 0) &&
          (cities[city].owner != civ)) {
-        if (((civ2_mask & (int)(char)cities[city].known_to) != 0) ||
+        if (((civ2_mask & (uint)cities[city].known_to) != 0) ||
            (cities[city].owner == civ2)) {
           cities[city].known_to = cities[city].known_to | civ_mask_byte;
         }
@@ -2195,7 +2195,7 @@ static int diplo_favor_war_price(iptr civ2,iptr civ,int civ3)
     }
     price = int_clamp(price * 3,500,25000);
   }
-  if ((game.power_rank[civ3] == 7) && (4 < civs[civ3].num_cities)) {
+  if ((game.power_rank[civ3] == RANK(7)) && (4 < civs[civ3].num_cities)) {
     price = price / 2;
   }
   if (((byte)(civs[civ2].treaties[civ3] >> 8) & (TREATY_WAR >> 8)) == 0) {
@@ -3201,14 +3201,14 @@ static void diplo_meet_propose_alliance(iptr civ2,iptr civ,i32 x,i32 y,bool decl
         ally_count++;
       }
     }
-    if ((game.power_rank[civ2] < 6) && (game.power_rank[civ] < 6)) {
+    if ((game.power_rank[civ2] < RANK(6)) && (game.power_rank[civ] < RANK(6))) {
       propose = true;
     }
     else {
       propose = false;
     }
     if (((propose) && (diplo_eval.war_target_civ < 1)) && (200 < game.turn)) {
-      best_rank = 8;
+      best_rank = CIV_SLOTS;
       for (other = 1; other < CIV_SLOTS; other++) {
         if (((((civ != other) && (civ2 != other)) &&
              ((game.power_rank[civ] <= game.power_rank[other] &&
@@ -3235,7 +3235,7 @@ static void diplo_meet_propose_alliance(iptr civ2,iptr civ,i32 x,i32 y,bool decl
        (((((int)((uint)civs[civ2].reputation -
                 (int)civs[civ].reputation_credit[civ2]) < 4 &&
           (((*(byte *)&civs[civ].treaties[civ2] & TREATY_CEASEFIRE) == 0 && (diplo_eval.captured_city_count < 2))))
-         && ((game.power_rank[civ2] < 6 || (game.power_rank[civ] < 5)))) &&
+         && ((game.power_rank[civ2] < RANK(6) || (game.power_rank[civ] < RANK(5))))) &&
         ((advance2 = diplo_ask_receive_emissary(civ2,civ,x,y), advance2 != ADV_ADVANCED_FLIGHT &&
          (advance2 = popup_game_with_sprite(str_proposealliance,(Sprite *)(((i8 *)&diplo_popup_portrait_sprite) +
                                                      ((game.advance_known_by[ADV_COMMUNISM] != '\0') - 1 &
@@ -4648,7 +4648,7 @@ i32 DiploLeaderWindow::init_military()
   ON_SCOPE_EXIT(palette.destroy());
   surface_ctor(&surface);
   ON_SCOPE_EXIT(surface_dtor(&surface));
-  icon_count = game.power_rank[leader_civ] - 1;
+  icon_count = (game.power_rank[leader_civ] * 7 + CIV_SLOTS - 2) / (CIV_SLOTS - 1) - 1;
   if (icon_count == 0) {
     result = 1;
   }
@@ -5469,7 +5469,7 @@ i32 __cdecl diplo_ai_feels_secure(int civ,int civ2)
                ((1 << ((byte)other_civ & 0x1f) & (uint)game.human_players) != 0)) {
               security--;
             }
-            if (((game.power_rank[other_civ] == 7) && (199 < game.turn)) &&
+            if (((game.power_rank[other_civ] == RANK(7)) && (199 < game.turn)) &&
                (((byte)(civs[civ2].treaties[other_civ] >> 8) & (TREATY_WAR >> 8)) != 0)) {
               security--;
             }
@@ -5539,11 +5539,11 @@ i32 __cdecl diplo_ai_swap_advances(uptr civ,uptr civ2)
   best_value2 = 0;
   found_mask = 0;
   if (((game.game_flags & GAME_SCENARIO) == 0) || ((scenario.flags[0] & 0x20) == 0)) {
-    if (((((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) == 0) ||
-        (((game.difficulty == DIFF_CHIEFTAIN || (civs[game.civ_by_rank[7]].num_cities < 5)) ||
+    if (((((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) == 0) ||
+        (((game.difficulty == DIFF_CHIEFTAIN || (civs[game.civ_by_rank[CIV_SLOTS - 1]].num_cities < 5)) ||
          (game.turn < 0xc9)))) ||
-       ((civs[game.civ_by_rank[7]].num_advances <= civs[civ].num_advances ||
-        (civs[game.civ_by_rank[7]].num_advances <= civs[civ2].num_advances)))) {
+       ((civs[game.civ_by_rank[CIV_SLOTS - 1]].num_advances <= civs[civ].num_advances ||
+        (civs[game.civ_by_rank[CIV_SLOTS - 1]].num_advances <= civs[civ2].num_advances)))) {
       leader_far_ahead = false;
     }
     else {
@@ -5636,7 +5636,7 @@ i32 __cdecl diplo_ally_join_war(int civ,int civ2,int civ3)
           if ((int)civs[civ2].last_contact_turn[civ] - (int)game.turn < 6) {
             return 0;
           }
-          if ((game.power_rank[civ2] < 7) && (roll = _rand(), roll % 3 != 0)) {
+          if ((game.power_rank[civ2] < RANK(7)) && (roll = _rand(), roll % 3 != 0)) {
             return 0;
           }
         }
@@ -5886,11 +5886,11 @@ static void diplo_civs_meet_alliance(uptr civ,uptr civ2,iptr x,iptr y)
   was_allied = (*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) != 0;
   leader_gap = false;
   first_or_allied = was_allied;
-  if ((game.power_rank[civ] == 7) && (3 < game.power_rank[civ2])) {
+  if ((game.power_rank[civ] == RANK(7)) && (RANK(3) < game.power_rank[civ2])) {
     first_or_allied = false;
     leader_gap = true;
   }
-  if ((game.power_rank[civ2] == 7) && (3 < game.power_rank[civ])) {
+  if ((game.power_rank[civ2] == RANK(7)) && (RANK(3) < game.power_rank[civ])) {
     first_or_allied = false;
     leader_gap = true;
   }
@@ -5902,7 +5902,7 @@ static void diplo_civs_meet_alliance(uptr civ,uptr civ2,iptr x,iptr y)
       if (((*(byte *)&civs[civ].treaties[civ4] & TREATY_ALLIANCE) == 0) &&
          ((*(byte *)&civs[civ2].treaties[civ4] & TREATY_ALLIANCE) == 0)) {
         if (((((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) == 0) ||
-             (game.power_rank[civ4] != 7)) || (game.difficulty == DIFF_CHIEFTAIN)) ||
+             (game.power_rank[civ4] != RANK(7))) || (game.difficulty == DIFF_CHIEFTAIN)) ||
            ((civs[civ4].num_cities < 5 || (game.turn < 0xc9)))) {
           target_leader = false;
         }
@@ -6320,7 +6320,7 @@ static void diplo_review_violators(iptr civ,uptr civ2,iptr city,iptr x,int y)
   
   diplo_eval_ai_stance(civ2,civ);
   diplo_set_attitude_arg(civ2,civ);
-  if (((1 << ((byte)civ2 & 0x1f) & (int)(char)cities[city].known_to) == 0) &&
+  if (((1 << ((byte)civ2 & 0x1f) & (uint)cities[city].known_to) == 0) &&
      ((int)cities[city].owner != (civ2 & 0xff))) {
     city_reveal_to_civ(city,civ2);
     tile_set_visible(x,y,1 << ((byte)civ2 & 0x1f),1,1);
@@ -6423,7 +6423,7 @@ static bool diplo_review_border_incident(iptr civ,uptr civ2,int &attitude_delta)
       if ((game.turn + civ & 3U) == 0) {
         value = diplo_ask_receive_emissary(civ2,civ,x,y);
         if (value != 0) {
-          if (((1 << ((byte)civ2 & 0x1f) & (int)(char)cities[city].known_to) == 0) &&
+          if (((1 << ((byte)civ2 & 0x1f) & (uint)cities[city].known_to) == 0) &&
              ((int)cities[city].owner != (civ2 & 0xff))) {
             city_reveal_to_civ(city,civ2);
             map_redraw_tile_all_views(x,y);
@@ -6455,7 +6455,7 @@ static bool diplo_review_border_incident(iptr civ,uptr civ2,int &attitude_delta)
       if (border_intruders.repeat_offenses == 0) {
         diplo_eval_ai_stance(civ2,civ);
         diplo_set_attitude_arg(civ2,civ);
-        if (((1 << ((byte)civ2 & 0x1f) & (int)(char)cities[city].known_to) == 0) &&
+        if (((1 << ((byte)civ2 & 0x1f) & (uint)cities[city].known_to) == 0) &&
            ((int)cities[city].owner != (civ2 & 0xff))) {
           city_reveal_to_civ(city,civ2);
           tile_set_visible(x,y,1 << ((byte)civ2 & 0x1f),1,1);
@@ -6543,8 +6543,8 @@ static int diplo_review_attitude_delta(iptr civ,uptr civ2,int attitude_delta)
   if (((byte)(civs[civ].treaties[civ2] >> 8) & (TREATY_WAR >> 8)) == 0) {
     attitude_delta--;
   }
-  if ((game.power_rank[civ2] < 7) && (200 < game.turn)) {
-    rank_adjust = 7 - (uint)game.power_rank[civ2];
+  if ((game.power_rank[civ2] < RANK(7)) && (200 < game.turn)) {
+    rank_adjust = CIV_SLOTS - 1 - (uint)game.power_rank[civ2];
     y = spaceship_race_active();
     if (y != 0) {
       rank_adjust = 1;
@@ -6554,7 +6554,7 @@ static int diplo_review_attitude_delta(iptr civ,uptr civ2,int attitude_delta)
     }
     attitude_delta -= rank_adjust;
   }
-  if ((((game.power_rank[civ2] == 7) && (3 < civs[civ2].num_cities)) && (200 < game.turn))
+  if ((((game.power_rank[civ2] == RANK(7)) && (3 < civs[civ2].num_cities)) && (200 < game.turn))
      && (game.difficulty != DIFF_CHIEFTAIN)) {
     rank_adjust = game.difficulty / 3 + 1;
     if (((int)((uint)civs[civ2].reputation - (int)civs[civ].reputation_credit[civ2]
@@ -6574,7 +6574,7 @@ static int diplo_review_attitude_delta(iptr civ,uptr civ2,int attitude_delta)
   if (y < -1) {
     y = -2;
   }
-  rank_diff = (uint)game.power_rank[civ2] - (uint)game.power_rank[civ];
+  rank_diff = ((int)game.power_rank[civ2] - (int)game.power_rank[civ]) * 7 / (CIV_SLOTS - 1);
   if (rank_diff < 0) {
     rank_diff = rank_diff / 2;
   }
@@ -6770,7 +6770,7 @@ void __cdecl diplo_ai_seek_war_ally(uptr civ2,uptr civ)
             return;
           }
           if ((civs[civ2].military_strength < civs[civ3].military_strength) &&
-             ((game.power_rank[civ] < 6 || (game.power_rank[civ2] < 6)))) {
+             ((game.power_rank[civ] < RANK(6) || (game.power_rank[civ2] < RANK(6))))) {
             value = diplo_ask_receive_emissary(civ,civ2,0xffffffff,0xffffffff);
             if (value == 0) {
               value = (int)civs[civ].last_contact_turn[civ2];

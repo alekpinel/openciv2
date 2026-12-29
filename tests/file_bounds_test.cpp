@@ -19,6 +19,7 @@
 typedef unsigned int uint;
 typedef unsigned char byte;
 #include "enums.h"
+#include "../../tests/normal_game.inc"
 static_assert(sizeof(void *) == 4, "run with a 32-bit compiler");
 static_assert(sizeof(Unit) == 32 && sizeof(City) == 88 && sizeof(WaveSource) == 188,
               "production layouts");

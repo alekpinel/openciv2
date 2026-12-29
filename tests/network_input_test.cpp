@@ -25,6 +25,7 @@ typedef unsigned short ushort;
 typedef unsigned char byte;
 #include "civ2classes.h"
 #include "enums.h"
+#include "../../tests/normal_game.inc"
 static_assert(sizeof(void *) == 4, "run with a 32-bit compiler");
 static_assert(sizeof(NetMsg) == 44 && sizeof(NetNamedMsg) == 116 && sizeof(NetServerInfoMsg) == 408,
               "wire layouts");

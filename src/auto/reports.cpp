@@ -1552,7 +1552,7 @@ void __cdecl foreign_minister_show(int civ)
   if ((game.multiplayer < 3) || (parley_wnd_block.closed != 0)) {
     while( true ) {
       while( true ) {
-        value = int_clamp(game.power_rank[civ],1,7);
+        value = int_clamp((game.power_rank[civ] * 7 + CIV_SLOTS - 2) / (CIV_SLOTS - 1),1,7);
         text_set_label_arg(0,label_table.string_ids[0xe3 + value]);
         value = int_clamp(civs[civ].reputation,0,7);
         text_set_label_arg(1,label_table.string_ids[0xdc + value]);
@@ -1953,7 +1953,7 @@ void __cdecl historian_report_show(void)
   int rank;
   i8 title_buf[80];
   int best_score;
-  int scores[8];
+  int scores[CIV_MAX];
   
   Dialog dialog2(0x2000);
   category = text_open_section((const char *)&main_frame_wnd_block.game_txt_path,(const char *)&str_historians);
@@ -2280,7 +2280,6 @@ static void demographics_gather(int *life_expect,int *pollution,int *approval,in
   int row_y;
   iptr city;
   int city_pollution2;
-  u8 *tile_owner2;
   uptr civ2;
   int tile;
 
@@ -2296,13 +2295,11 @@ static void demographics_gather(int *life_expect,int *pollution,int *approval,in
     shields2[civ2] = gnp[civ2];
     population[civ2] = 1;
   }
-  tile_owner2 = &map_data.tiles->owner;
   for (tile = 0; tile < map.area; tile++) {
-    civ2 = (int)(uint)*tile_owner2 >> 4;
-    if (civ2 < CIV_SLOTS) {
+    civ2 = tile_owner_of(map_data.tiles + tile);
+    if ((uint)civ2 < (uint)CIV_SLOTS) {
       land_area[civ2]++;
     }
-    tile_owner2 += 6;
   }
   for (city = 0; city < game.num_cities; city++) {
     if (cities[city].id != 0) {
@@ -2381,28 +2378,28 @@ void __cdecl demographics_draw(void)
   int value;
   int text_y;
   iptr civ;
-  int pollution[8];
-  int land_area[8];
+  int pollution[CIV_MAX];
+  int land_area[CIV_MAX];
   int bottom;
   int right_x;
   int y2;
   int rank_x;
-  int approval[8];
+  int approval[CIV_MAX];
   int value_x;
   int label_x;
-  int food_surplus[8];
-  int shields2[8];
-  int income[8];
-  int gnp[8];
+  int food_surplus[CIV_MAX];
+  int shields2[CIV_MAX];
+  int income[CIV_MAX];
+  int gnp[CIV_MAX];
   i32 label_color;
   uptr civ2;
-  int values[8];
+  int values[CIV_MAX];
   i8 suffix_buf[80];
   int row_height;
-  int population[8];
-  int life_expect[8];
+  int population[CIV_MAX];
+  int life_expect[CIV_MAX];
   int line_left;
-  int literacy[8];
+  int literacy[CIV_MAX];
   int line_right;
   
   civ = advisor_state.report_civ;
@@ -5243,7 +5240,7 @@ i32 __cdecl council_military_advice(int civ,i32 era)
   i32 result;
   int barracks_count;
   iptr unit;
-  int air_strength[8];
+  int air_strength[CIV_MAX];
   int city_count;
   iptr city2;
   iptr city;
@@ -5253,7 +5250,7 @@ i32 __cdecl council_military_advice(int civ,i32 era)
   int war_count;
   iptr civ2;
   int air_rivals;
-  int land_strength[8];
+  int land_strength[CIV_MAX];
   
   barracks_count = 0;
   city_count = 0;
@@ -5342,7 +5339,7 @@ i32 __cdecl council_military_advice(int civ,i32 era)
           if (barracks_count == 0) {
             result = 4;
           }
-          else if ((war_count == 0) && (4 < game.power_rank[civ])) {
+          else if ((war_count == 0) && (RANK(4) < game.power_rank[civ])) {
             result = 7;
           }
           else {
@@ -5581,7 +5578,7 @@ i32 __cdecl council_foreign_advice(int civ,int era)
       result = 3;
     }
     else if ((((contact_count < 2) || (1 < civs[civ].reputation)) || (alliance_count != 0)) ||
-            (((civs[civ].flags & CIVF_HAS_ALLIED) != 0 || (6 < game.power_rank[civ])))) {
+            (((civs[civ].flags & CIVF_HAS_ALLIED) != 0 || (RANK(6) < game.power_rank[civ])))) {
       if (civs[civ].reputation < 3) {
         if ((war_count == contact_count) && (1 < civs[civ].reputation)) {
           result = 4;

@@ -105,7 +105,7 @@ extern "C" void game_statics_construct(void)
   /* city_sprites (0044816e, 00448188) */
   crt_vector_ctor_iterator(&gfx_sheet_surface_block.city_sprites[0][0][0],0x3c,0x30,sprite_init,sprite_destroy);
   /* civ_flag_sprites (004481f0, 0044820a) */
-  crt_vector_ctor_iterator(&editor_tile_backdrop_sprite_block.civ_flag_sprites[0][0],0x3c,0x10,sprite_init,sprite_destroy);
+  crt_vector_ctor_iterator(&editor_tile_backdrop_sprite_block.civ_flag_sprites.low[0][0],0x3c,0x10,sprite_init,sprite_destroy);
   /* unit_sprites (00448272, 0044828c) */
   crt_vector_ctor_iterator(&pollution_sprite_block.unit_sprites[0],0x3c,0x3f,sprite_init,sprite_destroy);
   /* fortify_overlay_sprites (004482f4, 0044830e) */
@@ -147,7 +147,7 @@ extern "C" void game_statics_construct(void)
   /* government_sprites (00448bbc, 00448bd6) */
   crt_vector_ctor_iterator(&government_sprites_block.government_sprites[0],0x3c,7,sprite_init,sprite_destroy);
   /* civ_portrait_sprites (00448c3e, 00448c58) */
-  crt_vector_ctor_iterator(&road_sprites_block.civ_portrait_sprites[0],0x3c,8,sprite_init,sprite_destroy);
+  crt_vector_ctor_iterator(&road_sprites_block.civ_portrait_sprites.low[0],0x3c,8,sprite_init,sprite_destroy);
   /* diplo_status_icons (00448cc0, 00448cda) */
   sprite_init((Sprite *)((i8 *)&ceasefire_icon_sprite));
   sprite_init((Sprite *)((i8 *)&peace_treaty_icon_sprite_block.peace_treaty_icon_sprite));
@@ -472,7 +472,7 @@ extern "C" void game_statics_destruct(void)
   /* unit_sprites */
   crt_vector_dtor_iterator(&pollution_sprite_block.unit_sprites[0],0x3c,0x3f,sprite_destroy);
   /* civ_flag_sprites */
-  crt_vector_dtor_iterator(&editor_tile_backdrop_sprite_block.civ_flag_sprites[0][0],0x3c,0x10,sprite_destroy);
+  crt_vector_dtor_iterator(&editor_tile_backdrop_sprite_block.civ_flag_sprites.low[0][0],0x3c,0x10,sprite_destroy);
   /* city_sprites */
   crt_vector_dtor_iterator(&gfx_sheet_surface_block.city_sprites[0][0][0],0x3c,0x30,sprite_destroy);
   /* unit_shield_sprite */

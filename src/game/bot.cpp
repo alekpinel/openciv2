@@ -36,7 +36,7 @@ static int state = BOT_OFF;
 static int bot_civ = -1;                /* (hot seat: the player whose turn it is, -1 between turns) */
 static int hello_sent;                  /* (a bit for each civilization) */
 static int setup_seat;                  /* the player choosing a tribe in the set-up, from 0 */
-static int seat_of_civ[8];
+static int seat_of_civ[CIV_MAX];
 static int in_action;                   /* the messages go in the action's result */
 static std::string action_messages;     /* (JSON objects, comma separated) */
 static const char *name_for_city;       /* found_city's "name": the name dialog answered */
@@ -547,17 +547,17 @@ static void put_city(std::string &o, int c)
    (opening_eval_active, under which it would also choose a government) */
 static int attitude_towards(int a, int p)
 {
-    static unsigned char saved_civs[sizeof civs];
+    static Civ saved_civs[CIV_MAX];
     unsigned char saved_eval[sizeof diplo_eval];
     int saved_dist = dialog_text_font_obj_block.unit_nearest_dist, saved_opening = diplo_meeting.opening_eval_active,
         att;
-    memcpy(saved_civs, civs, sizeof civs);
+    memcpy(saved_civs, civs, sizeof(Civ) * CIV_SLOTS);
     memcpy(saved_eval, &diplo_eval, sizeof diplo_eval);
     diplo_meeting.opening_eval_active = 0;
     diplo_eval_ai_stance(p, a);
     att = (int)diplo_eval.cur_attitude;
     diplo_meeting.opening_eval_active = saved_opening;
-    memcpy(civs, saved_civs, sizeof civs);
+    memcpy(civs, saved_civs, sizeof(Civ) * CIV_SLOTS);
     memcpy(&diplo_eval, saved_eval, sizeof diplo_eval);
     dialog_text_font_obj_block.unit_nearest_dist = saved_dist;
     return att;
@@ -700,7 +700,7 @@ static void put_squares_near(std::string &o, int x, int y)
 static void log_standings(void)
 {
     static const char *const on = getenv("CIV2_BOT_STANDINGS");
-    int score[8] = {0}, count[8] = {0}, i;
+    int score[CIV_MAX] = {0}, count[CIV_MAX] = {0}, i;
     std::string o;
     if (!on || !*on)
         return;

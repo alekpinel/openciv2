@@ -73,7 +73,7 @@ void __cdecl city_reveal_to_civ(int city,int civ)
 
 {
   if (-1 < civ) {
-    cities[city].known_to = cities[city].known_to | (byte)(1 << ((byte)civ & 0x1f));
+    cities[city].known_to = cities[city].known_to | (uint)(1 << ((byte)civ & 0x1f));
     *(i8 *)&cities[city].revealed_size[civ] = cities[city].size;
   }
   return;
@@ -1076,7 +1076,7 @@ uptr __cdecl city_create(int x,int y,int civ)
       }
     }
     else {
-      cities[city].known_to = 0xff;
+      cities[city].known_to = CIV_ALL;
       for (other_civ = 0; other_civ < CIV_SLOTS; other_civ++) {
         *(i8 *)&cities[city].revealed_size[other_civ] = 1;
       }
@@ -1382,7 +1382,7 @@ void __cdecl city_delete(uptr city,i32 from_network)
                 if (nearby_civs != 0) {
                   for (unit = tile_first_unit(x2,y2); -1 < unit;
                       unit = unit_next_in_stack(unit)) {
-                    units[unit].visibility = units[unit].visibility | (byte)nearby_civs;
+                    units[unit].visibility = units[unit].visibility | nearby_civs;
                   }
                 }
                 for (city3 = 0; city3 < game.num_cities; city3++) {
@@ -2016,7 +2016,7 @@ void __cdecl city_incite_transfer(int city,int civ,i32 reason)
            (y = civ_has_wonder((*(i8 *)&human_civ),WONDER_MARCO_POLO), y != 0)))))) ||
         (game.reveal_map != '\0')))) {
       if (((game.reveal_map != '\0') ||
-          ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) != 0)) ||
+          ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to) != 0)) ||
          ((int)cities[city].owner == ((*(i8 *)&human_civ) & 0xffU))) {
         mapviews_ensure_visible((int)cities[city].x,(int)cities[city].y,cities[city].owner)
         ;
@@ -2429,17 +2429,17 @@ void __cdecl city_calc_food_box_rows(int city,int civ)
       (*(uint *)&city_calc.food_box_rows)++;
     }
     if (((200 < game.turn) && (DIFF_WARLORD < game.difficulty)) &&
-       (((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) != 0)) {
+       (((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) != 0)) {
       penalty = 2;
       if (((game.wonder_city[WONDER_MANHATTAN] != -1) &&
-          ((~(uint)game.human_players & (int)(char)game.advance_known_by[ADV_ROCKETRY]) != 0)) &&
+          ((~(uint)game.human_players & (uint)game.advance_known_by[ADV_ROCKETRY]) != 0)) &&
          ((penalty = 1, (game.human_players & game.advance_known_by[ADV_ROCKETRY]) == 0 ||
           ((game.human_players & game.advance_known_by[ADV_NUCLEAR_FISSION]) == 0)))) {
         penalty = 0;
       }
       adjusted = penalty;
       if (((game.wonder_city[WONDER_APOLLO] != -1) &&
-          ((~(uint)game.human_players & (int)(char)game.advance_known_by[ADV_SPACE_FLIGHT]) != 0)) &&
+          ((~(uint)game.human_players & (uint)game.advance_known_by[ADV_SPACE_FLIGHT]) != 0)) &&
          (adjusted = penalty - 1, (game.human_players & game.advance_known_by[ADV_SPACE_FLIGHT]) == 0)) {
         adjusted = penalty - 2;
       }
@@ -2483,17 +2483,17 @@ void __cdecl city_calc_unit_support(uptr city)
       (*(uint *)&city_calc.shield_rows)++;
     }
     if (((199 < game.turn) && (DIFF_WARLORD < game.difficulty)) &&
-       (((uint)game.human_players & 1 << (game.civ_by_rank[7] & 0x1f)) != 0)) {
+       (((uint)game.human_players & 1 << (game.civ_by_rank[CIV_SLOTS - 1] & 0x1f)) != 0)) {
       penalty = 2;
       if (((game.wonder_city[WONDER_MANHATTAN] != -1) &&
-          ((~(uint)game.human_players & (int)(char)game.advance_known_by[ADV_ROCKETRY]) != 0)) &&
+          ((~(uint)game.human_players & (uint)game.advance_known_by[ADV_ROCKETRY]) != 0)) &&
          ((penalty = 1, (game.human_players & game.advance_known_by[ADV_ROCKETRY]) == 0 ||
           ((game.human_players & game.advance_known_by[ADV_NUCLEAR_FISSION]) == 0)))) {
         penalty = 0;
       }
       result = penalty;
       if (((game.wonder_city[WONDER_APOLLO] != -1) &&
-          ((~(uint)game.human_players & (int)(char)game.advance_known_by[ADV_SPACE_FLIGHT]) != 0)) &&
+          ((~(uint)game.human_players & (uint)game.advance_known_by[ADV_SPACE_FLIGHT]) != 0)) &&
          (result = penalty - 1, (game.human_players & game.advance_known_by[ADV_SPACE_FLIGHT]) == 0)) {
         result = penalty - 2;
       }
@@ -4394,7 +4394,7 @@ void __cdecl wonder_apollo_reveal_map(void)
     }
     for (city = 0; city < game.num_cities; city++) {
       if (cities[city].id != 0) {
-        cities[city].known_to = 0xff;
+        cities[city].known_to = CIV_ALL;
         for (civ_idx = 0; civ_idx < CIV_SLOTS; civ_idx++) {
           *(i8 *)&cities[city].revealed_size[civ_idx] = cities[city].size;
         }
@@ -4727,7 +4727,7 @@ static void city_capture_aftermath_shrink(uptr &city,iptr civ,int x2,int y,iptr 
        ((civ == 0 && ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0)))) &&
       ((((civ != 0 || (human_on_continent != 0)) &&
         ((game.human_players & cities[city].known_to) == 0)) &&
-       (game.power_rank[civ] != 7)))))) {
+       (game.power_rank[civ] != RANK(7))))))) {
     if (game.power_rank[game.worst_human_rank] < game.power_rank[civ]) {
       rnd = crt_rand_at("city_capture_aftermath");
       sign = (int)rnd >> 0x1f;
@@ -5036,6 +5036,7 @@ static void city_capture_aftermath_partisans(uptr city,iptr civ,int capture_mode
   else {
     rank_diff = (uint)game.power_rank[civ2] - (uint)game.power_rank[civ];
   }
+  rank_diff = rank_diff * 7 / (CIV_SLOTS - 1);
   improvement2 = cities[city].size + 5;
   partisan_count = (((int)(improvement2 + (improvement2 >> 0x1f & 7U)) >> 3) * (gov_diff + rank_diff + 1)) / 2;
   if (capture_mode != 0) {
@@ -5190,7 +5191,7 @@ void __cdecl city_capture_aftermath(uptr city,int civ,int capture_mode)
        (winner_launched = civ_spaceship_launched(civ), winner_launched == 0)) || (game.difficulty < DIFF_PRINCE)))) {
     diplo_set_treaty_flags(civ,civ2,0x10000);
     if ((((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) ||
-        (civs[civ].government != GOV_DEMOCRACY)) || (game.power_rank[civ] != 7)) {
+        (civs[civ].government != GOV_DEMOCRACY)) || (game.power_rank[civ] != RANK(7))) {
       if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) &&
          (game.power_rank[civ2] < game.power_rank[civ])) {
         founded_count = 0;

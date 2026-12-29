@@ -14,6 +14,10 @@ int city_limit = 255, unit_limit = 2048;
 void limits_for_game(int num_cities, int num_units)
 {
     int c = extras_cities_limit(), u = extras_units_limit();
+    if (big_game) {     /* (three times the civilizations: three times the room at least) */
+        c = c < 1000 ? 1000 : c;
+        u = u < 8000 ? 8000 : u;
+    }
     if (c < num_cities)
         c = num_cities;
     if (u < num_units)

@@ -149,7 +149,7 @@ i32 __cdecl minimap_tile_color(int x,int y)
       city = city_at(x,y);
       if ((city < 0) ||
          (((game.reveal_map == '\0' &&
-           ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) == 0)) &&
+           ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to) == 0)) &&
           ((int)cities[city].owner != ((*(i8 *)&human_civ) & 0xffU))))) {
         if ((((blink.unit_active == '\0') || ((moving_units_mode == 0) != (bool)blink.unit_phase)) ||
             (map_cursor.x[0] != x)) || (map_cursor.y[0] != y)) {
@@ -1969,7 +1969,7 @@ void MapView::draw_tile_city(i32 screen_x,int screen_y,int x,int y)
     visible2 = tile_visible_to(x,y,(*(i8 *)&human_civ));
     if ((int)cities[city].owner != ((*(i8 *)&human_civ) & 0xffU)) {
       if ((visible2 == 0) ||
-         ((((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) == 0 &&
+         ((((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to) == 0 &&
            ((int)cities[city].owner != ((*(i8 *)&human_civ) & 0xffU))) ||
           (*(char *)&cities[city].revealed_size[(*(i8 *)&human_civ)] == '\0')))) {
         visible2 = 0;
@@ -2220,7 +2220,7 @@ void MapView::draw_city_names(i32 center_x,i32 center_y,int radius)
           visible2 = tile_visible_to(x2,y2,(*(i8 *)&human_civ));
           if ((int)cities[city].owner != ((*(i8 *)&human_civ) & 0xffU)) {
             if (((visible2 == 0) ||
-                (((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) == 0 &&
+                (((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (uint)cities[city].known_to) == 0 &&
                  ((int)cities[city].owner != ((*(i8 *)&human_civ) & 0xffU))))) ||
                (*(char *)&cities[city].revealed_size[(*(i8 *)&human_civ)] == '\0')) {
               visible2 = 0;
