@@ -2398,7 +2398,7 @@ i32 __cdecl map_load_dialog(void)
           tile->owner = 0xf0;
           tile++;
         }
-        for (civ = 1; civ < 8; civ++) {
+        for (civ = 1; civ < CIV_SLOTS; civ++) {
           _memset(map_data.known[civ],0,(int)map.area);
         }
         if (map.seed < 2) {
@@ -2785,7 +2785,7 @@ void __cdecl map_apply_global_warming(uint severity)
           tile_set_terrain(x2,y2,8,1);
         }
         tile_set_improvements(x2,y2,0xc,0,1);
-        for (civ = 1; civ < 8; civ++) {
+        for (civ = 1; civ < CIV_SLOTS; civ++) {
           result = tile_visible_to(x2,y2,civ);
           if (((result != 0) &&
               (known = known_at(x2,y2,civ), (*known & 0xc) != 0)) &&
@@ -5889,7 +5889,7 @@ void __cdecl map_alloc(void)
   if ((alloc_size & 3) != 0) {
     alloc_size = (4 - (alloc_size & 3)) + alloc_size;
   }
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     handle = (void *)mem_handle_alloc_tracked(alloc_size);
     map_data.known_handles[civ] = handle;
     if (map_data.known_handles[civ] == (void *)0x0) {
@@ -5981,7 +5981,7 @@ void __cdecl map_free(void)
     if (map_handles.tiles != (void *)0x0) {
       map_handles.tiles = (void *)mem_free_handle((iptr)map_handles.tiles);
     }
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if (map_data.known[civ] != (u8 *)0x0) {
         buf = (u8 *)mem_unlock_handle((iptr)map_data.known_handles[civ]);
         map_data.known[civ] = buf;
@@ -6029,7 +6029,7 @@ i32 __cdecl map_write(FILE *file,int is_scenario)
   written = _fwrite(&map,0xe,1,file);
   if (written != 0) {
     if (is_scenario == 0) {
-      for (civ = 1; civ < 8; civ++) {
+      for (civ = 1; civ < CIV_SLOTS; civ++) {
         written = _fwrite(map_data.known[civ],(int)map.area,1,file);
         if (written == 0) {
           return 1;
@@ -6117,7 +6117,7 @@ i32 __cdecl map_read(FILE *file,int is_scenario)
     crt_memcpy(&map,header,0xe);
     map_alloc();
     if (is_scenario == 0) {
-      for (civ = 1; civ < 8; civ++) {
+      for (civ = 1; civ < CIV_SLOTS; civ++) {
         nread = _fread(map_data.known[civ],(int)map.area,1,file);
         if (nread == 0) {
           return 1;
@@ -6474,7 +6474,7 @@ void __cdecl tile_add_pollution(int x,int y)
   in_bounds = map_in_bounds(x,y);
   if ((in_bounds != 0) && (improvements2 = tile_improvements(x,y), (improvements2 & TILE_POLLUTION) == 0)) {
     tile_set_improvements(x,y,0x80,1,1);
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       tile_update_known(x,y,civ);
     }
     game.polluted_tiles++;

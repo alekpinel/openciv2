@@ -176,7 +176,7 @@ void __cdecl unit_kill_in_combat(int unit,int unit2,int x,int y)
   char *lost_count_ptr;
   
   if (*(char *)&civs[units[unit].owner].units_lost[units[unit].type] != -1) {
-    lost_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 278) + units[unit].owner * 0x594);
+    lost_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 278) + units[unit].owner * CIV_SIZE);
     *lost_count_ptr = *lost_count_ptr + 1;
   }
   if ((units[unit].owner == human_civ[0]) || (game.multiplayer < 3)) {
@@ -305,9 +305,9 @@ i32 __cdecl unit_nuclear_attack(int civ,int x,int y,int check_sdi)
     unit = map_in_bounds(x2,dy + y);
     if ((unit != 0) && (unit = tile_first_unit(x2,dy + y), -1 < unit)) {
       if (units[unit].owner != civ) {
-        treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + units[unit].owner * 0x594);
+        treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + units[unit].owner * CIV_SIZE);
         *treaty_ptr = *treaty_ptr | 0x110;
-        treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + units[unit].owner * 4);
+        treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + units[unit].owner * 4);
         *treaty_ptr = *treaty_ptr | 0x20000;
         civ_adjust_attitude(units[unit].owner,civ,100);
       }
@@ -415,7 +415,7 @@ static void unit_resolve_attack_break_treaty(iptr unit,uptr civ,uptr civ2,byte c
      (((*(byte *)&civs[civ2].treaties[civ] & (TREATY_CEASEFIRE | TREATY_PEACE)) == 0 &&
       ((((*(byte *)&civs[civ2].treaties[civ] & TREATY_CONTACT) == 0 &&
         ((*(byte *)&civs[civ].treaties[civ2] & TREATY_BROKEN) == 0)) ||
-       ((*(byte *)(civ2 * 0x594 + (iptr)((u8 *)&civs + 33) + civ * 4) & 0x20) != 0)))))) {
+       ((*(byte *)(civ2 * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ * 4) & 0x20) != 0)))))) {
     if (((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) != 0) ||
        ((*(byte *)&civs[civ2].treaties[civ] & TREATY_PEACE) != 0)) {
       if (game.multiplayer < 3) {
@@ -440,7 +440,7 @@ static void unit_resolve_attack_break_treaty(iptr unit,uptr civ,uptr civ2,byte c
         }
       }
       else {
-        for (civ3 = 1; (int)civ3 < 8; civ3++) {
+        for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
           if ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) {
             if (civ == civ3) {
               *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 1;
@@ -456,7 +456,7 @@ static void unit_resolve_attack_break_treaty(iptr unit,uptr civ,uptr civ2,byte c
             }
           }
         }
-        for (civ3 = 1; (int)civ3 < 8; civ3++) {
+        for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
           if ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) {
             if ((civ2 == civ3) ||
                ((*(byte *)&civs[civ3].treaties[civ2] & TREATY_ALLIANCE) == 0)) {
@@ -525,7 +525,7 @@ static bool unit_resolve_attack_viewers(iptr unit,iptr unit2,uptr civ,uptr civ2,
   bool any_viewer;
   uptr civ3;
   any_viewer = false;
-  for (civ3 = 1; (int)civ3 < 8; civ3++) {
+  for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
     civ_sees[civ3] = 0;
     if ((((2 < game.multiplayer) || (human_civ[0] == civ3)) &&
         ((1 << ((byte)civ3 & 0x1f) & (uint)game.civs_alive) != 0)) &&
@@ -566,7 +566,7 @@ static void unit_resolve_attack_announce(iptr unit,iptr unit2,uptr civ,uptr civ2
       ((1 << (civ5 & 0x1f) & (uint)game.human_players) != 0)) &&
      ((city2 = city_find_nearest(x,y,-1,0xffffffff,-1), -1 < city2 &&
       (text_set_string_arg(0,(const char *)&cities[city2].name), autoplay.active == 0)))) {
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if (civ_sees[civ3] != 0) {
         if (human_civ[0] == civ3) {
           dlg_game_txt_with_unit((const char *)&str_missileattack_2,unit);
@@ -585,7 +585,7 @@ static void unit_resolve_attack_announce(iptr unit,iptr unit2,uptr civ,uptr civ2
     name_str = civ_get_adjective(civ2);
     text_set_string_arg(2,(const char *)name_str);
     if (autoplay.active == 0) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if (civ_sees[civ3] != 0) {
           if (human_civ[0] == civ3) {
             dlg_game_txt_with_unit((const char *)&str_pearlharbor_2,unit);
@@ -603,7 +603,7 @@ static void unit_resolve_attack_announce(iptr unit,iptr unit2,uptr civ,uptr civ2
     text_set_string_arg(2,(const char *)&cities[sprite_picker_sprite_block.combat_defender_city].name);
     if ((sdi_bonus == 0) || (improvement == IMP_SDI_DEFENSE)) {
       if (autoplay.active == 0) {
-        for (civ3 = 1; (int)civ3 < 8; civ3++) {
+        for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
           if (civ_sees[civ3] != 0) {
             if (human_civ[0] == civ3) {
               popup_game_with_improvement((const char *)&str_battery_2,improvement,8);
@@ -619,7 +619,7 @@ static void unit_resolve_attack_announce(iptr unit,iptr unit2,uptr civ,uptr civ2
     else {
       text_set_label_arg(3,improvements[IMP_SDI_DEFENSE].name);
       if (autoplay.active == 0) {
-        for (civ3 = 1; (int)civ3 < 8; civ3++) {
+        for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
           if (civ_sees[civ3] != 0) {
             if (human_civ[0] == civ3) {
               popup_game_with_improvement((const char *)&str_battery2_2,improvement,8);
@@ -639,7 +639,7 @@ static void unit_resolve_attack_announce(iptr unit,iptr unit2,uptr civ,uptr civ2
     text_set_label_arg(1,unit_types[units[unit2].type].name);
     text_set_string_arg(2,(const char *)&cities[sprite_picker_sprite_block.combat_defender_city].name);
     if (autoplay.active == 0) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if (civ_sees[civ3] != 0) {
           if (human_civ[0] == civ3) {
             dlg_game_txt_with_unit((const char *)&str_scramble_2,unit2);
@@ -658,7 +658,7 @@ static void unit_resolve_attack_announce(iptr unit,iptr unit2,uptr civ,uptr civ2
     text_set_string_arg(1,(const char *)name_str);
     text_set_label_arg(2,unit_types[units[unit].type].name);
     if (autoplay.active == 0) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if (civ_sees[civ3] != 0) {
           if (human_civ[0] == civ3) {
             dlg_game_txt_with_unit((const char *)&str_amphibmotize_2,unit);
@@ -795,7 +795,7 @@ static void unit_resolve_attack_nuclear(iptr unit,uptr civ,uptr civ2,byte civ4,i
     map_redraw_tile_all_views(x2,y2);
     if (2 < game.multiplayer) {
       net_send_state_diff(0xff,2,0,0,0);
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if ((human_civ[0] != civ3) && (civ_sees[civ3] != 0)) {
           net_send_message(NM_DRAW_SQUARE,net.net_slots[net.net_civ_slots[civ3]].id
                              ,x2,y2,0,0,0,0,0,0);
@@ -829,7 +829,7 @@ static void unit_resolve_attack_hit(iptr victim,int firepower,iptr ex,int ey,ipt
       (int)(uint)unit_type / anim_step)) {
     explosion_shown = true;
     net_send_state_diff(0xff,2,0,0,0);
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if (civ_sees[civ3] != 0) {
         if (human_civ[0] == civ3) {
           map_animate_explosion(ex,ey,explosion_kind);
@@ -879,7 +879,7 @@ static uint unit_resolve_attack_fight(iptr unit,iptr unit2,iptr x,int y,int x2,i
   if ((unit_types[units[unit].type].flags & UTYPE_DESTROYED_AFTER_ATTACK) != 0) {
     anim_step = 0;
     explosion_shown = false;
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if (civ_sees[civ3] != 0) {
         if (human_civ[0] == civ3) {
           map_animate_explosion(x,y,explosion_kind);
@@ -976,7 +976,7 @@ static void unit_resolve_attack_show_result(iptr unit,iptr unit2,iptr x,int y,in
       snd_play_effect(SND_JETCRASH,1,0,0);
     }
     if ((2 < game.multiplayer) && (prefs_main_menu_choice_block.snd_last_effect_id != -1)) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if ((human_civ[0] != civ3) && (civ_sees[civ3] != 0)) {
           net_send_message(NM_SOUND_PLAY,net.net_slots[net.net_civ_slots[civ3]].id,
                              prefs_main_menu_choice_block.snd_last_effect_id,prefs_main_menu_choice_block.snd_last_effect_arg,0,0,0,0,0,0);
@@ -986,7 +986,7 @@ static void unit_resolve_attack_show_result(iptr unit,iptr unit2,iptr x,int y,in
   }
   net_send_state_diff(0xff,2,0,0,0);
   if (any_viewer) {
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if (civ_sees[civ3] != 0) {
         if (human_civ[0] == civ3) {
           map_redraw_combat_tiles(x,y,x2,y2);
@@ -1028,7 +1028,7 @@ static void unit_resolve_attack_veterans(iptr unit,iptr unit2,uptr civ,uptr civ2
   int def_vet_roll;
   int att_vet_roll;
   if (attacker_won == 0) {
-    kill_count_ptr = (char *)(civ2 + (iptr)((u8 *)&civs + 80) + civ * 0x594);
+    kill_count_ptr = (char *)(civ2 + (iptr)((u8 *)&civs + 80) + civ * CIV_SIZE);
     *kill_count_ptr = *kill_count_ptr + 1;
     if (defense2 + attack_power == 1 || defense2 + attack_power - 1 < 0) {
       def_vet_roll = 0;
@@ -1101,14 +1101,14 @@ static void unit_resolve_attack_remove_loser(iptr unit,iptr unit2,uptr civ,uptr 
         cities[city].size--;
         if (cities[city].size == '\0') {
           city_delete(city,0);
-          for (view_civ2 = 1; view_civ2 < 8; view_civ2++) {
+          for (view_civ2 = 1; view_civ2 < CIV_SLOTS; view_civ2++) {
             tile_update_known(x,y,view_civ2);
           }
           map_redraw_neighbors_all_views(x,y);
           city2 = civ_check_destroyed(civ2,civ);
           if (city2 != 0) {
             show_treaty_msg = 0;
-            for (civ3 = 1; (int)civ3 < 8; civ3++) {
+            for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
               *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 0;
             }
           }
@@ -1171,7 +1171,7 @@ static void unit_resolve_attack_ransom(uptr civ,int *civ_sees)
   }
   else if ((2 < game.multiplayer) && (autoplay.active == 0)) {
     net_send_state_diff(0xff,2,0,0,0);
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if ((civ_sees[civ3] != 0) && (human_civ[0] != civ3)) {
         net_send_text_args(0x37,net.net_slots[net.net_civ_slots[civ3]].id,1
                            ,0,0x3e,0);
@@ -1209,7 +1209,7 @@ static void unit_resolve_attack_treaty_messages(uptr civ,uptr civ2,byte civ5,int
       }
     }
     else if (autoplay.active == 0) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if (*(int *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) != 0) {
           if (human_civ[0] == civ3) {
             popup_game((const char *)&str_cancelpeace_5);
@@ -1258,7 +1258,7 @@ static void unit_resolve_attack_show_start(iptr unit,iptr unit2,uptr civ,uptr ci
   uptr civ3;
     unit_set_seen_by(unit,civ2);
     net_send_state_diff(0xff,2,0,0,0);
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if (civ_sees[civ3] != 0) {
         if (human_civ[0] == civ3) {
           city2 = mapviews_ensure_visible(x,y,civ);
@@ -1300,7 +1300,7 @@ static void unit_resolve_attack_animate(iptr unit,iptr dir,iptr unit2,iptr x,int
     combat_anim.defender_x = x;
     combat_anim.defender_y = y;
     if (2 < game.multiplayer) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if ((human_civ[0] != civ3) && (civ_sees[civ3] != 0)) {
           net_send_message(NM_SET_SLIDE_SOUND,net.net_slots[net.net_civ_slots[civ3]].id,
                              prefs_main_menu_choice_block.snd_last_effect_id,prefs_main_menu_choice_block.snd_last_effect_arg,0,0,0,0,0,0);
@@ -1314,7 +1314,7 @@ static void unit_resolve_attack_animate(iptr unit,iptr dir,iptr unit2,iptr x,int
     map_redraw_combat_tiles(x,y,x2,y2);
     if (2 < game.multiplayer) {
       net_send_state_diff(0xff,2,0,0,0);
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if ((human_civ[0] != civ3) && (civ_sees[civ3] != 0)) {
           net_send_message(NM_DRAW_TWO,net.net_slots[net.net_civ_slots[civ3]].id,
                              x,y,x2,y2,0,0,0,0);
@@ -1412,7 +1412,7 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
   sdi_bonus = 0;
   explosion_kind = 0;
   result = 1;
-  for (civ3 = 1; (int)civ3 < 8; civ3++) {
+  for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
     *(i32 *)(civ3 * 4 + (iptr)(((u8 *)&sprite_picker_sprite_block.unit_sound_effects_by_ctrl + 212))) = 0;
     *(i32 *)(civ3 * 4 + (iptr)((u8 *)sprite_picker_sprite_block.combat_kill_count_rest)) = 0;
   }
@@ -1576,7 +1576,7 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
   net_send_state_diff(0xff,2,0,0,0);
   if (any_viewer) {
     if (2 < game.multiplayer) {
-      for (civ3 = 1; (int)civ3 < 8; civ3++) {
+      for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
         if ((human_civ[0] != civ3) && (civ_sees[civ3] != 0)) {
           net_send_message(NM_DRAW_TWO,net.net_slots[net.net_civ_slots[civ3]].id,
                              x,y,x2,y2,0,0,0,0);
@@ -1605,7 +1605,7 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
   }
   if (2 < game.multiplayer) {
     net_send_state_diff(0xff,2,0,0,0);
-    for (civ3 = 1; (int)civ3 < 8; civ3++) {
+    for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
       if ((human_civ[0] != civ3) && (civ_sees[civ3] != 0)) {
         net_send_message(NM_ABORT_KABOOM,net.net_slots[net.net_civ_slots[civ3]].id,0,0
                            ,0,0,0,0,0,0);

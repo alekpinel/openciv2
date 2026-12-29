@@ -827,7 +827,7 @@ static void gfx_load_diplomacy_sheet(GamePalette &palette)
   ((Sprite *)((i8 *)&tutorial_icon_sprite_block.tutorial_icon_sprite))->free();
   sprite_grab_from_sheet((Sprite *)&popup_info_icon_sprite,0x18e,0x86,0x40,0x40);
   sprite_grab_from_sheet((Sprite *)&tutorial_icon_sprite_block.tutorial_icon_sprite,0x86,0x18e,0x40,0x40);
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     road_sprites_block.civ_portrait_sprites[civ].free();
     sprite_grab_from_sheet(&road_sprites_block.civ_portrait_sprites[civ],2,0x18e,0x40,0x40);
     road_sprites_block.civ_portrait_sprites[civ].replace_color(8,
@@ -955,7 +955,7 @@ void __cdecl gfx_load_city_sprites(void)
     y2 += 0x31;
   }
   flag_x = 1;
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][0].free();
     editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][1].free();
     sprite_grab_from_sheet(&editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][0],flag_x,0x1a9,0xe,0x16);
@@ -3073,7 +3073,7 @@ int __cdecl bits_count8(uint bits)
   i32 count;
   
   count = 0;
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     if ((bits & 1) != 0) {
       count++;
     }

@@ -267,7 +267,7 @@ struct civ_unit_counts_block {
             i8 civ_unit_counts[25];  /* 0064b9e8 */
             i8 wonder_expires_by_impr[15];  /* 0064ba01 (wonder_expires - 0x27) */
         };
-        i32 civ_unit_totals[8];  /* 0064b9e8 units per civ */
+        i32 civ_unit_totals[CIV_SLOTS];  /* 0064b9e8 units per civ */
     };
     i32 difficulty_names[6];  /* 0064ba10 */
     i8 wonder_expires[28];  /* 0064ba28 */
@@ -279,7 +279,7 @@ extern i32 *const difficulty_names;  /* = civ_unit_counts_block.difficulty_names
 extern i8 *const wonder_expires;  /* = civ_unit_counts_block.wonder_expires */
 #pragma pack(push, 1)
 typedef struct net_map_lock_slots_block {
-    NetMapLock net_map_locks[8];  /* 0064ba48 per civ */
+    NetMapLock net_map_locks[CIV_SLOTS];  /* 0064ba48 per civ */
     i8 scenario_dir_path[264];  /* 0064bb08 */
 } NetMapLockBlock;
 #pragma pack(pop)
@@ -367,7 +367,7 @@ typedef struct NetSession {
     int local_slot;  /* 006ad304 */
     iptr net_player_count[1];  /* 006ad308 */
     NetPlayerSlot net_slots[7];  /* 006ad30c: the players' slots, the local player's first */
-    i32 net_civ_slots[8];  /* 006ad558 */
+    i32 net_civ_slots[CIV_SLOTS];  /* 006ad558 */
     i32 mp_turn_civ;  /* 006ad578 */
     i8 net_server_address[32];  /* 006ad57c */
     i8 net_game_name[32];  /* 006ad59c */
@@ -376,7 +376,7 @@ typedef struct NetSession {
     i8 net_server_version[64];  /* 006ad5fc */
     i32 connection_title;  /* 006ad63c */
     i32 session_phase;  /* 006ad640 */
-    i32 civ_new_player_flags[8];  /* 006ad644 */
+    i32 civ_new_player_flags[CIV_SLOTS];  /* 006ad644 */
     int players_awaited;  /* 006ad664 */
     int players_awaited_initial;  /* 006ad668 */
     int vote_replies_pending;  /* 006ad66c */
@@ -430,10 +430,10 @@ typedef struct NetSession {
     int unit_stack_check_enabled;  /* 006ad918 */
     uint stacked_draw_peak;  /* 006ad91c */
     NetStackedDraw stacked_draw[100];  /* 006ad920 */
-    i32 casualty_counts[8];  /* 006af220 */
-    i32 casualty_reported_counts[8];  /* 006af240 */
-    i32 casualty_log_first[8];  /* 006af260 */
-    i32 casualty_log_next[8];  /* 006af280 */
+    i32 casualty_counts[CIV_SLOTS];  /* 006af220 */
+    i32 casualty_reported_counts[CIV_SLOTS];  /* 006af240 */
+    i32 casualty_log_first[CIV_SLOTS];  /* 006af260 */
+    i32 casualty_log_next[CIV_SLOTS];  /* 006af280 */
     union {
         struct {
             i8 casualty_log_unit_types[2];  /* 006af2a0 */
@@ -447,8 +447,8 @@ typedef struct NetSession {
     };
     int ini_simultaneous_allowed;  /* 006c3160 */
     int net_max_players;  /* 006c3164 */
-    i32 civ_turn_ended[8];  /* 006c3168 */
-    i32 civ_drop_requested[8];  /* 006c3188 */
+    i32 civ_turn_ended[CIV_SLOTS];  /* 006c3168 */
+    i32 civ_drop_requested[CIV_SLOTS];  /* 006c3188 */
     byte pending_human_players;  /* 006c31a8 */
     u8 hotseat_human_players;  /* 006c31a9 */
     u8 hotseat_human_players_rest[2];

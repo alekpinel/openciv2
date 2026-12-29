@@ -328,7 +328,7 @@ static void ai_advance_expansion(iptr civ, iptr advance, int &city2,
     for (continent = 1; continent < 0x3f; continent++) {
       if (*(char *)&civs[civ].continent_cities[continent] != '\0') {
         contested = false;
-        for (civ2 = 0; civ2 < 8; civ2++) {
+        for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
           if ((civ != civ2) &&
              ((*(char *)&civs[civ].continent_cities[continent] != '\0' ||
               (*(short *)&civs[civ].continent_military[continent] != 0)))) {
@@ -376,7 +376,7 @@ int __cdecl ai_advance_value(int civ,int advance)
   
   civilize_mod = (int)leaders[civs[civ].tribe].civilize;
   if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) && (-1 < civilize_mod)) {
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
           (((byte)(civs[civ].treaties[civ2] >> 8) & (TREATY_WAR >> 8)) != 0)) &&
          (civs[civ].num_advances < civs[civ2].num_advances)) {
@@ -1030,7 +1030,7 @@ static void ai_assess_continent_rivals(AiCivAssess *o)
   int &rival_military = o->rival_military; int &threat_count = o->threat_count;
   uptr &civ2 = o->civ2; int &defend_count = o->defend_count;
   int &rival_cities = o->rival_cities;
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     if ((*(short *)&civs[civ2].continent_military[continent] != 0) &&
        (((uint)((int)(uint)civs[civ].continent_attack[continent] >> 2) <
          (uint)civs[civ2].continent_attack[continent] ||
@@ -1119,14 +1119,14 @@ static void ai_assess_count_cities(AiCivAssess *o)
           civs[civ].total_city_size =
                (short)cities[city].size + civs[civ].total_city_size;
           if (-1 < cities[city].building) {
-            counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+            counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * CIV_SIZE);
             *counter = *counter + 1;
           }
           continent = tile_land_landmass(x2,y2);
           if (-1 < continent) {
             *(char *)&civs[civ].continent_city_size[continent] =
                  *(char *)&civs[civ].continent_city_size[continent] + cities[city].size;
-            counter = (char *)(continent + (iptr)((u8 *)&civs + 658) + civ * 0x594);
+            counter = (char *)(continent + (iptr)((u8 *)&civs + 658) + civ * CIV_SIZE);
             *counter = *counter + 1;
             if ((0 < continent) && (continent < 0x3f)) {
               land_city_count++;
@@ -1187,7 +1187,7 @@ static void ai_assess_count_units(AiCivAssess *o)
     if (units[unit].id != 0) {
       if ((int)units[unit].owner == civ) {
         unit_type = (uptr)units[unit].type;
-        counter = (char *)(unit_type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+        counter = (char *)(unit_type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
         *counter = *counter + 1;
         if ((char)unit_types[unit_type].attack < 'c') {
           if ((units[unit].orders == ORDER_FORTIFYING) || (units[unit].orders == ORDER_FORTIFIED)) {
@@ -1225,14 +1225,14 @@ static void ai_assess_count_units(AiCivAssess *o)
           if (((char)unit_types[unit_type].role < 5) &&
              (civs[civ].num_military_units = civs[civ].num_military_units + 1,
              -1 < continent)) {
-            mil_counter = (short *)(continent * 2 + (iptr)((u8 *)&civs + 402) + civ * 0x594);
+            mil_counter = (short *)(continent * 2 + (iptr)((u8 *)&civs + 402) + civ * CIV_SIZE);
             *mil_counter = *mil_counter + 1;
           }
           if (((unit_types[units[unit].type].role == ROLE_TRADE) &&
               (units[unit].home_city != -1)) &&
              (cities[(byte)units[unit].home_city].flags =
                    cities[(byte)units[unit].home_city].flags | CITYF_HAD_CARAVAN, -1 < continent)) {
-            counter = (char *)(continent + (iptr)((u8 *)&civs + 786) + civ * 0x594);
+            counter = (char *)(continent + (iptr)((u8 *)&civs + 786) + civ * CIV_SIZE);
             *counter = *counter + 1;
           }
           if ((unit_types[unit_type].role == ROLE_SETTLE) && (units[unit].home_city != -1)) {
@@ -1439,7 +1439,7 @@ static void ai_assess_reset_counts(AiCivAssess *o)
     city6 = civ_has_wonder(civ,wonder);
     if (city6 != 0) {
       group = wonder / 7;
-      counter = (char *)(group + (iptr)((u8 *)&civs + 23) + civ * 0x594);
+      counter = (char *)(group + (iptr)((u8 *)&civs + 23) + civ * CIV_SIZE);
       *counter = *counter + 1;
     }
   }
@@ -1527,7 +1527,7 @@ void __cdecl ai_civ_turn_assess(uptr civ)
   civs[civ].continent_policy[0] = 5;
   civs[civ].continent_policy[0x3f] = 5;
   civs[civ].flags = civs[civ].flags & ~CIVF_AT_WAR;
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     if ((civ != civ2) &&
        (((byte)(civs[civ].treaties[civ2] >> 8) & (TREATY_WAR >> 8)) != 0)) {
       civs[civ].flags = civs[civ].flags | CIVF_AT_WAR;
@@ -2064,7 +2064,7 @@ static int ai_barb_ship_land(AiBarbMove *o)
             unit_destroy_redraw(unit,1);
           }
           else {
-            for (civ3 = 1; civ3 < 8; civ3++) {
+            for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
               if ((((1 << ((byte)civ3 & 0x1f) & (uint)game.civs_alive) != 0) &&
                   ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0)) &&
                  ((y2 = tile_visible_to(x,y3,civ3), y2 != 0 &&
@@ -2373,9 +2373,9 @@ i32 __cdecl ai_nuke_pick_target(int unit)
             units[unit].visibility = '\0';
             if (((uint)game.human_players & 1 << (cities[city2].owner & 0x1fU)) != 0) {
               if (((byte)(civs[civ].treaties[cities[city2].owner] >> 16) & (TREATY_NUKED >> 16)) == 0) {
-                treaty = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + cities[city2].owner * 4);
+                treaty = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + cities[city2].owner * 4);
                 *treaty = *treaty | 0x20000;
-                treaty = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + cities[city2].owner * 4);
+                treaty = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + cities[city2].owner * 4);
                 *treaty = *treaty & 0xffffffef;
                 diplo_set_treaty_flags(civ,cities[city2].owner,0x10000);
               }
@@ -3091,7 +3091,7 @@ static int ai_orders_caravan(AiUnitOrders *o)
          (city7 = tile_landmass(x,y2),
          *(char *)&civs[civ].continent_flags[city7] != '\0')) {
         score = 0;
-        for (civ2 = 1; (int)civ2 < 8; civ2++) {
+        for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
           if (civ2 == civ) {
             city7 = (civs[civ].continent_city_size[landmass] + 1) >> 1;
           }
@@ -3912,7 +3912,7 @@ static void ai_orders_ship_goal_war(AiUnitOrders *o)
         if (city7 != 0) {
           cand_score = map_distance_diag(x2,y3,(int)cities[city].x
                                         ,(int)cities[city].y);
-          for (civ4 = 1; civ4 < 8; civ4++) {
+          for (civ4 = 1; civ4 < CIV_SLOTS; civ4++) {
             if ((((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) != 0)
                 && ((*(byte *)&civs[civ].treaties[civ4] & TREATY_ALLIANCE) != 0
                    )) && (((byte)(civs[civ4].treaties[civ2] >> 8)
@@ -3936,7 +3936,7 @@ static void ai_orders_ship_goal_war(AiUnitOrders *o)
   }
   if (units[unit2].orders != ORDER_GOTO) {
     ally_civ = 0xffffffff;
-    for (civ2 = 0; (int)civ2 < 8; civ2++) {
+    for (civ2 = 0; (int)civ2 < CIV_SLOTS; civ2++) {
       if (((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) != 0) &&
          (((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0 ||
           ((int)ally_civ < 0)))) {
@@ -4299,7 +4299,7 @@ static int ai_orders_transport_port(AiUnitOrders *o)
              (*(char *)&civs[civ].continent_flags[dest_landmass] == '\0')) {
             cand_score = cand_score -
                        ((int)(uint)*(ushort *)
-                                    (dest_landmass * 2 + (iptr)((u8 *)&civs + 530) + civ * 0x594) >> 2
+                                    (dest_landmass * 2 + (iptr)((u8 *)&civs + 530) + civ * CIV_SIZE) >> 2
                        );
           }
           else {
@@ -5063,7 +5063,7 @@ static int ai_orders_move_attack_score(AiUnitOrders *o)
         if (!(((ai_role == 6) || (city2 == city4)) && (DIFF_PRINCE < game.difficulty))) {
           if (units[unit3].orders != ORDER_FORTIFIED) return AI_ORDERS_CONTINUE;
           unit4 = 0;
-          for (civ4 = 1; civ4 < 8; civ4++) {
+          for (civ4 = 1; civ4 < CIV_SLOTS; civ4++) {
             if (((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) != 0)
                && (city7 = diplo_is_hostile(civ,civ4), city7 != 0)) {
               unit4 = 1;
@@ -5074,7 +5074,7 @@ static int ai_orders_move_attack_score(AiUnitOrders *o)
         if (unit_domain == 0) {
           unit4 = 0;
           if ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) == 0) {
-            for (civ4 = 1; civ4 < 8; civ4++) {
+            for (civ4 = 1; civ4 < CIV_SLOTS; civ4++) {
               if (((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) !=
                    0) && (city7 = diplo_is_hostile(civ2,civ4),
                          city7 == 0)) {
@@ -5084,7 +5084,7 @@ static int ai_orders_move_attack_score(AiUnitOrders *o)
           }
           if (unit4 == 0) {
             unit4 = 1;
-            for (civ4 = 1; civ4 < 8; civ4++) {
+            for (civ4 = 1; civ4 < CIV_SLOTS; civ4++) {
               if (((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) !=
                    0) && (*(char *)&civs[civ4].continent_cities[landmass] !=
                           '\0')) {
@@ -5927,7 +5927,7 @@ static void ai_orders_trespassers(AiUnitOrders *o)
        ((attitude = civ_get_attitude(civ,dialog_text_font_obj_block.adjacent_foreign_civ), 0x3c < attitude &&
         ((game.power_rank[civ] < game.power_rank[dialog_text_font_obj_block.adjacent_foreign_civ] &&
          (roll = rand_range(0,3), roll == 0)))))) {
-      treaty = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + dialog_text_font_obj_block.adjacent_foreign_civ * 4);
+      treaty = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + dialog_text_font_obj_block.adjacent_foreign_civ * 4);
       *treaty = *treaty | 0x20;
     }
   }
@@ -6760,7 +6760,7 @@ i32 __cdecl ai_spaceship_race_behind(int civ)
       ((game.game_flags & GAME_WON) == 0)) &&
      ((game.difficulty != DIFF_CHIEFTAIN && ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0))))
   {
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if (((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
          (result = civ_spaceship_launched(civ2), result != 0)) {
         return 1;
@@ -6773,7 +6773,7 @@ i32 __cdecl ai_spaceship_race_behind(int civ)
                  (int)civs[civ].spaceship_parts[part] *
                  (uint)improvements[result + 0x23].cost;
     }
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
           (result = civ_has_advance(civ2,ADV_SPACE_FLIGHT), result != 0)) && (civ2 != civ)) {
         rival_progress = 0;

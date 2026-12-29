@@ -254,7 +254,7 @@ static void save_mark_player_names(char saved_player_civ,const Leader *leader_bu
     }
   }
   else {
-    for (civ = 0; game.player_civ = saved_player_civ, civ < 8; civ = civ + 1) {
+    for (civ = 0; game.player_civ = saved_player_civ, civ < CIV_SLOTS; civ = civ + 1) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
         game.player_civ = (byte)civ;
         leaders[civs[(char)(byte)civ].tribe].leader_name =
@@ -291,7 +291,7 @@ static void save_setup_scenario_leaders(void)
   int idx;
   int gender;
 
-  for (civ = 1; civ < 8; civ = civ + 1) {
+  for (civ = 1; civ < CIV_SLOTS; civ = civ + 1) {
     if ((civs[civ].flags & CIVF_FEMALE_LEADER) == 0) {
       leaders[civs[civ].tribe].female = 0;
     }
@@ -336,7 +336,7 @@ static void save_recount_units(void)
   int city_idx;
   int type_idx;
 
-  for (civ = 0; civ < 8; civ = civ + 1) {
+  for (civ = 0; civ < CIV_SLOTS; civ = civ + 1) {
     for (type_idx = 0; type_idx < 0x3e; type_idx = type_idx + 1) {
       civs[civ].units_in_production[type_idx] = 0;
       civs[civ].units_active[type_idx] = 0;
@@ -376,7 +376,7 @@ static void save_adapt_game_mode(uint saved_multiplayer)
   menu_prefs.mp_simultaneous_moves = 0;
   if (game.human_players == 0) {
     if (((*(byte *)&turn_loop.resume_civ) == 0) || ((1 << ((*(byte *)&turn_loop.resume_civ) & 0x1f) & (uint)game.civs_alive) == 0)) {
-      for (event_idx = 1; event_idx < 8; event_idx = event_idx + 1) {
+      for (event_idx = 1; event_idx < CIV_SLOTS; event_idx = event_idx + 1) {
         if ((1 << ((byte)event_idx & 0x1f) & (uint)game.civs_alive) != 0) {
           game.human_players = (byte)(1 << ((byte)event_idx & 0x1f));
           break;
@@ -529,7 +529,7 @@ int __cdecl save_read_game(char *path)
     if (count_read == 0) return status;
   }
   else {
-    for (idx = 0; game.player_civ = saved_player_civ, idx < 8; idx = idx + 1) {
+    for (idx = 0; game.player_civ = saved_player_civ, idx < CIV_SLOTS; idx = idx + 1) {
       if ((1 << ((byte)idx & 0x1f) & (uint)game.human_players) != 0) {
         game.player_civ = (byte)idx;
         count_read = _fread(&leader_buf[civs[(char)(byte)idx].tribe],0x30,1,_File);
@@ -593,7 +593,7 @@ int __cdecl save_read_game(char *path)
       (*(byte *)&saved_turn.civ) = game.turn_civ;
     }
     if ((*(byte *)&saved_turn.civ) == 0) {
-      for (event_count2 = 1; event_count2 < 8; event_count2 = event_count2 + 1) {
+      for (event_count2 = 1; event_count2 < CIV_SLOTS; event_count2 = event_count2 + 1) {
         if ((1 << ((byte)event_count2 & 0x1f) & (uint)game.civs_alive) != 0) {
           (*(byte *)&saved_turn.civ) = (byte)event_count2;
           break;

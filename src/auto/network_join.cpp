@@ -174,7 +174,7 @@ static int net_join_from_list(NetGamelistView *self,int conn_type)
     if (found == 0) continue;
     civs_count = 0;
     mask = (uint)found->civs_alive;
-    for (bit = 0; bit < 8; bit++) {
+    for (bit = 0; bit < CIV_SLOTS; bit++) {
       if ((mask & 1) != 0) {
         civs_count++;
       }
@@ -182,7 +182,7 @@ static int net_join_from_list(NetGamelistView *self,int conn_type)
     }
     players_count = 0;
     mask = (uint)found->player_mask;
-    for (bit = 0; bit < 8; bit++) {
+    for (bit = 0; bit < CIV_SLOTS; bit++) {
       if ((mask & 1) != 0) {
         players_count++;
       }
@@ -289,7 +289,7 @@ static NetJoinScenario net_join_load_scenario(void)
   if ((net.loaded_file_kind == 2) || ((game.game_flags & GAME_SCENARIO) != 0)) {
     Dialog scen_dlg(0x4000);
     scen_palette.init();
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((civs[civ].flags & CIVF_FEMALE_LEADER) == 0) {
         leaders[civs[civ].tribe].female = '\0';
       }
@@ -987,7 +987,7 @@ i32 __cdecl net_gamelist_show_game_info(void *dialog,i32 unused)
       bit = 1;
       civ_count = 0;
       civ_bits = (uint)found_game->civs_alive;
-      for (; civ_bits = (int)civ_bits >> 1, bit < 8; bit++) {
+      for (; civ_bits = (int)civ_bits >> 1, bit < CIV_SLOTS; bit++) {
         if ((civ_bits & 1) != 0) {
           civ_count++;
         }
@@ -1002,7 +1002,7 @@ i32 __cdecl net_gamelist_show_game_info(void *dialog,i32 unused)
       bit = 0;
       civ_count = 0;
       civ_bits = (uint)found_game->player_mask;
-      for (; bit < 8; bit++) {
+      for (; bit < CIV_SLOTS; bit++) {
         if ((civ_bits & 1) != 0) {
           civ_count++;
         }
@@ -1205,7 +1205,7 @@ void __cdecl net_gamelist_refresh(void)
         bit = 0;
         total_civs = 0;
         civ_bits = (uint)game2->civs_alive;
-        for (; bit < 8; bit++) {
+        for (; bit < CIV_SLOTS; bit++) {
           if ((civ_bits & 1) != 0) {
             total_civs++;
           }
@@ -1214,7 +1214,7 @@ void __cdecl net_gamelist_refresh(void)
         bit = 0;
         human_count = 0;
         civ_bits = (uint)game2->player_mask;
-        for (; bit < 8; bit++) {
+        for (; bit < CIV_SLOTS; bit++) {
           if ((civ_bits & 1) != 0) {
             human_count++;
           }
@@ -1390,7 +1390,7 @@ i32 __cdecl net_choose_civ_dialog(int title_offset)
     dlg.Dialog::reset(0x801);
     dialog_prepend_title_label(&dlg,title_offset + 0x25e);
     index = 0;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
         text_clear();
         civ2 = (iptr)(civ_name_plural(civ));

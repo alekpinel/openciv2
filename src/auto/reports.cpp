@@ -521,7 +521,7 @@ static void defense_draw_unit_losses(iptr civ,iptr unit_type,int text_y2,int &ro
     gfx_draw_text((const char *)&textbuf.buf,col_x,text_y2);
   }
   col_x += 0x1e;
-  for (civ2 = 1; civ2 < 8; civ2++) {
+  for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     if ((civ2 != civ) &&
        ((((*(byte *)&civs[human_civ[0]].treaties[civ2] & TREATY_EMBASSY) != 0 ||
          (name_y = civ_has_wonder(human_civ[0],WONDER_UNITED_NATIONS), name_y != 0)) ||
@@ -700,7 +700,7 @@ void __cdecl defense_minister_draw(void)
     }
     else {
       type_listed[unit_type] = '\0';
-      for (civ2 = 1; civ2 < 8; civ2++) {
+      for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
         if ((*(char *)&civs[civ2].units_lost[unit_type] != '\0') &&
            (((((civ2 == civ ||
                ((*(byte *)&civs[human_civ[0]].treaties[civ2] & TREATY_EMBASSY) != 0)) ||
@@ -813,7 +813,7 @@ static void intel_draw_civ_heading(iptr civ3,iptr civ,int line_height,int &y2)
   attitude_level = diplo_attitude_level(diplo_eval.cur_attitude);
   text_append_lparen();
   text_append_string_id(attitude_names[attitude_level]);
-  if ((*(byte *)(civ * 4 + (iptr)((u8 *)&civs + 33) + civ3 * 0x594) & 0x20) == 0) {
+  if ((*(byte *)(civ * 4 + (iptr)((u8 *)&civs + 33) + civ3 * CIV_SIZE) & 0x20) == 0) {
     if ((*(byte *)&civs[civ3].treaties[civ] & TREATY_ALLIANCE) == 0) {
       if ((*(byte *)&civs[civ3].treaties[civ] & TREATY_PEACE) == 0) {
         if ((*(byte *)&civs[civ3].treaties[civ] & TREATY_CEASEFIRE) != 0) {
@@ -976,12 +976,12 @@ static void intel_draw_contacts(iptr civ,int line_height,int &y2)
   char buf[256];  /* BF-044 (Peter Johnson's ledger): the original's 80, less
                      than a label */
 
-  for (civ2 = 1; civ2 < 8; civ2++) {
+  for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     if (((civ2 != civ) && ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0)) &&
        ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CONTACT) != 0)) {
       text_clear();
       str_clear((char *)buf);
-      if ((*(byte *)(civ * 0x594 + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
+      if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
         if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
           if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) == 0) {
             if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CEASEFIRE) == 0) {
@@ -1347,7 +1347,7 @@ static void foreign_minister_add_row(Dialog &dlg,int civ,iptr civ2,int has_embas
   choice = diplo_attitude_level(diplo_eval.cur_attitude);
   text_append_lparen();
   text_append_string_id(attitude_names[choice]);
-  if ((*(byte *)(civ * 0x594 + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
+  if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
     if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
       if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_PEACE) == 0) {
         if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_CEASEFIRE) != 0) {
@@ -1579,7 +1579,7 @@ void __cdecl foreign_minister_show(int civ)
         else {
           sees_all = 1;
         }
-        for (civ2 = 1; civ2 < 8; civ2++) {
+        for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
           if ((civ2 != civ) && ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0)
              ) {
             if ((((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) ||
@@ -1678,7 +1678,7 @@ static uint pg_value(int sample, int civ)
 static int pg_empty(int sample)
 {
   int c;
-  for (c = 0; c < 8; c++)
+  for (c = 0; c < CIV_SLOTS; c++)
     if (power_graph_history_block.power_graph_history[sample][c] != 0)
       return 0;
   return 1;
@@ -1821,7 +1821,7 @@ void __cdecl powergraph_show(void)
       grid_step = 0x19;
     }
     max_power = pg.on ? 0x32 << 3 : 0x32;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       for (sample = pg.first; sample < sample_count; sample++) {
         if (max_power < pg_value(sample,civ)) {
           max_power = pg_value(sample,civ);
@@ -1864,7 +1864,7 @@ void __cdecl powergraph_show(void)
       }
     }
     graph_wnd.set_clip((RECT *)&rect2);
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) ||
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_at_start) != 0)) {
         prev_x = 0;
@@ -1886,7 +1886,7 @@ void __cdecl powergraph_show(void)
     graph_wnd.set_clip((RECT *)&graph_wnd.client_rect);
     text_set_font(&legend_font);
     legend_row = 0;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) ||
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_at_start) != 0)) {
         civ_color = civ_color_primary(civ);
@@ -1971,7 +1971,7 @@ void __cdecl historian_report_show(void)
       text_set_string_arg(2,(const char *)&textbuf.buf);
       dialog2.load_game_section((const char *)&str_history,0x40000);
       dialog2.add_line((const char *)&str_empty_40,0xffffffff,0xffffffff,0xffffffff,0);
-      for (civ = 0; civ < 8; civ++) {
+      for (civ = 0; civ < CIV_SLOTS; civ++) {
         scores[civ] = 0;
       }
       for (city = 0; city < game.num_cities; city++) {
@@ -1988,7 +1988,7 @@ void __cdecl historian_report_show(void)
           }
         }
       }
-      for (civ = 0; civ < 8; civ++) {
+      for (civ = 0; civ < CIV_SLOTS; civ++) {
         if (category == 0) {
           scores[civ] += civs[civ].gold;
         }
@@ -2006,12 +2006,12 @@ void __cdecl historian_report_show(void)
       }
       category = text_open_section((const char *)&main_frame_wnd_block.game_txt_path,(const char *)&str_historyrank);
       if (category == 0) {
-        for (rank = 1; rank < 8; rank++) {
+        for (rank = 1; rank < CIV_SLOTS; rank++) {
           text_read_line(1);
           crt_strcpy(title_buf,textbuf.buf);
           civ2 = -1;
           best_score = 0;
-          for (civ = 1; civ < 8; civ++) {
+          for (civ = 1; civ < CIV_SLOTS; civ++) {
             if ((best_score <= scores[civ]) &&
                ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) {
               best_score = scores[civ];
@@ -2224,7 +2224,7 @@ demographics_draw_rank(i32 *values,int civ,uint y,const char *unit_suffix,int le
   if ((int)y < 0) {
     values[civ] = -values[civ];
   }
-  for (rival = 1; rival < 8; rival++) {
+  for (rival = 1; rival < CIV_SLOTS; rival++) {
     if ((1 << ((byte)rival & 0x1f) & (uint)game.civs_alive) != 0) {
       if (((int)y < 0) && (civ != rival)) {
         values[rival] = -values[rival];
@@ -2284,7 +2284,7 @@ static void demographics_gather(int *life_expect,int *pollution,int *approval,in
   uptr civ2;
   int tile;
 
-  for (civ2 = 0; (int)civ2 < 8; civ2++) {
+  for (civ2 = 0; (int)civ2 < CIV_SLOTS; civ2++) {
     life_expect[civ2] = 0;
     pollution[civ2] = life_expect[civ2];
     approval[civ2] = pollution[civ2];
@@ -2299,7 +2299,7 @@ static void demographics_gather(int *life_expect,int *pollution,int *approval,in
   tile_owner2 = &map_data.tiles->owner;
   for (tile = 0; tile < map.area; tile++) {
     civ2 = (int)(uint)*tile_owner2 >> 4;
-    if (civ2 < 8) {
+    if (civ2 < CIV_SLOTS) {
       land_area[civ2]++;
     }
     tile_owner2 += 6;
@@ -2444,7 +2444,7 @@ void __cdecl demographics_draw(void)
   text_y = row_y;
   label = (iptr)label_string(label_table.string_ids[0x175]);
   gfx_draw_text((const char *)label,value,text_y);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     value = population[civ2];
     if (value < 2) {
       value = 1;
@@ -2460,7 +2460,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,str_empty_43,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x176);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     value = civ_total_population(civ2);
     values[civ2] = value;
     if (civ2 == civ) {
@@ -2472,7 +2472,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,str_0000,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x177);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = income[civ2];
     if (civ2 == civ) {
       text_clear();
@@ -2487,7 +2487,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,str_m,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x178);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = shields2[civ2];
     if (civ2 == civ) {
       text_clear();
@@ -2502,7 +2502,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,suffix_buf,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x179);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = land_area[civ2];
     if (civ2 == civ) {
       text_clear();
@@ -2515,7 +2515,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,str_000_2,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x17a);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] =
          ((population[civ2] * 2 + literacy[civ2]) * 2) / population[civ2];
     value = civ_has_advance(civ2,ADV_ALPHABET);
@@ -2546,7 +2546,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,str_empty_45,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x17b);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] =
          (population[civ2] * 0x32) / (life_expect[civ2] + population[civ2]);
     value = civ_has_advance(civ2,ADV_MEDICINE);
@@ -2568,7 +2568,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,-row_y,str_empty_46,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x17c);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = pollution[civ2];
     life_expect[civ2] =
          life_expect[civ2] - (pollution[civ2] * 10) / population[civ2];
@@ -2586,7 +2586,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,-row_y,suffix_buf,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x17d);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     value = int_clamp(life_expect[civ2],0x14,99);
     values[civ2] = value;
     if (civ2 == civ) {
@@ -2602,7 +2602,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,suffix_buf,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x17e);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = (food_surplus[civ2] * 0x28) / population[civ2] + 0x14;
     if (civ2 == civ) {
       text_clear();
@@ -2618,7 +2618,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,(const char *)&str_empty_48,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x17f);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = (civs[civ2].num_military_units * 10) / population[civ2];
     if (civ2 == civ) {
       text_clear();
@@ -2631,7 +2631,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,suffix_buf,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x180);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     if (income[civ2] <
         (int)(30000 / (ulonglong)(longlong)(civs[civ2].num_advances + 1))) {
       values[civ2] =
@@ -2652,7 +2652,7 @@ void __cdecl demographics_draw(void)
   demographics_draw_rank((i32 *)values,civ,row_y,str_empty_50,rank_x,right_x);
   demographics_next_row(line_left,line_right,row_height,row_y);
   demographics_row_label(label_color,label_x,row_y,0x181);
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     values[civ2] = (gnp[civ2] * 10) / population[civ2];
     if (civ2 == civ) {
       text_clear();
@@ -3904,7 +3904,7 @@ void ThroneRoomWindow::run_upgrade()
       throne_surface_wnd.wnd_blit_surface();
       win_dispatch_all_paints();
       if (throne_complete == 0) {
-        line = (char *)(chosen_item + (iptr)((u8 *)&civs + 1011) + throne_civ * 0x594);
+        line = (char *)(chosen_item + (iptr)((u8 *)&civs + 1011) + throne_civ * CIV_SIZE);
         *line = *line + 1;
       }
       else {
@@ -5284,11 +5284,11 @@ i32 __cdecl council_military_advice(int civ,i32 era)
     result = 1;
   }
   else {
-    for (civ2 = 0; civ2 < 8; civ2++) {
+    for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
       air_strength[civ2] = 0;
       land_strength[civ2] = air_strength[civ2];
     }
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       has = civ_has_advance(civ2,ADV_SEAFARING);
       if (has != 0) {
         air_strength[civ2]++;
@@ -5312,9 +5312,9 @@ i32 __cdecl council_military_advice(int civ,i32 era)
     land_rivals = 0;
     air_rivals = 0;
     war_count = 0;
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if (civ != civ2) {
-        if ((*(byte *)(civ2 * 4 + (iptr)((u8 *)&civs + 33) + civ * 0x594) & 0x20) != 0) {
+        if ((*(byte *)(civ2 * 4 + (iptr)((u8 *)&civs + 33) + civ * CIV_SIZE) & 0x20) != 0) {
           war_count++;
         }
         if (air_strength[civ] < air_strength[civ2]) {
@@ -5373,7 +5373,7 @@ i32 __cdecl council_science_advice(int civ,int era)
   int route_total;
   
   rivals_ahead = 0;
-  for (civ2 = 1; civ2 < 8; civ2++) {
+  for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     if ((civ2 != civ) && (civs[civ].num_advances <= civs[civ2].num_advances)) {
       rivals_ahead++;
     }
@@ -5548,7 +5548,7 @@ i32 __cdecl council_foreign_advice(int civ,int era)
   embassy_count = 0;
   alliance_count = 0;
   contact_count = 0;
-  for (other_civ = 1; other_civ < 8; other_civ++) {
+  for (other_civ = 1; other_civ < CIV_SLOTS; other_civ++) {
     if (other_civ != civ) {
       if ((*(byte *)&civs[civ].treaties[other_civ] & TREATY_CONTACT) != 0) {
         contact_count++;
@@ -5556,7 +5556,7 @@ i32 __cdecl council_foreign_advice(int civ,int era)
       if ((*(byte *)&civs[civ].treaties[other_civ] & TREATY_ALLIANCE) != 0) {
         alliance_count++;
       }
-      if ((*(byte *)(civ * 0x594 + (iptr)((u8 *)&civs + 33) + other_civ * 4) & 0x20) != 0) {
+      if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + other_civ * 4) & 0x20) != 0) {
         war_count++;
       }
       if ((((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_EMBASSY) != 0) ||

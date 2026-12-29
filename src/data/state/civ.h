@@ -69,7 +69,7 @@ extern u8 str_empty_110[4];  /* only civ_change_password_dialog uses it */
 extern u8 str_empty_111[4];  /* only civ_change_password_dialog uses it */
 extern u8 str_empty_112[4];  /* only civ_change_password_dialog uses it */
 extern u8 str_empty_113[4];  /* only civ_password_prompt uses it */
-extern i8 setup_chosen_leaders[8];
+extern i8 setup_chosen_leaders[CIV_SLOTS];
 extern RODATA i8 rules_advance_no_str[4];
 extern RODATA i8 rules_advance_nil_str[4];
 extern RODATA i8 rules_terrain_no_str[4];

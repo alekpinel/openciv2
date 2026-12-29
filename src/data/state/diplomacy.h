@@ -132,6 +132,6 @@ struct tax_rate_icon_sprites_block {
 #pragma pack(pop)
 extern struct tax_rate_icon_sprites_block tax_rate_icon_sprites_block;
 inline constexpr DiploEval &diplo_eval = tax_rate_icon_sprites_block.diplo_eval;
-extern Civ civs[8];
+extern Civ civs[CIV_SLOTS];
 
 #endif

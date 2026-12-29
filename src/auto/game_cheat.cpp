@@ -21,7 +21,7 @@ void __cdecl cheat_toggle_mode(void)
   int password_count;
   
   password_count = 0;
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     if (map_views_block.civ_has_password[civ] != 0) {
       password_count++;
     }
@@ -306,7 +306,7 @@ void __cdecl cheat_change_terrain(void)
             game.polluted_tiles++;
           }
           tile[1] = improvements2;
-          for (civ = 1; civ < 8; civ++) {
+          for (civ = 1; civ < CIV_SLOTS; civ++) {
             result = tile_visible_to(map_cursor.x[0],map_cursor.y[0],civ);
             if (result != 0) {
               tile_update_known(map_cursor.x[0],map_cursor.y[0],civ);
@@ -422,7 +422,7 @@ void __cdecl cheat_create_unit(void)
     switch(dialog2.result_extra) {
     case 1:
       dialog2.Dialog::reset(1);
-      for (cheat_unit.owner_civ = 0; (int)cheat_unit.owner_civ < 8; cheat_unit.owner_civ++) {
+      for (cheat_unit.owner_civ = 0; (int)cheat_unit.owner_civ < CIV_SLOTS; cheat_unit.owner_civ++) {
         if ((cheat_unit.owner_civ == 0) || ((1 << ((byte)cheat_unit.owner_civ & 0x1f) & (uint)game.civs_alive) != 0)
            ) {
           option_flags = 0;
@@ -475,7 +475,7 @@ void __cdecl cheat_reveal_map(void)
   
   Dialog dialog2(0x4000);
   dialog2.load_text((const char *)&str_debug_7,(const char *)&str_revealmap,1);
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     text_clear();
     label = civ_get_adjective(civ);
     text_append((const char *)label);
@@ -534,7 +534,7 @@ void __cdecl cheat_set_human_player(void)
   
   Dialog dialog2(0x4000);
   dialog2.load_text((const char *)&str_debug_8,(const char *)&str_sethuman,1);
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
       text_clear();
       label = civ_get_adjective(civ);
@@ -597,7 +597,7 @@ void __cdecl cheat_kill_civ(void)
   
   Dialog dialog2(0x4000);
   dialog2.load_text((const char *)&str_debug_9,(const char *)&str_killciv,1);
-  for (civ2 = 1; civ2 < 8; civ2++) {
+  for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     if ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0) {
       text_clear();
       adjective = civ_get_adjective(civ2);
@@ -987,16 +987,16 @@ void __cdecl cheat_edit_king(void)
             else {
               diplo_set_treaty_flags(civ,civ2,0x2000);
             }
-            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * 0x594);
+            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
             *treaty_ptr = *treaty_ptr & 0xffffff6f;
             choice = dlg_check_get(5);
             if (choice != 0) {
-              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * 0x594);
+              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
               *treaty_ptr = *treaty_ptr | 0x10;
             }
             choice = dlg_check_get(6);
             if (choice != 0) {
-              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * 0x594);
+              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
               *treaty_ptr = *treaty_ptr | 0x80;
             }
           }
@@ -1036,8 +1036,8 @@ void __cdecl cheat_edit_king(void)
         civs[civ].diplo_request_count = '\0';
       }
       else if (choice == 6) {
-        for (other_civ = 0; other_civ < 8; other_civ++) {
-          for (civ2 = 0; civ2 < 8; civ2++) {
+        for (other_civ = 0; other_civ < CIV_SLOTS; other_civ++) {
+          for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
             civs[civ2].last_contact_turn[other_civ] = game.turn;
           }
         }
@@ -1190,7 +1190,7 @@ void __cdecl cheat_edit_victory(void)
       option_id = 0;
       name2 = (iptr)label_string(label_table.string_ids[0xe]);
       dialog2.add_option((const char *)name2,option_id,option_flags);
-      for (civ = 1; civ < 8; civ++) {
+      for (civ = 1; civ < CIV_SLOTS; civ++) {
         option_flags = 0;
         choice = civ;
         name2 = (iptr)(civ_name_plural(civ));
@@ -1333,13 +1333,13 @@ void __cdecl cheat_scenario_params(void)
     }
     else if (choice == 7) {
       tile_ptr = tile_at(0,0);
-      for (player = 1; player < 8; player++) {
+      for (player = 1; player < CIV_SLOTS; player++) {
         value = (int)known_at(0,0,player);
         known_ptrs[player] = value;
       }
       for (tile_index = 0; tile_index < map.area; tile_index++) {
         tile_ptr->visible = 0xff;
-        for (player = 1; player < 8; player++) {
+        for (player = 1; player < CIV_SLOTS; player++) {
           *(i8 *)known_ptrs[player] = tile_ptr->improvements;
           known_ptrs[player]++;
         }
@@ -1348,7 +1348,7 @@ void __cdecl cheat_scenario_params(void)
       for (city = 0; city < game.num_cities; city++) {
         if (cities[city].id != 0) {
           cities[city].known_to = 0xff;
-          for (player = 0; player < 8; player++) {
+          for (player = 0; player < CIV_SLOTS; player++) {
             *(i8 *)&cities[city].revealed_size[player] = cities[city].size;
           }
           value = (int)tile_at(cities[city].x,cities[city].y);
@@ -1363,7 +1363,7 @@ void __cdecl cheat_scenario_params(void)
       for (tile_index = 0; tile_index < map.area; tile_index++) {
         tile_ptr->visible = 0;
         if (((tile_ptr->improvements & (TILE_UNIT | TILE_CITY)) != 0) &&
-           (owner = (int)(uint)tile_ptr->owner >> 4, owner < 8)) {
+           (owner = (int)(uint)tile_ptr->owner >> 4, owner < CIV_SLOTS)) {
           (*((char *)&player + 0)) = (sbyte)owner;
           tile_ptr->visible = (char)(1 << (sbyte)player);
         }

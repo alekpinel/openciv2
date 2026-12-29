@@ -991,7 +991,7 @@ static void net_host_begin(void)
   result = human_civ[0];
   civ_name = (i32)(civ_name_plural(human_civ[0]));
   dbg_logf_str_int((const char *)str_server_s_d_3,(const char *)civ_name,result);
-  for (civ = 1; civ < 8; civ = civ + 1) {
+  for (civ = 1; civ < CIV_SLOTS; civ = civ + 1) {
     if (((human_civ[0] != civ) && ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0))
        && ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) {
       result = civ;
@@ -1056,7 +1056,7 @@ static void net_host_wait_phase_done(int &civ)
       break;
     }
     done = 1;
-    for (civ = 1; civ < 8; civ = civ + 1) {
+    for (civ = 1; civ < CIV_SLOTS; civ = civ + 1) {
       if ((((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
           ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) &&
          (dialog_text_font_obj_block.net_civ_phase_done[civ] == 0)) {
@@ -1072,7 +1072,7 @@ static void net_host_ai_units_phase(void)
 {
   int civ;
 
-  for (civ = 0; (turn_loop.active != '\0' && (civ < 8)); civ = civ + 1) {
+  for (civ = 0; (turn_loop.active != '\0' && (civ < CIV_SLOTS)); civ = civ + 1) {
     if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
        ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0)) {
       game.turn_civ = (byte)civ;
@@ -1254,7 +1254,7 @@ void __cdecl net_host_turn_loop(void)
     game.human_players = (net.pending_human_players | game.human_players) & (byte)civ_saved_cursor_x_block.net_claimed_civs_mask;
     net.pending_human_players = 0;
     net.tile_sync_enabled = 0;
-    for (civ = 0; (turn_loop.active != '\0' && (civ < 8)); civ = civ + 1) {
+    for (civ = 0; (turn_loop.active != '\0' && (civ < CIV_SLOTS)); civ = civ + 1) {
       game.turn_civ = (byte)civ;
       if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
          ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0)) {
@@ -1265,7 +1265,7 @@ void __cdecl net_host_turn_loop(void)
     net.tile_sync_enabled = 1;
     XD_FlushSendBuffer(60000);
     net_reset_msg_counts();
-    for (civ = 0; civ < 8; civ = civ + 1) {
+    for (civ = 0; civ < CIV_SLOTS; civ = civ + 1) {
       dialog_text_font_obj_block.net_civ_phase_done[civ] = 0;
     }
     net_send_message(NM_PRODUCTION_BEGIN,0xff,0,0,0,0,0,0,0,0);
@@ -1292,7 +1292,7 @@ void __cdecl net_host_turn_loop(void)
       units_reset_for_turn(0xffffffff);
     }
     net_host_ai_units_phase();
-    for (civ = 0; civ < 8; civ = civ + 1) {
+    for (civ = 0; civ < CIV_SLOTS; civ = civ + 1) {
       dialog_text_font_obj_block.net_civ_phase_done[civ] = 0;
       net.civ_new_player_flags[civ] = 0;
     }

@@ -238,7 +238,7 @@ i32 __cdecl net_client_transfer_server(void)
         net.players_awaited_initial = net.players_awaited;
         if (net.players_awaited < 1) {
           slot_civ = saved.civ_ids[0];
-          if ((uint)slot_civ < 8) {   /* (BF-162) a civ of the host's list */
+          if ((uint)slot_civ < CIV_SLOTS) {   /* (BF-162) a civ of the host's list */
             net.net_civ_slots[saved.civ_ids[0]] = 0;
           }
           net.net_slots[0].civ = saved.civ_ids[0];
@@ -276,7 +276,7 @@ i32 __cdecl net_client_transfer_server(void)
                 return 0;
               }
               slot_civ = saved.civ_ids[old_slot * 0x15];
-              if ((uint)slot_civ < 8) {   /* a civ of the host's list */
+              if ((uint)slot_civ < CIV_SLOTS) {   /* a civ of the host's list */
                 net.net_civ_slots[slot_civ] = slot;
               }
               net.net_slots[slot].civ = slot_civ;
@@ -432,7 +432,7 @@ i32 __cdecl net_check_lost_connections(void)
   }
   else {
     dropped_count = net_drop_flagged_players();
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       no_player = true;
       if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
          ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) {
@@ -2253,7 +2253,7 @@ net_lock_map(int civ,int src_x,int src_y,int dst_x,int dst_y,int wait_reply)
   else {
     dst_conflict = -1;
     src_conflict = -1;
-    for (slot = 1; slot < 8; slot++) {
+    for (slot = 1; slot < CIV_SLOTS; slot++) {
       if (((net_map_lock_slots_block.net_map_locks[slot].src_x == src_x) &&
           (net_map_lock_slots_block.net_map_locks[slot].src_y == src_y)) ||
          ((net_map_lock_slots_block.net_map_locks[slot].dst_x == src_x &&
@@ -2420,7 +2420,7 @@ void NetSession::clear()
   stacked_draw_last = 0;
   unit_stack_check_enabled = 0;
   stacked_draw_peak = 0;
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     casualty_counts[i] = 0;
     casualty_reported_counts[i] = 0;
     casualty_log_first[i] = 0;
@@ -2433,7 +2433,7 @@ void NetSession::clear()
   unit_destroy_redraw_busy = 0;
   diplo_meeting.mp_pending = 0;
   pending_human_players = 0;
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     civ_new_player_flags[i] = 0;
     civ_turn_ended[i] = 0;
     civ_drop_requested[i] = 0;
@@ -2794,7 +2794,7 @@ void NetSession::remove_player(int player_id)
   }
   if ((slot < 7) && (net_slots[slot].active != '\0')) {
     if ((0 < net_slots[slot].civ) &&
-       (net_slots[slot].civ < 8)) {
+       (net_slots[slot].civ < CIV_SLOTS)) {
       game.human_players =
            ~(byte)(1 << ((byte)net_slots[slot].civ & 0x1f)) & game.human_players
       ;
@@ -2943,7 +2943,7 @@ void __cdecl net_host_wait_production_idle(void)
   net.process_messages(1,0);
   if ((net.nm_production_complete_count != 0) || (net.net_player_count[0] < 2)) {
     all_done = true;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
           ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) &&
          (dialog_text_font_obj_block.net_civ_phase_done[civ] == 0)) {
@@ -2969,7 +2969,7 @@ void __cdecl net_host_wait_human_moves_idle(void)
   net.process_messages(1,0);
   if ((net.nm_human_move_complete_count != 0) || (net.net_player_count[0] < 2)) {
     all_done = true;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
           ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) &&
          (dialog_text_font_obj_block.net_civ_phase_done[civ] == 0)) {
@@ -3210,7 +3210,7 @@ i32 __cdecl net_client_turn_loop(void)
   slot_civ = net.net_slots[0].civ;
   str = (iptr)(civ_name_plural(net.net_slots[0].civ));
   dbg_logf_str_int((const char *)&str_server_s_d_4,(const char *)str,slot_civ);
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     if (((net.net_slots[net.net_civ_slots[civ]].id != 0) &&
         ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) &&
        ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) {

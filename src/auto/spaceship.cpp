@@ -1614,7 +1614,7 @@ void __cdecl spaceship_launch(int civ)
     }
   }
   else {
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if ((((civ2 != civ) && ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) == 0))
           && (launched = civ_spaceship_launched(civ2), launched != 0)) &&
          (civs[civ].spaceship_arrival_year < civs[civ2].spaceship_arrival_year)) {
@@ -1623,14 +1623,14 @@ void __cdecl spaceship_launch(int civ)
             diplo_set_treaty_flags(civ,civ2,0x10000);
           }
           else {
-            treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+            treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
             *treaty = *treaty | 0x20;
           }
         }
         else if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
-          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
           *treaty = *treaty & 0xffffffd9;
-          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
           *treaty = *treaty | 0x80840;
           if (bugfix_state(37)) {  /* B37 */
             /* the AI's treaty with the launching player ends on both sides,
@@ -1644,7 +1644,7 @@ void __cdecl spaceship_launch(int civ)
           }
         }
         else {
-          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+          treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
           *treaty = *treaty | 0x20;
         }
       }
@@ -1807,7 +1807,7 @@ int __cdecl spaceship_choose_part_group(int civ,int group)
     return 0xffffffff;
   }
   earliest_arrival = 9999;
-  for (civ2 = 1; civ2 < 8; civ2++) {
+  for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
         (0 < civs[civ2].spaceship_arrival_year)) &&
        (civs[civ2].spaceship_arrival_year < earliest_arrival)) {
@@ -1854,7 +1854,7 @@ int __cdecl spaceship_choose_part_group(int civ,int group)
     }
   }
   if (group == 0) {
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if (((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
            (count = civ_spaceship_launched(civ2), count != 0)) &&
           (civs[civ2].spaceship_arrival_year <= spaceship_stats.projected_arrival_year)) &&
@@ -1957,16 +1957,16 @@ int __cdecl spaceship_add_part(int civ,int group)
     result = civ_spaceship_exists(civ);
     if (result == 0) {
       civs[civ].spaceship_flags = civs[civ].spaceship_flags | SHIP_EXISTS;
-      for (civ2 = 1; civ2 < 8; civ2++) {
+      for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
         if (((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
            ((civ2 == civ || (result = civ_spaceship_exists(civ2), result == 0)))) {
-          for (civ3 = 1; civ3 < 8; civ3++) {
+          for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
             civs[civ2].last_contact_turn[civ3] = 0;
           }
         }
       }
     }
-    part_ptr = (short *)(civ * 0x594 + (iptr)((u8 *)&civs + 1032) + part * 2);
+    part_ptr = (short *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 1032) + part * 2);
     *part_ptr = *part_ptr + 1;
     spaceship_calc_stats(civ,0);
     if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) {
@@ -1984,7 +1984,7 @@ int __cdecl spaceship_add_part(int civ,int group)
         }
         else {
           civ4 = 0;
-          for (civ2 = 1; civ2 < 8; civ2++) {
+          for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
             if (((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
                (result = civ_spaceship_launched(civ2), result != 0)) {
               if (civ4 == 0) {
@@ -1997,7 +1997,7 @@ int __cdecl spaceship_add_part(int civ,int group)
             }
           }
           if ((civ4 == 0) && (DIFF_KING < game.difficulty)) {
-            for (civ3 = 1; civ3 < 8; civ3++) {
+            for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
               if ((((civ3 != civ) &&
                    ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) == 0)) &&
                   (result = civ_spaceship_launched(civ3), result != 0)) &&
@@ -2009,7 +2009,7 @@ int __cdecl spaceship_add_part(int civ,int group)
           if (civ4 == 0) {
             should_launch = 0x4b < spaceship_stats.success_pct;
             if (!should_launch) {
-              for (civ2 = 1; civ2 < 8; civ2++) {
+              for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
                 if ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) {
                   if (game.power_rank[civ] < game.power_rank[civ2]) {
                     should_launch = true;
@@ -2051,7 +2051,7 @@ void __cdecl spaceship_select_view_dialog(int unused)
   Dialog dlg(0x4000);
   dlg.load_game_section((const char *)&str_spaceships,1);
   any_ship = false;
-  for (civ2 = 1; civ2 < 8; civ2++) {
+  for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
     civ = civ_spaceship_exists(civ2);
     if (civ != 0) {
       flags = 0;

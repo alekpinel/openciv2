@@ -525,7 +525,7 @@ i32 __cdecl events_parse_civ(const char *name2)
           result = 0xfffffffc;
         }
         else {
-          for (civ = 0; civ < 8; civ++) {
+          for (civ = 0; civ < CIV_SLOTS; civ++) {
             _Str2 = civ_name_plural(civ);
             cmp = __strcmpi((char *)name2,_Str2);
             if (cmp == 0) {
@@ -1120,7 +1120,7 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
         tile->radius = 0;
         tile = tile_at(x2,y2);
         tile->landmass = 0;
-        for (civ = 0; civ < 8; civ++) {
+        for (civ = 0; civ < CIV_SLOTS; civ++) {
           tile_update_known(x2,y2,civ);
         }
         map_redraw_tile_all_views(x2,y2);
@@ -1133,7 +1133,7 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
       city_refresh_area_tiles(city);
     }
   }
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     has_city = false;
     for (city = 0; city < game.num_cities; city++) {
       if ((cities[city].id != 0) && (cities[city].owner == civ)) {
@@ -1265,7 +1265,7 @@ i32 ScenarioEvents::check_received_tech()
     do {
       if (event->trigger == 0x100) {
         if (event->whom_civ == -2) {
-          for (civ = 0; civ < 8; civ++) {
+          for (civ = 0; civ < CIV_SLOTS; civ++) {
             if (((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
                (has_tech = civ_has_advance(civ,event->technology), has_tech != 0)) {
               event->whom_civ = civ;
@@ -1274,7 +1274,7 @@ i32 ScenarioEvents::check_received_tech()
             }
           }
         }
-        else if ((((0 < event->whom_civ) || (event->whom_civ < 8)) &&
+        else if ((((0 < event->whom_civ) || (event->whom_civ < CIV_SLOTS)) &&
                  ((1 << ((byte)event->whom_civ & 0x1f) & (uint)game.civs_alive) != 0)) &&
                 (has_tech = civ_has_advance(event->whom_civ,event->technology), has_tech != 0)) {
           triggered = 1;

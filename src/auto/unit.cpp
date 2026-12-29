@@ -329,7 +329,7 @@ static void unit_reveal_surroundings_redraw(iptr unit,int x2,int y,uptr civ2,byt
   else {
     net_send_state_diff(0xff,2,0,0,0);
     if (((1 << (civ3 & 0x1f) & (uint)game.human_players) == 0) && (human_civ[0] != civ2)) {
-      for (player = 1; (int)player < 8; player++) {
+      for (player = 1; (int)player < CIV_SLOTS; player++) {
         if (((1 << ((byte)player & 0x1f) & (uint)game.human_players) != 0) &&
            (((game.reveal_map != '\0' ||
              ((1 << ((byte)player & 0x1f) & (uint)units[unit].visibility) != 0)) ||
@@ -818,7 +818,7 @@ void __cdecl units_reset_for_turn(int civ)
         units[unit].aux_timer += 0xff;
         if (units[unit].aux_timer == '\0') {
           units[unit].flags = units[unit].flags & ~UNITF_SPY_ON_MISSION;
-          spy_flags = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
+          spy_flags = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
           *spy_flags = *spy_flags & 0xfeffffff;
           spy_try_escape(unit,0,(int)(char)units[unit].counter);
         }
@@ -1656,7 +1656,7 @@ void __cdecl unit_found_city(int unit,int city,const char *city_name)
     }
     unit_delete(unit,1);
     tile_set_improvements(x,y,0x7c,0,1);
-    for (other_civ = 1; other_civ < 8; other_civ++) {
+    for (other_civ = 1; other_civ < CIV_SLOTS; other_civ++) {
       tile_update_known(x,y,other_civ);
     }
     map_redraw_area_all_views(x,y,1,human_civ[0],1);
@@ -1977,7 +1977,7 @@ static void unit_paradrop_viewers(int x,int y,uptr civ,uptr civ4,uptr city2,int 
   int y2;
   uptr civ2;
   uptr dir;
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     if (((2 < game.multiplayer) || ((*(i8 *)&human_civ) == civ2)) &&
        (((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0 &&
         ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0)))) {
@@ -2028,7 +2028,7 @@ static void unit_paradrop_announce(iptr unit,int x,int y,uptr civ,byte civ3,int 
     dlg_game_txt_with_unit((const char *)&str_paradrop,unit);
   }
   if (2 < game.multiplayer) {
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0) &&
           ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0)) &&
          (((*(i8 *)&human_civ) != civ2 &&
@@ -2086,7 +2086,7 @@ static uint unit_paradrop_approach(int x,int y,iptr &from_x,int &from_y)
 static void unit_paradrop_relay(iptr unit,int x,int y,uint anim_dir,int *civ_animates)
 {
   uptr civ2;
-  for (civ2 = 1; (int)civ2 < 8; civ2++) {
+  for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
     if ((((*(i8 *)&human_civ) != civ2) &&
         ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0)) &&
        ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0)) {
@@ -2155,7 +2155,7 @@ void __cdecl unit_paradrop(int unit,int x,int y)
         unit_paradrop_announce(unit,x,y,civ,civ3,civ_sees);
         anim_dir = unit_paradrop_approach(x,y,from_x,from_y);
         if ((int)anim_dir < 0) {
-          for (civ2 = 1; (int)civ2 < 8; civ2++) {
+          for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
             civ_animates[civ2] = 0;
           }
         }
@@ -2831,7 +2831,7 @@ void __cdecl unit_cmd_pillage(void)
           if (city != 0) {
             return;
           }
-          if ((*(byte *)(civ * 0x594 + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
+          if ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + civ2 * 4) & 0x20) == 0) {
             diplo_declare_war(civ,civ2,-1);
           }
         }
@@ -3120,7 +3120,7 @@ void __cdecl unit_cmd_airlift(void)
                 threat = threat_count;
                 if (((units[unit].id != 0) && (units[unit].owner != civ)) &&
                    ((unit_types[units[unit].type].role == ROLE_AIR_SUPERIORITY &&
-                    ((*(byte *)(civ * 0x594 + (iptr)((u8 *)&civs + 33) + units[unit].owner * 4) & 0x20) != 0)
+                    ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 33) + units[unit].owner * 4) & 0x20) != 0)
                     ))) {
                   max_moves = unit_max_moves(unit);
                   move_mult = (uint)cosmic.road_move_mult;
@@ -3905,7 +3905,7 @@ int __cdecl unit_create(int unit_type,uptr civ,int x,int y)
     if ((char)unit_types[unit_type].role < 5) {
       civs[civ].num_military_units++;
     }
-    type_count = (char *)(unit_type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+    type_count = (char *)(unit_type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
     *type_count = *type_count + 1;
     civ_unit_counts_block.civ_unit_totals[civ] = civ_unit_counts_block.civ_unit_totals[civ] + 1;
     units[unit].type = (u8)unit_type;
@@ -4039,7 +4039,7 @@ void __cdecl unit_delete(int unit,int update_ui)
           civs[civ].num_military_units--;
         }
         if (*(char *)&civs[civ].units_active[units[unit].type] != '\0') {
-          type_count = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+          type_count = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
           *type_count = *type_count - 1;
         }
         if (civ_unit_counts_block.civ_unit_totals[civ] != 0) {
@@ -4987,7 +4987,7 @@ void __cdecl nuclear_blast(int center_x,int center_y)
                 tile_set_improvements(x,y,8,0,1);
               }
             }
-            for (civ = 1; civ < 8; civ++) {
+            for (civ = 1; civ < CIV_SLOTS; civ++) {
               tile_update_known(x,y,civ);
             }
             tile = _rand();

@@ -37,7 +37,7 @@ i32 __cdecl events_editor_pick_item(int default_choice,const char *title,i32 kin
     if (default_choice == 0) {
       default_choice = 1;
     }
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       result = 0;
       item = civ;
       name_str = (iptr)(civ_name_plural(civ));
@@ -74,7 +74,7 @@ i32 __cdecl events_editor_pick_item(int default_choice,const char *title,i32 kin
       default_choice = -2;
     }
     dlg.add_option((const char *)&str_anybody_2,-2,0);
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       result = 0;
       item = civ;
       name_str = (iptr)(civ_name_plural(civ));
@@ -87,7 +87,7 @@ i32 __cdecl events_editor_pick_item(int default_choice,const char *title,i32 kin
     }
     dlg.add_option((const char *)&str_triggerattacker_2,-3,0);
     dlg.add_option((const char *)&str_triggerdefender_2,-4,0);
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       result = 0;
       item = civ;
       name_str = (iptr)(civ_name_plural(civ));
@@ -99,7 +99,7 @@ i32 __cdecl events_editor_pick_item(int default_choice,const char *title,i32 kin
       default_choice = -4;
     }
     dlg.add_option((const char *)&str_triggerreceiver_2,-4,0);
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       result = 0;
       item = civ;
       name_str = (iptr)(civ_name_plural(civ));

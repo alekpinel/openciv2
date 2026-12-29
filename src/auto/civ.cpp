@@ -2797,7 +2797,7 @@ void __cdecl civ_update_power_ranks(void)
   int military_power;
   int best_power;
   
-  for (civ = 1; (int)civ < 8; civ++) {
+  for (civ = 1; (int)civ < CIV_SLOTS; civ++) {
     if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0) {
       power[civ] = 0;
     }
@@ -2853,19 +2853,19 @@ void __cdecl civ_update_power_ranks(void)
        column 0 (the barbarians', which the graph does not show) as
        shift - 2.  The original's flattens the large empires at 255. */
     int row = (int)game.turn / power_graph_stride(), shift = 3, c;
-    for (c = 1; c < 8; c++)
+    for (c = 1; c < CIV_SLOTS; c++)
       while ((power[c] >> shift) > 0xff)
         shift++;
     if (row < 0x96) {
       power_graph_history_block.power_graph_history[row][0] = (char)(shift - 2);
-      for (c = 1; c < 8; c++)
+      for (c = 1; c < CIV_SLOTS; c++)
         power_graph_history_block.power_graph_history[row][c] = (char)int_clamp(power[c] >> shift,0,0xff);
     }
   }
-  for (rank = 1; rank < 8; rank++) {
+  for (rank = 1; rank < CIV_SLOTS; rank++) {
     best_power = -1;
     civ = 0;
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if (best_power < power[civ2]) {
         civ = civ2;
         best_power = power[civ2];
@@ -2875,10 +2875,10 @@ void __cdecl civ_update_power_ranks(void)
     power[civ] = -1;
   }
   game.game_flags = game.game_flags & ~GAME_AI_GANG_UP;
-  for (civ = 0; (int)civ < 8; civ++) {
+  for (civ = 0; (int)civ < CIV_SLOTS; civ++) {
     game.civ_by_rank[civ] = '\0';
   }
-  for (civ = 1; (int)civ < 8; civ++) {
+  for (civ = 1; (int)civ < CIV_SLOTS; civ++) {
     if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
       game.civ_by_rank[game.power_rank[civ]] = (byte)civ;
     }
@@ -2891,7 +2891,7 @@ void __cdecl civ_update_power_ranks(void)
       break;
     }
   }
-  for (civ = 0; (int)civ < 8; civ++) {
+  for (civ = 0; (int)civ < CIV_SLOTS; civ++) {
     if (((uint)game.human_players & 1 << (game.civ_by_rank[civ] & 0x1f)) != 0) {
       game.worst_human_rank = (byte)civ;
       break;
@@ -2906,7 +2906,7 @@ void __cdecl civ_update_power_ranks(void)
     alert_ai = 1;
   }
   if (DIFF_KING < game.difficulty) {
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if (((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
          (result = civ_spaceship_launched(civ2), result != 0)) {
         civ = civ2;
@@ -2919,12 +2919,12 @@ void __cdecl civ_update_power_ranks(void)
     game.game_flags = game.game_flags | GAME_AI_GANG_UP;
     civ2 = civ;
     ally_count = 0;
-    for (civ = 1; (int)civ < 8; civ++) {
+    for (civ = 1; (int)civ < CIV_SLOTS; civ++) {
       if (((byte)(civs[leader_civ].treaties[civ] >> 8) & (TREATY_WAR >> 8)) != 0) {
         ally_count++;
       }
     }
-    for (civ = 1; (int)civ < 8; civ++) {
+    for (civ = 1; (int)civ < CIV_SLOTS; civ++) {
       if (((((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) &&
            ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0)) &&
           (1 < civs[civ].num_cities)) &&
@@ -2934,7 +2934,7 @@ void __cdecl civ_update_power_ranks(void)
         if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
           if ((*(byte *)&civs[civ].treaties[civ2] & (TREATY_CEASEFIRE | TREATY_PEACE)) == 0) {
             civ_adjust_attitude(civ,civ2,1);
-            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * 0x594);
+            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
             *treaty_ptr = *treaty_ptr | 1;
           }
           else {
@@ -2943,7 +2943,7 @@ void __cdecl civ_update_power_ranks(void)
             if (((int)(((rand_value ^ sign) - sign & 0x1f ^ sign) - sign) <=
                  (int)(uint)game.difficulty) ||
                (result = civ_spaceship_launched(civ), result != 0)) {
-              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * 0x594);
+              treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
               *treaty_ptr = *treaty_ptr | 0x20;
             }
           }
@@ -2951,7 +2951,7 @@ void __cdecl civ_update_power_ranks(void)
         else {
           result = civ_spaceship_launched(civ);
           if ((result != 0) && (DIFF_KING < game.difficulty)) {
-            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * 0x594);
+            treaty_ptr = (uint *)(civ2 * 4 + (iptr)((u8 *)&civs + 32) + civ * CIV_SIZE);
             *treaty_ptr = *treaty_ptr | 0x20;
           }
         }
@@ -3057,7 +3057,7 @@ void __cdecl civ_process_cities_turn(uptr civ)
         if ((cities[city].flags & CITYF_DISORDER) != 0) {
           city_status = city_status | 2;
         }
-        for (other_civ = 1; other_civ < 8; other_civ++) {
+        for (other_civ = 1; other_civ < CIV_SLOTS; other_civ++) {
           if (((*(byte *)&civs[civ].treaties[other_civ] & TREATY_ALLIANCE) != 0) ||
              (game.wonder_city[WONDER_APOLLO] != -1)) {
             *(i8 *)&cities[city].revealed_size[other_civ] = cities[city].size;
@@ -3543,7 +3543,7 @@ void __cdecl civ_add_ai_goal(int civ,int x,int y,int role,int priority)
   
   /* (no civilization: civs[-1]'s goals would be the improvements'
      table; memory errors of the original, BUGS.md) */
-  if ((uint)civ > 7) {
+  if ((uint)civ > CIV_SLOTS - 1) {
     return;
   }
   goal = 0;
@@ -3604,7 +3604,7 @@ void __cdecl civ_add_standing_goal(int civ,int x,int y,i32 role,int priority)
   
   /* (no civilization: civs[-1]'s goals would be the improvements'
      table; memory errors of the original, BUGS.md) */
-  if ((uint)civ > 7) {
+  if ((uint)civ > CIV_SLOTS - 1) {
     return;
   }
   goal = 0;
@@ -4426,14 +4426,14 @@ static void civ_create_reset_civ(iptr civ,int *continent_city_counts)
   civs[civ].throne_room[3] = 1;
   civs[civ].throne_room[6] = 1;
   civs[civ].throne_room_upgrades = 0;
-  for (leader = 0; leader < 8; leader++) {
+  for (leader = 0; leader < CIV_SLOTS; leader++) {
     civs[civ].reputation_credit[leader] = 0;
     civs[leader].reputation_credit[civ] = 0;
     *(i8 *)&civs[civ].aggression_counter[leader] = 0;
     *(i8 *)&civs[leader].aggression_counter[civ] = 0;
   }
   civs[civ].attitude[0] = 'd';
-  for (leader = 1; leader < 8; leader++) {
+  for (leader = 1; leader < CIV_SLOTS; leader++) {
     if (civ == 0) {
       civs[0].attitude[leader] = 'd';
     }
@@ -4458,7 +4458,7 @@ static void civ_create_reset_civ(iptr civ,int *continent_city_counts)
   for (leader2 = 0; leader2 < 0x40; leader2++) {
     *(i8 *)&civs[civ].continent_policy[leader2] = 5;
     continent_city_counts[leader2] = 0;
-    for (leader = 1; leader < 8; leader++) {
+    for (leader = 1; leader < CIV_SLOTS; leader++) {
       continent_city_counts[leader2] =
            continent_city_counts[leader2] + (uint)civs[leader].continent_cities[leader2];
     }
@@ -4474,7 +4474,7 @@ static void civ_create_reset_civ(iptr civ,int *continent_city_counts)
   for (leader2 = 0; leader2 < 4; leader2++) {
     *(i8 *)&civs[civ].wonders_by_group[leader2] = 0;
   }
-  for (leader = 0; leader < 8; leader++) {
+  for (leader = 0; leader < CIV_SLOTS; leader++) {
     civs[leader].last_contact_turn[civ] = 0xffff;
   }
   clear_mask = ~(1 << ((byte)civ & 0x1f));
@@ -4482,7 +4482,7 @@ static void civ_create_reset_civ(iptr civ,int *continent_city_counts)
     *(i8 *)&civs[civ].advance_source[leader2] = 0xff;
     game.advance_known_by[leader2] = game.advance_known_by[leader2] & (byte)clear_mask;
   }
-  for (leader = 0; leader < 8; leader++) {
+  for (leader = 0; leader < CIV_SLOTS; leader++) {
     *(i32 *)&civs[civ].treaties[leader] = 0;
     *(i32 *)&civs[leader].treaties[civ] = 0;
   }
@@ -4564,7 +4564,7 @@ int __cdecl civ_create(int civ)
             game.civs_alive = game.civs_alive & ~(byte)(1 << ((byte)civ & 0x1f));
             civs[civ].tribe = (i16)old_tribe;
             alive_count = 0;
-            for (leader2 = 1; leader2 < 8; leader2++) {
+            for (leader2 = 1; leader2 < CIV_SLOTS; leader2++) {
               if ((1 << ((byte)leader2 & 0x1f) & (uint)game.civs_alive) != 0) {
                 alive_count++;
               }
@@ -4659,7 +4659,7 @@ int __cdecl civ_check_destroyed(int civ,int civ2)
           }
           else {
             units[unit].flags = units[unit].flags & ~UNITF_SPY_ON_MISSION;
-            treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
+            treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
             *treaty_ptr = *treaty_ptr & 0xfeffffff;
             spy_try_escape(unit,0,(int)(char)units[unit].counter);
           }
@@ -5312,7 +5312,7 @@ void __cdecl civ_give_advance(uptr civ,int advance,int civ2,int skip_pedia,int f
       civ3 = wonder_get_owner(WONDER_GREAT_LIBRARY);
       if ((0 < (int)civ3) && (improvement2 = civ_has_advance(civ3,advance), improvement2 == IMP_NOTHING)) {
         count = 0;
-        for (civ4 = 1; civ4 < 8; civ4++) {
+        for (civ4 = 1; civ4 < CIV_SLOTS; civ4++) {
           improvement2 = civ_has_advance(civ4,advance);
           if (improvement2 != IMP_NOTHING) {
             count++;
@@ -6405,7 +6405,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
                   civs[civ].num_military_units--;
                 }
                 if (*(char *)&civs[civ].units_active[units[unit].type] != '\0') {
-                  count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+                  count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
                   *count_ptr = *count_ptr - 1;
                 }
                 if (civ_unit_counts_block.civ_unit_totals[civ] != 0) {
@@ -6443,7 +6443,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
           }
           else {
             units[unit].flags = units[unit].flags & ~UNITF_SPY_ON_MISSION;
-            treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
+            treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + (char)units[unit].counter * 4);
             *treaty_ptr = *treaty_ptr & 0xfeffffff;
             spy_try_escape(unit,0,(int)(char)units[unit].counter);
           }
@@ -6587,10 +6587,10 @@ void __cdecl civ_apply_eiffel_tower(int civ)
   if ((civs[civ].flags & CIVF_EIFFEL_APPLIED) == 0) {
     civs[civ].reputation = civs[civ].reputation >> 1;
     civs[civ].flags = civs[civ].flags | CIVF_EIFFEL_APPLIED;
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if (civ2 != civ) {
         civ_adjust_attitude(civ2,civ,0xffffffe7);
-        treaty_ptr = (uint *)(civ2 * 0x594 + (iptr)((u8 *)&civs + 32) + civ * 4);
+        treaty_ptr = (uint *)(civ2 * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ * 4);
         *treaty_ptr = *treaty_ptr & 0xffffffef;
       }
     }
@@ -6650,8 +6650,8 @@ void __cdecl civ_set_government(int civ,int new_gov)
   if (civs[civ].government != old_government) {
     if ((civs[civ].government == GOV_ANARCHY) ||
        ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0)) {
-      for (civ2 = 0; civ2 < 8; civ2++) {
-        treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+      for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
+        treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
         *treaty_ptr = *treaty_ptr & 0xffffffef;
       }
     }
@@ -6777,7 +6777,7 @@ void __cdecl civ_change_government(int civ,uptr new_gov)
         civs[civ].tax_rate = 4 - (char)((int)gov_rank >> 1);
       }
       if (2 < game.multiplayer) {
-        for (civ2 = 1; civ2 < 8; civ2++) {
+        for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
           if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) &&
               (human_civ[0] != civ2)) &&
              ((game.reveal_map != '\0' ||
@@ -6861,7 +6861,7 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
     if (((int)game.turn % 3 == 0) && (civs[civ].diplo_request_count != '\0')) {
       civs[civ].diplo_request_count--;
     }
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if (2 < game.multiplayer) {
         net.process_messages(1,0);
       }
@@ -6871,7 +6871,7 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
       else {
         setup_picwnd_block.diplo_recent_peace_table[civ2] = 1;
       }
-      treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+      treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
       *treaty_ptr = *treaty_ptr & 0xff5fbfff;
       if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0) && (civ2 != civ))
          && ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0)) {
@@ -6886,9 +6886,9 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
           }
           if (roll == 0) {
             if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_ALLIANCE) == 0) {
-              treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+              treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
               *treaty_ptr = *treaty_ptr & 0xffffffd9;
-              treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+              treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
               *treaty_ptr = *treaty_ptr | 0x80840;
               value = (int)civs[civ2].last_contact_turn[civ];
               if (value <= game.turn - 8) {
@@ -6910,20 +6910,20 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
             else {
               civ_adjust_attitude(civ,civ2,100);
               civs[civ2].last_contact_turn[civ] = 0xffff;
-              treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+              treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
               *treaty_ptr = *treaty_ptr & 0xffffffdf;
             }
           }
         }
         if ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) == 0) {
-          treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+          treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
           *treaty_ptr = *treaty_ptr & 0xfffbffff;
           if ((game.turn & 0x1fU) == 0) {
             if (((byte)(civs[civ].treaties[civ2] >> 16) & (TREATY_AGGRESSOR_LONG >> 16)) == 0) {
-              treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+              treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
               *treaty_ptr = *treaty_ptr & 0xfffff7ff;
             }
-            treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+            treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
             *treaty_ptr = *treaty_ptr & 0xfff7ffff;
           }
           if ((game.turn & 0xfU) == 0) {
@@ -6951,7 +6951,7 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
                       popup_game_with_sprite(str_warends_2,(Sprite *)&ceasefire_icon_sprite,0);
                     }
                     if (2 < game.multiplayer) {
-                      for (civ3 = 1; civ3 < 8; civ3++) {
+                      for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
                         if ((((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
                             (human_civ[0] != civ3)) &&
                            (((game.reveal_map != '\0' ||
@@ -6985,7 +6985,7 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
                 diplo_clear_treaty_flags(civ,civ2,1);
               }
             }
-            treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+            treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
             *treaty_ptr = *treaty_ptr & 0xfffffbff;
           }
           else if ((((game.turn & 7U) == 0) &&
@@ -6997,7 +6997,7 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
       }
     }
     if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) {
-      for (civ2 = 1; (int)civ2 < 8; civ2++) {
+      for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
         if (2 < game.multiplayer) {
           net.process_messages(1,0);
         }
@@ -7013,7 +7013,7 @@ void __cdecl civ_turn_update_diplomacy(uptr civ)
         }
       }
       diplo_ai_military_aid(civ);
-      for (civ4 = 1; (int)civ4 < 8; civ4++) {
+      for (civ4 = 1; (int)civ4 < CIV_SLOTS; civ4++) {
         if (2 < game.multiplayer) {
           net.process_messages(1,0);
         }
@@ -7214,7 +7214,7 @@ i32 __cdecl civ_civil_war(int civ)
   }
   else {
     civ2 = -1;
-    for (civ3 = 1; civ3 < 8; civ3++) {
+    for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
       if ((civs[civ3].num_military_units == 0) && (civs[civ3].num_cities == 0)) {
         civ2 = civ3;
       }
@@ -7270,7 +7270,7 @@ i32 __cdecl civ_civil_war(int civ)
             *(i8 *)&civs[civ2].advances[advance] =
                  *(i8 *)&civs[civ].advances[advance];
           }
-          for (civ3 = 1; civ3 < 8; civ3++) {
+          for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
             civs[civ3].last_contact_turn[civ2] = game.turn - 8;
           }
           *(i32 *)&civs[civ2].treaties[civ] = 0x2001;

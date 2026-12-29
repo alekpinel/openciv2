@@ -132,7 +132,7 @@ int ai_fix(int n, int civ)
         const char *m = plat_replay ? getenv("CIV2_TEST_AI_FIX_CIVS") : 0;
         mask = m && *m ? (int)strtol(m, 0, 0) : -1;
     }
-    return mask == -1 || (civ >= 0 && civ < 8 && (mask >> civ & 1));
+    return mask == -1 || (civ >= 0 && civ < CIV_SLOTS && (mask >> civ & 1));
 }
 
 int extras_test_autoplay(int civ)
@@ -158,7 +158,7 @@ int extras_test_autoplay(int civ)
        and its attitude to it */
     plat_log("ai-test turn %d year %d leader %d humans %02x\n", game.turn, game.year, game.civ_by_rank[7],
              (unsigned)game.human_players);
-    for (c = 1; c < 8; c++) {
+    for (c = 1; c < CIV_SLOTS; c++) {
         char rel[8 * 8] = "", *p = rel;
         int units = 0, lost = 0;
         if (!(game.civs_alive & 1 << c))
@@ -167,7 +167,7 @@ int extras_test_autoplay(int civ)
             units += civs[c].units_active[t];
             lost += civs[c].units_lost[t];
         }
-        for (t = 1; t < 8; t++)
+        for (t = 1; t < CIV_SLOTS; t++)
             p += sprintf(p, " %c%d", t == c ? '-' : (civs[c].treaties[t] & TREATY_WAR) ? 'W' :
                          (civs[c].treaties[t] & TREATY_PEACE) ? 'P' : (civs[c].treaties[t] & TREATY_CEASEFIRE) ? 'C' : '.',
                          civs[c].attitude[t]);
@@ -439,7 +439,7 @@ void diplo_treaty_break_notice(int ai, int human, int was_peace)
 void diplo_treaty_break_tell(int ai, int other, int was_peace)
 {
     int viewer = (int)human_civ[0];
-    if (autoplay.active != 0 || viewer < 1 || viewer > 7 || viewer == ai)
+    if (autoplay.active != 0 || viewer < 1 || viewer > CIV_SLOTS - 1 || viewer == ai)
         return;
     if (viewer == other) {
         diplo_treaty_break_notice(ai, other, was_peace);

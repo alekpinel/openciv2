@@ -533,7 +533,7 @@ static uint city_choose_production_walls_score(ChooseProdState *s,iptr city,uint
   ret = civ_has_wonder(s->civ,WONDER_GREAT_WALL);
   if (ret == 0) {
     score = 10 - ((int)cities[city].size >> 1);
-    for (civ3 = 1; civ3 < 8; civ3++) {
+    for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
       if ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) {
         if ((civs[s->civ].treaties[civ3] & (TREATY_VENDETTA | TREATY_WAR)) != 0) {
           score -= 2;
@@ -576,7 +576,7 @@ static uint city_choose_production_sam_score(ChooseProdState *s,iptr city,uint s
              (uint)civs[game.best_human_rank].units_active[UNIT_HELICOPTER]) * 2;
   if ((1 << (s->civ5 & 0x1f) & (uint)game.human_players) != 0) {
     threat_level = 0;
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if (civ2 != s->civ) {
         tmp = (uint)civs[civ2].units_active[UNIT_CRUISE_MISSILE] +
                    (uint)civs[civ2].units_active[UNIT_BOMBER] +
@@ -596,7 +596,7 @@ static uint city_choose_production_sam_score(ChooseProdState *s,iptr city,uint s
     score -= 3;
   }
   *defensive = 1;
-  for (civ3 = 1; civ3 < 8; civ3++) {
+  for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
     if (((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
        ((4 < civs[civ3].reputation ||
         (((byte)(civs[s->civ].treaties[civ3] >> 8) & (TREATY_WAR >> 8)) != 0)))) {
@@ -625,7 +625,7 @@ static uint city_choose_production_coastal_fortress_score(ChooseProdState *s,ipt
                (uint)civs[game.best_human_rank].units_active[UNIT_DESTROYER];
     if ((1 << (s->civ5 & 0x1f) & (uint)game.human_players) != 0) {
       threat_level = 0;
-      for (civ2 = 1; (int)civ2 < 8; civ2++) {
+      for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
         if (civ2 != s->civ) {
           tmp = ((int)(uint)civs[civ2].units_active[UNIT_IRONCLAD] >> 1) +
                      ((int)(uint)civs[civ2].units_active[UNIT_DESTROYER] >> 1) +
@@ -643,7 +643,7 @@ static uint city_choose_production_coastal_fortress_score(ChooseProdState *s,ipt
     score = 0xc - threat_level;
     score = int_clamp(score,1,0xc);
     *defensive = 1;
-    for (civ3 = 1; civ3 < 8; civ3++) {
+    for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
       if (((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
          ((4 < civs[civ3].reputation ||
           (((byte)(civs[s->civ].treaties[civ3] >> 8) & (TREATY_WAR >> 8)) != 0)))) {
@@ -674,7 +674,7 @@ static uint city_choose_production_spaceship_score(ChooseProdState *s,iptr city,
       (((1 << (s->civ5 & 0x1f) & (uint)game.human_players) == 0 ||
        (civs[s->civ].spaceship_parts[0] < 0x26)))))) {
     score = 4;
-    for (civ3 = 1; civ3 < 8; civ3++) {
+    for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
       if (((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
          (ret = civ_spaceship_exists(civ3), ret != 0)) {
         score = 2;
@@ -686,7 +686,7 @@ static uint city_choose_production_spaceship_score(ChooseProdState *s,iptr city,
     }
     human_launched = 0;
     if ((game.game_flags & GAME_WON) == 0) {
-      for (civ3 = 1; civ3 < 8; civ3++) {
+      for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
         if (((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
            (ret = civ_spaceship_launched(civ3), ret != 0)) {
           human_launched = 1;
@@ -1097,7 +1097,7 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
                   ) >> 2);
     break;
   case WONDER_GREAT_LIBRARY:
-    for (civ4 = 1; adjusted = score, (int)civ4 < 8; civ4++) {
+    for (civ4 = 1; adjusted = score, (int)civ4 < CIV_SLOTS; civ4++) {
       if (civs[civ4].num_advances < civs[s->civ].num_advances) {
         if ((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) != 0) {
           adjusted = score + 1;
@@ -1131,7 +1131,7 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
     adjusted = score - ret;
     break;
   case WONDER_MARCO_POLO:
-    for (civ3 = 1; adjusted = score, civ3 < 8; civ3++) {
+    for (civ3 = 1; adjusted = score, civ3 < CIV_SLOTS; civ3++) {
       if ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) {
         if ((*(byte *)&civs[s->civ].treaties[civ3] & TREATY_ALLIANCE) != 0) {
           score--;
@@ -1244,7 +1244,7 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
     ret = civ_has_advance(s->civ,ADV_ROCKETRY);
     if (ret != 0) {
       tmp = 0;
-      for (civ3 = 1; civ3 < 8; civ3++) {
+      for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
         if ((((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
             (ret = civ_has_advance(civ3,ADV_ROCKETRY), ret != 0)) &&
            (civs[civ3].military_strength < civs[s->civ].military_strength)) {
@@ -1508,7 +1508,7 @@ static int city_choose_production_diplomat_score(ChooseProdState *s,iptr city,ip
   {
     *score = 0xb;
     civ4 = 0xffffffff;
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if (((civ2 != s->civ) &&
           (((*(byte *)&civs[s->civ].treaties[civ2] & (TREATY_CEASEFIRE | TREATY_PEACE)) == 0 ||
            (((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0 &&
@@ -2223,7 +2223,7 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
   }
   st.enemy_offshore = 0;
   if (st.policy == 4) {
-    for (civ2 = 1; (int)civ2 < 8; civ2++) {
+    for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
       if (((*((byte *)&civs[st.civ].treaties[civ2] + 1) & (TREATY_WAR >> 8)) != 0) &&
          (*(char *)&civs[civ2].continent_cities[st.landmass2] == '\0')) {
         st.enemy_offshore = 1;
@@ -2436,12 +2436,12 @@ static void city_process_production_complete_improvement(uptr city,uptr civ,int 
       ((CityWindow *)((i8 *)&city_wnd.window))->draw_production(1);
     }
     if (wonder == WONDER_MANHATTAN) {
-      for (civ2 = 1; (int)civ2 < 8; civ2++) {
+      for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
         value = int_clamp((civs[civ2].reputation + 1) / 2,0,6);
         civs[civ2].reputation = (u8)value;
       }
       if (autoplay.active == 0) {
-        for (civ2 = 1; (int)civ2 < 8; civ2++) {
+        for (civ2 = 1; (int)civ2 < CIV_SLOTS; civ2++) {
           if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0) &&
               ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0)) &&
              (((1 << ((byte)civ2 & 0x1f) & (int)(char)cities[city].known_to) != 0 ||
@@ -2819,7 +2819,7 @@ static int city_process_production_unit(uptr city,uptr civ)
       }
       if (('b' < (char)unit_types[unit_type].attack) &&
          (*(char *)&civs[civ].units_active[unit_type] == 1)) {
-        for (civ3 = 1; civ3 < 8; civ3++) {
+        for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
           civs[civ3].last_contact_turn[civ] = 0xffff;
         }
       }
@@ -2965,7 +2965,7 @@ static void city_process_production_ai_buy(uptr city,uptr civ,int net_shields)
     }
   }
   if ((0x22 < improvement) && (improvement < IMP_FIRST_WONDER)) {
-    for (civ3 = 1; civ3 < 8; civ3++) {
+    for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
       if (((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) &&
          (result = civ_spaceship_exists(civ3), result != 0)) {
         gold_spent = civs[civ].gold >> 7;

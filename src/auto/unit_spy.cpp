@@ -209,7 +209,7 @@ static int spy_city_mission_menu(Dialog &dlg,iptr unit,iptr city,uptr civ,uptr c
   }
   if (((2 < game.multiplayer) && ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0))
      && ((ret = city_has_improvement(city,IMP_PALACE), ret != 0 &&
-         ((*(byte *)(civ * 0x594 + (iptr)((u8 *)&civs + 35) + civ2 * 4) & 1) == 0)))) {
+         ((*(byte *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 35) + civ2 * 4) & 1) == 0)))) {
     option_flags = 0;
     option_id = 7;
     unit2 = (iptr)label_string(label_table.string_ids[0x34a]);
@@ -260,7 +260,7 @@ static int spy_city_mission_embassy(iptr unit,uptr civ,uptr civ2,uint is_spy,uin
   uint *treaty_ptr;
   iptr unit2;
   if ((*(byte *)&civs[civ].treaties[civ2] & TREATY_EMBASSY) == 0) {
-    treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+    treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
     *treaty_ptr = *treaty_ptr | 0x80;
     if ((human_civ[0] == civ) || (human_civ[0] == civ2)) {
       snd_play_effect(SND_SPYSOUND,0,0,0);
@@ -705,7 +705,7 @@ static void spy_city_mission_plant_nuke(iptr unit,iptr city,uptr civ,uptr civ2,u
       if (nuke_roll == 0) {
         text_append((const char *)&str_2_2);
         modifier_table[0xf] = 1;
-        for (civ3 = 1; (int)civ3 < 8; civ3++) {
+        for (civ3 = 1; (int)civ3 < CIV_SLOTS; civ3++) {
           if (civ != civ3) {
             civ_adjust_attitude(civ3,civ,100);
             diplo_set_treaty_flags(civ,civ3,0x2000);
@@ -835,7 +835,7 @@ static int spy_city_mission_incite_revolt(Dialog &dlg,iptr unit,iptr city,uptr c
           diplo_espionage_incident(civ,civ2);
         }
         if (choice == 2) {
-          treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+          treaty_ptr = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
           *treaty_ptr = *treaty_ptr | 0x10;
           cities[city].founder = (byte)civ;
         }
@@ -897,7 +897,7 @@ static void spy_city_mission_chat(iptr unit,uptr civ,uptr civ2,uint is_spy,uint 
   units[unit].aux_timer = morale + (char)(ret % 6);
   units[unit].counter = (byte)civ2;
   units[unit].flags = units[unit].flags | UNITF_SPY_ON_MISSION;
-  treaty_ptr = (uint *)(civ * 0x594 + (iptr)((u8 *)&civs + 32) + civ2 * 4);
+  treaty_ptr = (uint *)(civ * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ2 * 4);
   *treaty_ptr = *treaty_ptr | 0x1000000;
   popup_game_with_sprite(str_chatspystart,&pollution_sprite_block.unit_sprites[unit_type3],8);
 }
@@ -1028,9 +1028,9 @@ static void unit_bribe_transfer(iptr unit,iptr civ,iptr civ2,int bribe_cost)
   i8 new_home;
   if ((game.multiplayer < 3) || (net.host_flag != '\0')) {
     civs[civ].gold -= bribe_cost;
-    unit_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+    unit_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * CIV_SIZE);
     *unit_count_ptr = *unit_count_ptr - 1;
-    unit_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+    unit_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
     *unit_count_ptr = *unit_count_ptr + 1;
     civs[civ].subversion_count++;
     units[unit].owner = (byte)civ;

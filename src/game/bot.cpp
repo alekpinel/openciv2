@@ -328,7 +328,7 @@ static int hot_seat(void)
 static int running_for(int civ)
 {
     const char *command = bot_command;
-    int in_game = game_session_active && (!game.multiplayer || hot_seat()) && human_civ[0] >= 1 && human_civ[0] <= 7;
+    int in_game = game_session_active && (!game.multiplayer || hot_seat()) && human_civ[0] >= 1 && human_civ[0] <= CIV_SLOTS - 1;
     if (state == BOT_OFF) {
         /* (in a game; or in a new game's set-up, --new: its questions) */
         if (!command || !*command || !(in_game || start_setup()))
@@ -367,7 +367,7 @@ EXTERN_C void bot_player(int civ)
 EXTERN_C void bot_note_seat(int seat, int civ)
 {
     setup_seat = seat;
-    if (civ >= 0 && civ < 8)
+    if (civ >= 0 && civ < CIV_SLOTS)
         seat_of_civ[civ] = seat;
 }
 
@@ -606,7 +606,7 @@ static void put_other(std::string &o, int c)
             leaders[x.tribe].civilize, leaders[x.tribe].expand);
         o += ",\"contacts\":[";
         first = 1;
-        for (i = 1; i < 8; i++) {
+        for (i = 1; i < CIV_SLOTS; i++) {
             u32 t2 = x.treaties[i];
             if (i == c || !(game.civs_alive & 1 << i) || !(t2 & TREATY_CONTACT))
                 continue;
@@ -706,17 +706,17 @@ static void log_standings(void)
         return;
     for (i = 0; i < game.num_cities; i++) {
         const City &x = cities[i];
-        if (!x.id || x.owner < 1 || x.owner > 7)
+        if (!x.id || x.owner < 1 || x.owner > CIV_SLOTS - 1)
             continue;
         score[(int)x.owner] += (int)x.size + (signed char)x.happy - (signed char)x.unhappy;
         count[(int)x.owner]++;
     }
     for (i = 0; i < WONDER_COUNT; i++) {
         int c = game.wonder_city[i];
-        if (c >= 0 && c < game.num_cities && cities[c].id && cities[c].owner >= 1 && cities[c].owner <= 7)
+        if (c >= 0 && c < game.num_cities && cities[c].id && cities[c].owner >= 1 && cities[c].owner <= CIV_SLOTS - 1)
             score[(int)cities[c].owner] += 20;
     }
-    for (i = 1; i < 8; i++)
+    for (i = 1; i < CIV_SLOTS; i++)
         if (game.civs_alive >> i & 1)
             put(o, " %d:%d:%d", i, score[i] + civs[i].future_techs * 5, count[i]);
     plat_log("bot: standings %d%s\n", (int)game.turn, o.c_str());
@@ -741,7 +741,7 @@ static void send_turn(const char *type)
     put_civ(o);
     o += ",\"others\":[";
     first = 1;
-    for (c = 1; c < 8; c++) {
+    for (c = 1; c < CIV_SLOTS; c++) {
         u32 t = civs[bot_civ].treaties[c];
         if (c == bot_civ || !(game.civs_alive & 1 << c) || !(t & TREATY_CONTACT))
             continue;
@@ -958,7 +958,7 @@ static int advance_named(const char *name)
 /* The civilization named name (plural or adjective), or -1. */
 static int civ_named(const char *name)
 {
-    for (int c = 1; c < 8; c++)
+    for (int c = 1; c < CIV_SLOTS; c++)
         if (!__strcmpi(civ_name_plural(c), name) || !__strcmpi((const char *)(iptr)civ_get_adjective(c), name))
             return c;
     return -1;
@@ -972,7 +972,7 @@ static void put_ask(std::string &o, const Ask *a)
         put(o, ",\"seat\":%d", setup_seat);
     if (strstr(a->extra, "diplomacy") && diplo_meeting.ai_meeting_active) {
         int other = diplo_eval.attitude_target == bot_civ ? diplo_eval.attitude_civ : diplo_eval.attitude_target;
-        if (other >= 1 && other < 8)
+        if (other >= 1 && other < CIV_SLOTS)
             put(o, ",\"civ\":%d", other);
     }
     if (strstr(a->extra, "gold"))
@@ -1261,10 +1261,10 @@ static void send_game_over(int civ, const char *kind, int reason, int won)
 static void hot_seat_over(int civ, int reason)
 {
     int c, most = 0, player = bot_civ, winner = turn_flags.spaceship_winner_civ;
-    for (c = 1; c < 8; c++)
+    for (c = 1; c < CIV_SLOTS; c++)
         if ((net.hotseat_human_players & 1 << c) && score_of(c) > most)
             most = score_of(c);
-    for (c = 1; c < 8; c++) {
+    for (c = 1; c < CIV_SLOTS; c++) {
         const char *kind = reason == 4 ? "defeat" : reason == 3 ? "conquest" : reason == 5 ? "retired"
                            : c == winner ? "spaceship" : "lost";
         int won = reason == 3 || (reason == 5 ? score_of(c) == most : reason < 3 && c == winner);
@@ -1587,7 +1587,7 @@ static int paradrop(int u, int x, int y)
    the game's questions follow, as a human's talks. */
 static int talk(int civ2)
 {
-    if (civ2 < 1 || civ2 > 7 || civ2 == bot_civ || !(game.civs_alive & 1 << civ2))
+    if (civ2 < 1 || civ2 > CIV_SLOTS - 1 || civ2 == bot_civ || !(game.civs_alive & 1 << civ2))
         return fail("no such civilization");
     if (!(civs[bot_civ].treaties[civ2] & TREATY_CONTACT) && !game.reveal_map &&
         game.wonder_city[WONDER_UNITED_NATIONS] == -1 && !civ_has_wonder(bot_civ, WONDER_MARCO_POLO))

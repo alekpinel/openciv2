@@ -276,7 +276,7 @@ i32 __cdecl dbg_pick_player(int include_barbarians)
   
   Dialog dlg(0x4000);
   dlg.load_text((const char *)&str_debug_2,(const char *)&str_pickplayer,1);
-  for (civ = (uint)(include_barbarians == 0); (int)civ < 8; civ++) {
+  for (civ = (uint)(include_barbarians == 0); (int)civ < CIV_SLOTS; civ++) {
     if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
       text_clear();
       adjective = civ_get_adjective(civ);

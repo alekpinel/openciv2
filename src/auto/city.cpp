@@ -1071,17 +1071,17 @@ uptr __cdecl city_create(int x,int y,int civ)
     cities[city].size = 1;
     if (game.wonder_city[WONDER_APOLLO] < 0) {
       cities[city].known_to = '\0';
-      for (other_civ = 0; other_civ < 8; other_civ++) {
+      for (other_civ = 0; other_civ < CIV_SLOTS; other_civ++) {
         *(i8 *)&cities[city].revealed_size[other_civ] = 0;
       }
     }
     else {
       cities[city].known_to = 0xff;
-      for (other_civ = 0; other_civ < 8; other_civ++) {
+      for (other_civ = 0; other_civ < CIV_SLOTS; other_civ++) {
         *(i8 *)&cities[city].revealed_size[other_civ] = 1;
       }
       tile_set_visible(x,y,0xff,1,1);
-      for (other_civ = 1; other_civ < 8; other_civ++) {
+      for (other_civ = 1; other_civ < CIV_SLOTS; other_civ++) {
         tile_update_known(x,y,other_civ);
       }
     }
@@ -1102,7 +1102,7 @@ uptr __cdecl city_create(int x,int y,int civ)
         }
       }
     }
-    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * CIV_SIZE);
     *build_count = *build_count + 1;
     cities[city].food_box = 0;
     cities[city].shield_box = 0;
@@ -1486,7 +1486,7 @@ void __cdecl city_set_production(int city,int production)
   civ2 = cities[city].owner;
   civ = (int)(char)civ2;
   if ((-1 < cities[city].building) && (cities[city].building < '>')) {
-    build_counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * CIV_SIZE);
     *build_counter = *build_counter - 1;
   }
   if (0x62 < production) {
@@ -1580,7 +1580,7 @@ void __cdecl city_set_production(int city,int production)
          (wonder_group = (improvement - IMP_FIRST_WONDER) / 7, *(char *)&civs[civ].wonders_by_group[wonder_group] == '\0'
          )) {
         all_humans_have = 1;
-        for (civ3 = 1; civ3 < 8; civ3++) {
+        for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
           if ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0) {
             if ((all_humans_have == 0) || (*(char *)&civs[civ3].wonders_by_group[wonder_group] == '\0')) {
               all_humans_have = 0;
@@ -1627,7 +1627,7 @@ void __cdecl city_set_production(int city,int production)
     }
   }
   if ((-1 < cities[city].building) && (cities[city].building < '>')) {
-    build_counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * CIV_SIZE);
     *build_counter = *build_counter + 1;
   }
   return;
@@ -1809,7 +1809,7 @@ i32 __cdecl wonder_is_expired(int wonder)
     expired = 0;
   }
   else {
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       has_advance = civ_has_advance(civ,expiry_advance);
       if (has_advance != 0) {
         expired = 1;
@@ -2040,9 +2040,9 @@ void __cdecl city_incite_transfer(int city,int civ,i32 reason)
           ((y == 0 ||
            (ok = tile_city_owner(units[unit].x,units[unit].y), ok < 0))))))
       {
-        unit_counter = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+        unit_counter = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * CIV_SIZE);
         *unit_counter = *unit_counter - 1;
-        unit_counter = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+        unit_counter = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
         *unit_counter = *unit_counter + 1;
         units[unit].owner = (byte)civ;
         units[unit].home_city = (i8)city;
@@ -4378,7 +4378,7 @@ void __cdecl wonder_apollo_reveal_map(void)
     net_batch_begin();
     for (tile_idx = 0; tile_idx < map.area; tile_idx++) {
       tile_set_visible(x2,y2,0xff,1,1);
-      for (civ_idx = 1; civ_idx < 8; civ_idx++) {
+      for (civ_idx = 1; civ_idx < CIV_SLOTS; civ_idx++) {
         arg_one = 1;
         arg_zero = 0;
         known_civ = civ_idx;
@@ -4395,7 +4395,7 @@ void __cdecl wonder_apollo_reveal_map(void)
     for (city = 0; city < game.num_cities; city++) {
       if (cities[city].id != 0) {
         cities[city].known_to = 0xff;
-        for (civ_idx = 0; civ_idx < 8; civ_idx++) {
+        for (civ_idx = 0; civ_idx < CIV_SLOTS; civ_idx++) {
           *(i8 *)&cities[city].revealed_size[civ_idx] = cities[city].size;
         }
         tile_set_visible(cities[city].x,cities[city].y,0xff,1,1);
@@ -4714,7 +4714,7 @@ static void city_capture_aftermath_shrink(uptr &city,iptr civ,int x2,int y,iptr 
   human_on_continent = 0;
   if (civ == 0) {
     improvement2 = tile_landmass(x2,y);
-    for (civ4 = 1; civ4 < 8; civ4++) {
+    for (civ4 = 1; civ4 < CIV_SLOTS; civ4++) {
       if (((1 << ((byte)civ4 & 0x1f) & (uint)game.human_players) != 0) &&
          (*(char *)&civs[civ4].continent_cities[improvement2] != '\0')) {
         human_on_continent = 1;
@@ -4784,7 +4784,7 @@ static void city_capture_aftermath_announce(uptr city,iptr civ,int x2,int y,iptr
   if ((((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) &&
       ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) == 0)) || (autoplay.active != 0)) {
     if (autoplay.active == 0) {
-      for (civ3 = 1; civ3 < 8; civ3++) {
+      for (civ3 = 1; civ3 < CIV_SLOTS; civ3++) {
         if (((1 << ((byte)civ3 & 0x1f) & (uint)game.civs_alive) != 0) &&
            ((1 << ((byte)civ3 & 0x1f) & (uint)game.human_players) != 0)) {
           if (human_civ[0] == civ3) {
@@ -4940,7 +4940,7 @@ static void city_capture_aftermath_rehome_units(uptr city,iptr civ,int x2,int y,
         cities[city].building = units[unit].type;
       }
     }
-    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * CIV_SIZE);
     *build_count = *build_count + 1;
     city_set_production(city,99);
   }
@@ -5201,20 +5201,20 @@ void __cdecl city_capture_aftermath(uptr city,int civ,int capture_mode)
           }
         }
         if ((1 < (int)founded_count) && ((founded_count & 1) == 0)) {
-          attitude_flags = (uint *)(civ2 * 0x594 + (iptr)((u8 *)&civs + 32) + civ * 4);
+          attitude_flags = (uint *)(civ2 * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ * 4);
           *attitude_flags = *attitude_flags | 0x400000;
         }
       }
     }
     else {
-      attitude_flags = (uint *)(civ2 * 0x594 + (iptr)((u8 *)&civs + 32) + civ * 4);
+      attitude_flags = (uint *)(civ2 * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ * 4);
       *attitude_flags = *attitude_flags | 0x400000;
     }
   }
   diplo_clear_treaty_flags(civ,civ2,0x800);
   if ((((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) == 0) &&
       (14 < cities[city].size)) && (was_founder == 0)) {
-    attitude_flags = (uint *)(civ2 * 0x594 + (iptr)((u8 *)&civs + 32) + civ * 4);
+    attitude_flags = (uint *)(civ2 * CIV_SIZE + (iptr)((u8 *)&civs + 32) + civ * 4);
     *attitude_flags = *attitude_flags | 0x10;
   }
   city4 = -1;
@@ -5260,7 +5260,7 @@ void __cdecl city_capture_aftermath(uptr city,int civ,int capture_mode)
   cities[city].shield_box = 0;
   cities[city].flags = cities[city].flags & 0xffffffc4;
   if (-1 < cities[city].building) {
-    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ2 * 0x594);
+    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ2 * CIV_SIZE);
     *build_count = *build_count - 1;
   }
   if (was_founder == 0) {

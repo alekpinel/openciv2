@@ -120,7 +120,7 @@ struct road_sprites_block {
     i32 unit_shield_y_offsets[64];  /* 00642b48 */
     i32 unit_shield_x_offsets[64];  /* 00642c48 */
     Sprite citizen_sprites[4][11];  /* 00642d48: by era */
-    Sprite civ_portrait_sprites[8];  /* 00643798 */
+    Sprite civ_portrait_sprites[CIV_SLOTS];  /* 00643798 */
     i32 city_size_box_x_offsets[48];  /* 00643978 */
     i32 city_label_y_offsets[48];  /* 00643a38 */
 };
@@ -136,7 +136,7 @@ extern struct tutorial_icon_sprite_block tutorial_icon_sprite_block;
 #pragma pack(push, 1)
 struct editor_tile_backdrop_sprite_block {
     u8 editor_tile_backdrop_sprite[64];  /* 006442b8 */
-    Sprite civ_flag_sprites[8][2];  /* 006442f8: by colour, light and dark */
+    Sprite civ_flag_sprites[CIV_SLOTS][2];  /* 006442f8: by colour, light and dark */
 };
 #pragma pack(pop)
 extern struct editor_tile_backdrop_sprite_block editor_tile_backdrop_sprite_block;
@@ -256,7 +256,7 @@ struct civ_primary_colors_block {
             i8 civ_secondary_colors[4];  /* 00655360 */
             i8 leader_flags_table[116];  /* 00655364 */
         };
-        CivColors civ_colors[8];  /* 00655358 */
+        CivColors civ_colors[CIV_SLOTS];  /* 00655358 */
     };
 };
 #pragma pack(pop)

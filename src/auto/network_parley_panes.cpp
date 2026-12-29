@@ -1255,7 +1255,7 @@ void ParleyWindow::build_civ_list(RECT *rect,int side)
   field[1] = '\0';
   field[2] = '\0';
   field[3] = '\0';
-  for (other_civ = 1; (int)other_civ < 8; other_civ++) {
+  for (other_civ = 1; (int)other_civ < CIV_SLOTS; other_civ++) {
     if (((human_civ[0] != other_civ) && (this->other_civ != other_civ)) &&
        ((all_contact != 0 || ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_CONTACT) != 0))))
     {
@@ -1892,7 +1892,7 @@ void ParleyWindow::add_chat_pane(u32 side_x)
   tmp = rect_width((RECT *)&panel_left);
   col_width = (tmp + panel_layout.margin_x * -2) / 2;
   shown_civ_count = 0;
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     if (((human_civ[0] == civ) ||
         ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) == 0)) ||
        (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0 ||
@@ -2553,7 +2553,7 @@ void ParleyWindow::add_status_pane(int side,u32 side_x)
   if ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_ALLIANCE) == 0) {
     if ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_PEACE) == 0) {
       if ((*(byte *)&civs[human_civ[0]].treaties[other_civ] & TREATY_CEASEFIRE) == 0) {
-        if ((*(byte *)(human_civ[0] * 0x594 + (iptr)((u8 *)&civs + 33) + other_civ * 4) & 0x20) == 0) {
+        if ((*(byte *)(human_civ[0] * CIV_SIZE + (iptr)((u8 *)&civs + 33) + other_civ * 4) & 0x20) == 0) {
           label = (iptr)(label_string(label_table.string_ids[0x2fb]));
           text_append((const char *)label);
         }

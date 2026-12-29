@@ -209,7 +209,7 @@ int __cdecl game_main_menu_loop(void)
     prefs_load_civ2dat();
     setup_clear_start_positions();
     ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
-    for (civ = 0; civ < 8; civ++) {
+    for (civ = 0; civ < CIV_SLOTS; civ++) {
       civ_refresh_ai_goals(civ);
       civ_reset_standing_goals(civ);
     }
@@ -413,9 +413,9 @@ void __cdecl game_session_begin(void)
     net_batch_flush();
   }
   if ((game.multiplayer != '\0') && ((mp_options.show_human_starts != 0 || (game.difficulty == DIFF_CHIEFTAIN)))) {
-    for (x2 = 0; (int)x2 < 8; x2++) {
+    for (x2 = 0; (int)x2 < CIV_SLOTS; x2++) {
       if ((1 << ((byte)x2 & 0x1f) & (uint)game.human_players) != 0) {
-        for (y2 = 0; (int)y2 < 8; y2++) {
+        for (y2 = 0; (int)y2 < CIV_SLOTS; y2++) {
           if ((1 << ((byte)y2 & 0x1f) & (uint)game.human_players) != 0) {
             diplo_set_treaty_flags(x2,y2,1);
           }
@@ -528,7 +528,7 @@ void __cdecl game_main(void)
       net.loaded_file_kind = 0;
       net.loaded_file_name[0] = 0;
       net.loaded_file_subdir[0] = 0;
-      for (unit = 0; unit < 8; unit++) {
+      for (unit = 0; unit < CIV_SLOTS; unit++) {
         net.casualty_counts[unit] = 0;
         net.casualty_reported_counts[unit] = 0;
         net.casualty_log_first[unit] = 0;
@@ -646,7 +646,7 @@ void __cdecl game_main(void)
           log_file.write(chat.log_buffer,log_len);
           log_file.map_close();
         }
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < CIV_SLOTS; i++) {
           chat_wnd_block.send_to_civs[i] = 0;
           chat_wnd_block.muted_civs[i] = 0;
         }
@@ -758,7 +758,7 @@ i32 __cdecl game_profile_popup(int is_join)
   str_clear((char *)&text_args.profile_count);
   count = 0;
   slot_masks[9] = (uint)game.civs_alive;
-  for (i = 1; slot_masks[9] = (int)slot_masks[9] >> 1, i < 8; i++) {
+  for (i = 1; slot_masks[9] = (int)slot_masks[9] >> 1, i < CIV_SLOTS; i++) {
     if ((slot_masks[9] & 1) != 0) {
       count++;
     }
@@ -777,7 +777,7 @@ i32 __cdecl game_profile_popup(int is_join)
   }
   count = 0;
   slot_masks[9] = human_mask;
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     if ((slot_masks[9] & 1) != 0) {
       count++;
     }
@@ -1618,14 +1618,14 @@ void __cdecl game_advance_turn(int civ)
   units_reset_for_turn(civ);
   level = (uint)game.difficulty;
   if ((int)game.turn % (int)((level + 1) * 0xc) == 0) {
-    for (civ2 = 0; civ2 < 8; civ2++) {
+    for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
       if (((((int)game.turn % (int)((level + 1) * 0x18) == 0) ||
            (result = civ_has_wonder(civ2,WONDER_EIFFEL_TOWER), result != 0)) &&
           ((1 < civs[civ2].reputation || (result = civ_has_wonder(civ2,WONDER_EIFFEL_TOWER), result != 0)
            ))) && (civs[civ2].reputation != '\0')) {
         civs[civ2].reputation += 0xff;
         if ((1 << ((byte)civ2 & 0x1f) & (uint)game.human_players) != 0) {
-          for (civ3 = 0; civ3 < 8; civ3++) {
+          for (civ3 = 0; civ3 < CIV_SLOTS; civ3++) {
             value = int_clamp(civs[civ3].reputation_credit[civ2],0,
                                        (uint)civs[civ2].reputation);
             civs[civ3].reputation_credit[civ2] = (char)value;
@@ -1694,7 +1694,7 @@ void __cdecl game_advance_turn(int civ)
       else {
         net_send_message(NM_END_SEQUENCE,net.net_slots[net.net_civ_slots[civ2]].id,
                            game.game_flags,1,turn_flags.spaceship_winner_civ,0,0,0,0,0);
-        for (other_civ = 1; other_civ < 8; other_civ++) {
+        for (other_civ = 1; other_civ < CIV_SLOTS; other_civ++) {
           if ((((1 << ((byte)other_civ & 0x1f) &
                 (uint)(game.civs_alive & game.human_players) & 1 << ((byte)other_civ & 0x1f)) != 0)
               && (human_civ[0] != other_civ)) && (other_civ != civ2)) {
@@ -1962,7 +1962,7 @@ void __cdecl game_player_move_loop(void)
   player_turn_active = 1;
   turn_flags.tutorial_hint_shown_this_turn = 0;
   if ((2 < game.multiplayer) && (net.host_flag == '\0')) {
-    for (slot = 0; slot < 8; slot++) {
+    for (slot = 0; slot < CIV_SLOTS; slot++) {
       if (((net_meet_pending_flags[slot] != 0) &&
           (net_meet_pending_flags[slot] = 0,
           ((uint)game.civs_alive & 1 << ((i8)net_meet_pending_flags[slot] & 0x1f)) != 0)) &&
@@ -2077,7 +2077,7 @@ void __cdecl game_calc_human_wonder_range(void)
   for (group = 0; group < 4; group++) {
     map_views_block.human_wonders_by_group_max[group] = 0;
     map_views_block.human_wonders_by_group_min[group] = 99;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
         count = civs[civ].wonders_by_group[group];
         if (count <= (byte)map_views_block.human_wonders_by_group_max[group]) {
@@ -2445,7 +2445,7 @@ void __cdecl game_play_loop(void)
       ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->check_random_turn((int)game.turn);
       ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->check_received_tech();
     }
-    for (civ = 0; (turn_loop.active != '\0' && ((int)civ < 8)); civ++) {
+    for (civ = 0; (turn_loop.active != '\0' && ((int)civ < CIV_SLOTS)); civ++) {
       if (((int)(uint)(*(byte *)&turn_loop.resume_civ) <= (int)civ) &&
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) {
         game.turn_civ = (byte)civ;
@@ -2605,7 +2605,7 @@ i32 __cdecl game_mp_client_turn_loop(void)
   slot_civ = net.net_slots[0].civ;
   name_str = civ_name_plural(net.net_slots[0].civ);
   dbg_logf_str_int((const char *)&str_server_s_d,(const char *)name_str,slot_civ);
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     if (((net.net_slots[net.net_civ_slots[civ]].id != 0) &&
         ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) &&
        ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) {
@@ -3018,7 +3018,7 @@ void __cdecl game_mp_host_turn_loop(i32 force_process)
   host_civ = human_civ[0];
   name_str = civ_name_plural(human_civ[0]);
   dbg_logf_str_int((const char *)&str_server_s_d_2,(const char *)name_str,host_civ);
-  for (civ = 1; (int)civ < 8; civ++) {
+  for (civ = 1; (int)civ < CIV_SLOTS; civ++) {
     if (((human_civ[0] != civ) &&
         ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) &&
        ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) {
@@ -3089,7 +3089,7 @@ void __cdecl game_mp_host_turn_loop(i32 force_process)
       net_send_state_diff(0xff,2,0,0,0);
       XD_FlushSendBuffer(5000);
     }
-    for (civ = 0; (turn_loop.active != '\0' && ((int)civ < 8)); civ++) {
+    for (civ = 0; (turn_loop.active != '\0' && ((int)civ < CIV_SLOTS)); civ++) {
       game.human_players = (net.pending_human_players | game.human_players) & (byte)civ_saved_cursor_x_block.net_claimed_civs_mask;
       net.pending_human_players = 0;
       human_civ[0] = net.net_slots[net.local_slot].civ;
@@ -3188,7 +3188,7 @@ void __cdecl game_balance_start_positions(void)
   }
   x3 = (int)map.width >> 1;
   y3 = (int)map.height >> 1;
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     found_unit = unit_find_nearest(x3,y3,civ,-1);
     start_units[civ] = found_unit;
     if (-1 < found_unit) {
@@ -3199,7 +3199,7 @@ void __cdecl game_balance_start_positions(void)
     }
   }
   max_score = 0;
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     unit = start_units[civ];
     if (-1 < unit) {
       x3 = (int)units[unit].x;
@@ -3208,7 +3208,7 @@ void __cdecl game_balance_start_positions(void)
       landmass2 = int_clamp(landmass2,0,0x3f);
       score = 0;
       min_dist = 999;
-      for (other_civ = 1; other_civ < 8; other_civ++) {
+      for (other_civ = 1; other_civ < CIV_SLOTS; other_civ++) {
         unit = start_units[other_civ];
         if ((-1 < unit) && (civ != other_civ)) {
           x2 = (int)units[unit].x;
@@ -3282,7 +3282,7 @@ void __cdecl game_balance_start_positions(void)
       civ_scores[civ] = score;
     }
   }
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     unit = start_units[civ];
     if (-1 < unit) {
       if (((3 < max_score - civ_scores[civ]) ||
@@ -3348,7 +3348,7 @@ void __cdecl game_accelerated_start(int extra_level)
   int best_score;
   int site_score;
   
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     start_y2[civ] = -1;
     start_x2[civ] = start_y2[civ];
   }
@@ -3560,7 +3560,7 @@ void __cdecl game_init_new(void)
   
   scenario_reset_params();
   destroyed_civs_clear();
-  for (leader = 0; leader < 8; leader++) {
+  for (leader = 0; leader < CIV_SLOTS; leader++) {
     civ_primary_colors_block.civ_colors[leader].flags = 0;
   }
   for (leader = 0; leader < 0x15; leader++) {
@@ -3600,7 +3600,7 @@ void __cdecl game_init_new(void)
   for (leader = 0; leader < 0x1c; leader++) {
     game.wonder_city[leader] = -1;
   }
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     civ_reset_spaceship(civ);
     civs[civ].num_cities = 0;
     civ_unit_counts_block.civ_unit_totals[civ] = 0;
@@ -3620,11 +3620,11 @@ void __cdecl game_init_new(void)
   value = _rand();
   game.next_history_turn = (i16)(value % 0x32);
   for (leader = 0; leader < 0x96; leader++) {
-    for (j = 0; j < 8; j++) {
+    for (j = 0; j < CIV_SLOTS; j++) {
       power_graph_history_block.power_graph_history[leader][j] = 0;
     }
   }
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     civ_create(civ);
   }
   game.civs_at_start = game.civs_alive;
@@ -3643,7 +3643,7 @@ void __cdecl game_init_new(void)
     }
   }
   else {
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
         civs[civ].science_rate = 6;
         civs[civ].tax_rate = 4;

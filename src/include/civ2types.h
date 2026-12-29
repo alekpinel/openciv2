@@ -30,6 +30,12 @@ typedef unsigned int uptr;
 #endif
 
 /* Records saved to disk are byte-packed (the original used 1-byte packing). */
+/* The civilizations of a game, the barbarians (0) among them: every table with
+ * one entry for each has this many, every loop over them ends here.  (The
+ * eight directions, map views and landmass bits are other eights.) */
+#define CIV_SLOTS 8
+#define CIV_SIZE ((int)sizeof(Civ))     /* the bytes from one civs[] record to the next */
+
 #pragma pack(push, 1)
 
 /* One unit (0x20 bytes; 2048 slots, saved verbatim). */
@@ -67,7 +73,7 @@ typedef struct City {
     i8 founder;             /* 0x0a civilization that founded it */
     u8 turns_captured;      /* 0x0b */
     u8 known_to;            /* 0x0c persistent discovery mask, not current tile visibility */
-    u8 revealed_size[8];    /* 0x0d size as last seen by each civilization */
+    u8 revealed_size[CIV_SLOTS];    /* 0x0d size as last seen by each civilization */
     u8 field_15;
     u32 specialists;        /* 0x16 two bits per specialist */
     i16 food_box;           /* 0x1a */
@@ -460,10 +466,10 @@ typedef struct Civ {
     union { i16 field_1c; i16 subversion_count; };                   /* 0x01c +1 when a unit changes owner for gold (net handler net_process_messages); AI gold logic */
     u8 reputation;                  /* 0x01e 0 spotless .. 7; incremented when a treaty is broken */
     union { i8 field_1f; i8 diplo_request_count; };                    /* 0x01f diplomacy counter: +1/+2 per request granted, AI refuses above 4 */
-    u32 treaties[8];                /* 0x020 relationship flags toward each civ (contact, peace, alliance, war, ...) */
-    u8 attitude[8];                 /* 0x040 AI attitude toward each civ (0..100) */
-    union { i8 field_48[8]; i8 reputation_credit[8]; };                 /* 0x048 per-civ incident counter (diplo_declare_war), signed */
-    union { u8 field_50[8]; u8 aggression_counter[8]; };                 /* 0x050 per-civ counter updated by combat (unit_resolve_attack), reset at > 9 */
+    u32 treaties[CIV_SLOTS];                /* 0x020 relationship flags toward each civ (contact, peace, alliance, war, ...) */
+    u8 attitude[CIV_SLOTS];                 /* 0x040 AI attitude toward each civ (0..100) */
+    union { i8 field_48[CIV_SLOTS]; i8 reputation_credit[CIV_SLOTS]; };                 /* 0x048 per-civ incident counter (diplo_declare_war), signed */
+    union { u8 field_50[CIV_SLOTS]; u8 aggression_counter[CIV_SLOTS]; };                 /* 0x050 per-civ counter updated by combat (unit_resolve_attack), reset at > 9 */
     u8 advances[13];                /* 0x058 bit per advance (100 bits), see civ_has_advance */
     u8 pad_65;                      /* 0x065 */
     i16 num_military_units;         /* 0x066 units with role < 5 (census ai_civ_turn_assess) */
@@ -486,7 +492,7 @@ typedef struct Civ {
     u8 continent_policy[64];        /* 0x392 AI posture per landmass (0..5) */
     union { i16 field_3d2; i16 best_shield_surplus; };                  /* 0x3d2 zeroed each turn (civ_process_cities_turn), compared in city_choose_production */
     i16 government_score[7];        /* 0x3d4 AI preference for each government, accumulated over cities */
-    i16 last_contact_turn[8];       /* 0x3e2 directed contact/cooldown turn; -1 unset, may be advanced into the future */
+    i16 last_contact_turn[CIV_SLOTS];       /* 0x3e2 directed contact/cooldown turn; -1 unset, may be advanced into the future */
     u8 leader_portrait;             /* 0x3f2 tribe index, +21 if the leader is female */
     u8 throne_room[10];             /* 0x3f3 throne-room piece levels; [8] is a bitmask */
     u8 pad_3fd;                     /* 0x3fd */
@@ -554,8 +560,8 @@ typedef struct GameState {
     i16 next_history_turn;          /* 0x136 turn of the next historians' report */
     union { u8 field_138; u8 best_human_rank; };                   /* 0x138 power rank of the best-ranked human civ (see header note) */
     union { u8 field_139; u8 worst_human_rank; };                   /* 0x139 power rank of the worst-ranked human civ (see header note) */
-    u8 power_rank[8];               /* 0x13a rank of each civ (7 = strongest) */
-    u8 civ_by_rank[8];              /* 0x142 civ at each rank; [7] = strongest civ */
+    u8 power_rank[CIV_SLOTS];               /* 0x13a rank of each civ (7 = strongest) */
+    u8 civ_by_rank[CIV_SLOTS];              /* 0x142 civ at each rank; [7] = strongest civ */
 } GameState;
 
 /* Sound mixer (sound.cpp).  32-bit layout: the original keeps pointers and

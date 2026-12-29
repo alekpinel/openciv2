@@ -16,7 +16,7 @@ i32 __cdecl setup_hotseat_game(void)
   Dialog dlg(0x4000);
   palette.init();
   ON_SCOPE_EXIT(palette.destroy());
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     civ_view.intro_shown[i] = 0;
   }
   civ_saved_cursor_x_block.mp_turn_time_limit_ms = 0;
@@ -497,7 +497,7 @@ int __cdecl setup_start_scenario(void)
       if (choice < 0) continue;
     }
     dlg.Dialog::reset(1);
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
         text_clear();
         name2 = civ_name_plural(civ);
@@ -621,7 +621,7 @@ i32 __cdecl load_game_pick_civ(int title_offset)
     dlg.Dialog::reset(1);
     dialog_prepend_title_label(&dlg,title_offset + 0x25e);
     option_idx = 0;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
         text_clear();
         name2 = civ_name_plural(civ);
@@ -905,7 +905,7 @@ static void setup_net_reset_game(int first_pass,GamePalette *palette)
     main_frame_wnd_block.main_frame_wnd.set_bg_color(0x9e);
     win_dispatch_all_paints();
   }
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     civ_view.intro_shown[i] = 0;
     civ_saved_cursor_x_block.net_player_setup_table[i][0] = 0;
   }
@@ -2805,7 +2805,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
           dlg.Dialog::reset(1);
           dialog_prepend_title_label(&dlg,player_idx + 0x25e);
           has_default = 0;
-          for (civ = 1; (int)civ < 8; civ++) {
+          for (civ = 1; (int)civ < CIV_SLOTS; civ++) {
             if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
               text_clear();
               str = civ_name_plural(civ);
@@ -3011,7 +3011,7 @@ int __cdecl setup_choose_hotseat_players(void)
   }
   else {
     num_players = 0;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
         num_players++;
       }
@@ -3054,7 +3054,7 @@ void __cdecl game_join_dialog(void)
   alive_count = 0;
   ai_count = 0;
   human_count = 0;
-  for (civ = 1; civ < 8; civ++) {
+  for (civ = 1; civ < CIV_SLOTS; civ++) {
     if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
       alive_count++;
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) {
@@ -3109,7 +3109,7 @@ void __cdecl setup_choose_opponents(int num_humans)
   
   Dialog dlg(0x4000);
   game.civs_alive = game.human_players | 1;
-  for (leader = 1; leader < 8; leader++) {
+  for (leader = 1; leader < CIV_SLOTS; leader++) {
     if ((1 << ((byte)leader & 0x1f) & (uint)game.human_players) == 0) {
       if (leaders[leader].leader_name < 1) {
         leaders[leader].leader_name = ~leaders[leader].leader_name + 1;
@@ -3145,7 +3145,7 @@ void __cdecl setup_choose_opponents(int num_humans)
   }
   if (setup_dlg.select_opponents != 0) {
     opponent_num = 0;
-    for (civ = 1; civ < 8; civ++) {
+    for (civ = 1; civ < CIV_SLOTS; civ++) {
       if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) &&
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) {
         opponent_num++;
@@ -3213,7 +3213,7 @@ i32 __cdecl setup_join_pick_civ(int player_idx)
     dlg.Dialog::reset(1);
     dialog_prepend_title_label(&dlg,player_idx + 0x25f);
     opt_idx = 0;
-    for (civ2 = 1; civ2 < 8; civ2++) {
+    for (civ2 = 1; civ2 < CIV_SLOTS; civ2++) {
       if ((1 << ((byte)civ2 & 0x1f) & (uint)game.civs_alive) != 0) {
         text_clear();
         str = civ_name_plural(civ2);
@@ -3696,7 +3696,7 @@ i32 __cdecl setup_pbem_game(void)
   int num_players;
   
   Dialog dialog2(0x4000);
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < CIV_SLOTS; i++) {
     civ_view.intro_shown[i] = 0;
     civ_saved_cursor_x_block.civ_email_addresses[i][0] = 0;
   }

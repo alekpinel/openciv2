@@ -244,7 +244,7 @@ void __cdecl sprite_sheet_save_cities(void)
   x2 = 1;
   flag_y = 0x1a9;
   flag_dark_y = 0x1c0;
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     key_color = editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][0].get_key_color();
     fill_color = (uint)key_color;
     height = editor_tile_backdrop_sprite_block.civ_flag_sprites[civ][0].height();

@@ -121,10 +121,10 @@ void __cdecl tribe_editor_load_tables(void)
   
   for (leader = 0; leader < 0x15; leader++) {
     civ = 1;
-    while ((civ < 8 && (civs[civ].tribe != leader))) {
+    while ((civ < CIV_SLOTS && (civs[civ].tribe != leader))) {
       civ++;
     }
-    if (civ < 8) {
+    if (civ < CIV_SLOTS) {
       max_len = 0x18;
       text = civ_name_plural(civ);
       _strncpy(editor_text_dlg_wnd_block.editor_item_name_recs[leader + 0x2a],text,max_len);
@@ -197,10 +197,10 @@ void __cdecl tribe_editor_apply_tables(void)
   
   for (leader = 0; leader < 0x15; leader++) {
     civ = 1;
-    while ((civ < 8 && (civs[civ].tribe != leader))) {
+    while ((civ < CIV_SLOTS && (civs[civ].tribe != leader))) {
       civ++;
     }
-    if (civ < 8) {
+    if (civ < CIV_SLOTS) {
       civ_names[civ].city_style = (i16)editor_text_dlg_wnd_block.editor_item_recs[leader].values[0];
     }
     leaders[leader].city_style = (i16)editor_text_dlg_wnd_block.editor_item_recs[leader].values[0];
@@ -1207,10 +1207,10 @@ i32 __cdecl tribe_editor_update_city_file(void)
             if ((line[0] == '@') && (rc = __strnicmp((line + 1),((i8 *)&city_file_stop_str),4), rc != 0)) {
               for (leader = 0; leader < 0x15; leader++) {
                 civ = 1;
-                while ((civ < 8 && (civs[civ].tribe != leader))) {
+                while ((civ < CIV_SLOTS && (civs[civ].tribe != leader))) {
                   civ++;
                 }
-                if (civ < 8) {
+                if (civ < CIV_SLOTS) {
                   tribe_str = civ_names[civ].tribe_name;
                 }
                 else {

@@ -181,11 +181,11 @@ static int net_popup_args_valid(const NetMsg *msg,uint size)
   arg_b = msg->args[4];
   switch(kind) {
   case 0xb: case 0xe: case 0x17: case 0x3d: case 0x57: case 0x5a:   /* a civ */
-    return (uint)arg_a < 8;
+    return (uint)arg_a < CIV_SLOTS;
   case 0x23: case 0x24:                                             /* a civ and a unit */
-    return (uint)arg_a < 8 && (uint)arg_b < 0x800;
+    return (uint)arg_a < CIV_SLOTS && (uint)arg_b < 0x800;
   case 0x1b: case 0x1c: case 0x1d: case 0x1e:                       /* a civ and a city */
-    return (uint)arg_a < 8 && (uint)arg_b < 0x100;
+    return (uint)arg_a < CIV_SLOTS && (uint)arg_b < 0x100;
   case 2: case 0xf: case 0x10: case 0x15: case 0x1f: case 0x20: case 0x22: case 0x25:
   case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x33: case 0x34: case 0x4e: case 0x51:
   case 0x52: case 0x5f: case 0x60: case 0x61:                       /* a unit */
@@ -196,7 +196,7 @@ static int net_popup_args_valid(const NetMsg *msg,uint size)
   case 0x4a: case 0x4b: case 0x4c:                                  /* an improvement or wonder */
     return (uint)arg_a < 0x43;
   case 0x59:                                                        /* an improvement and a civ */
-    return (uint)arg_a < 0x43 && (uint)arg_b < 8;
+    return (uint)arg_a < 0x43 && (uint)arg_b < CIV_SLOTS;
   case 0x47:                                                        /* a wonder, else an improvement */
     return arg_a < 0 ? (uint)arg_b < 0x43 : arg_a < 0x1c;
   case 0x4d:                                                        /* an advance and a wonder */
@@ -293,7 +293,7 @@ static int net_message_body_valid(const void *data,uint size,int type)
     return memchr(((const NetPlayerNodeMsg *)data)->slot.name,0,0x20) != 0;
   case NM_PLAYER_INFO: {   /* BF-171, BF-249: net_host_register_player_civ */
     const NetPlayerInfoMsg *info = (const NetPlayerInfoMsg *)data;
-    if ((uint)info->civ >= 8 || (uint)info->leader_index >= 0x15 || (uint)info->gender >= 2 ||
+    if ((uint)info->civ >= CIV_SLOTS || (uint)info->leader_index >= 0x15 || (uint)info->gender >= 2 ||
         (uint)info->city_style >= 4 ||
         !memchr(info->leader_name,0,sizeof info->leader_name) ||
         !memchr(info->tribe_name,0,sizeof info->tribe_name) ||
@@ -308,7 +308,7 @@ static int net_message_body_valid(const void *data,uint size,int type)
     return 1;
   }
   case NM_START_WHOSE_TURN:   /* BF-203, BF-278 */
-    return (uint)((const NetWhoseTurnMsg *)data)->civ < 8;
+    return (uint)((const NetWhoseTurnMsg *)data)->civ < CIV_SLOTS;
   case NM_CIVILIZE: case NM_IMPROVE: case NM_ENDWONDER: case NM_UNITS: case NM_TERRAIN:
     return net_rule_table_valid(type,body);
   case NM_DIFFERENCE_ENGINE:
@@ -342,7 +342,7 @@ static int net_message_body_valid(const void *data,uint size,int type)
       }
       if (record[0] == 7) {   /* known_set: x, y, bits, civ (its map of what the civ knows) */
         memcpy(record,body + pos + 16,4);
-        if ((uint)record[0] >= 8) {
+        if ((uint)record[0] >= CIV_SLOTS) {
           return 0;
         }
       }
@@ -359,16 +359,16 @@ static int net_message_body_valid(const void *data,uint size,int type)
   case NM_QUIT_REQUEST: case NM_KILL_OR_QUIT: case NM_NEW_CIV: case NM_LOCK_MAP: case NM_UNLOCK_MAP:
   case NM_LOCK_MAP_ACK: case NM_UNLOCK_MAP_ACK: case NM_LOCK_MAP_SYNC: case NM_PRODUCTION_COMPLETE:
   case NM_HUMAN_MOVE_COMPLETE: case NM_TURN_FINISHED:
-    return (uint)msg->args[0] < 8;
+    return (uint)msg->args[0] < CIV_SLOTS;
   case NM_KILL_CIV:   /* the conqueror may be -1 */
-    return (uint)msg->args[0] < 8 && -1 <= msg->args[1] && msg->args[1] < 8;
+    return (uint)msg->args[0] < CIV_SLOTS && -1 <= msg->args[1] && msg->args[1] < CIV_SLOTS;
   case NM_SET_ATTITUDE: case NM_DO_AIPARLEY: case NM_POLITICAL_VIOLATIONS:
   case NM_POLITICAL_ATTITUDE: case NM_PRETEXT:
-    return (uint)msg->args[0] < 8 && (uint)msg->args[1] < 8;
+    return (uint)msg->args[0] < CIV_SLOTS && (uint)msg->args[1] < CIV_SLOTS;
   case NM_CREATE_CITY:   /* x, y, owner */
-    return (uint)msg->args[2] < 8;
+    return (uint)msg->args[2] < CIV_SLOTS;
   case NM_CREATE_UNIT:   /* type, owner, x, y */
-    return (uint)msg->args[0] < 0x3e && (uint)msg->args[1] < 8;
+    return (uint)msg->args[0] < 0x3e && (uint)msg->args[1] < CIV_SLOTS;
   case NM_DELETE_CITY:   /* city_delete ignores negatives */
     return msg->args[0] < 0x100;
   case NM_CITY_DELETED:   /* BF-233: the city record copied into cities[] */
@@ -386,25 +386,25 @@ static int net_message_body_valid(const void *data,uint size,int type)
   case NM_STACK_SHIP: case NM_DELETE_SAFELY: case NM_DELETE_VISIBLY:
     return (uint)msg->args[0] < 0x800;
   case NM_ACQUIRE_WONDER:   /* civ, city, wonder, cost, improvement */
-    return (uint)msg->args[0] < 8 && (uint)msg->args[1] < 0x100 && (uint)msg->args[2] < 0x1c &&
+    return (uint)msg->args[0] < CIV_SLOTS && (uint)msg->args[1] < 0x100 && (uint)msg->args[2] < 0x1c &&
            (uint)msg->args[4] < 0x43;
   case NM_REALTIME_STACKER:   /* civ, the seeing civ (-1: none; only a bit of it is used), unit */
-    return (uint)msg->args[0] < 8 && (uint)msg->args[2] < 0x800;
+    return (uint)msg->args[0] < CIV_SLOTS && (uint)msg->args[2] < 0x800;
   case NM_BRIBED_UNIT:   /* unit, new owner */
-    return (uint)msg->args[0] < 0x800 && (uint)msg->args[1] < 8;
+    return (uint)msg->args[0] < 0x800 && (uint)msg->args[1] < CIV_SLOTS;
   case NM_DEATH_STACK:   /* the unit lost and its killer */
     return (uint)msg->args[0] < 0x800 && (uint)msg->args[1] < 0x800;
   case NM_SET_CIV:   /* civ_give_advance: civ, advance, from whom (< 0: none) */
-    return (uint)msg->args[0] < 8 && (uint)msg->args[1] < 100 && msg->args[2] < 8;
+    return (uint)msg->args[0] < CIV_SLOTS && (uint)msg->args[1] < 100 && msg->args[2] < CIV_SLOTS;
   case NM_ASK_ALLY:   /* diplo_ally_demand_help: the ally, its enemy */
-    return (uint)msg->args[0] < 8 && (uint)msg->args[1] < 8;
+    return (uint)msg->args[0] < CIV_SLOTS && (uint)msg->args[1] < CIV_SLOTS;
   case NM_SLIDE_PIECE:   /* unit, x, y, direction (-1: a paradrop with none), then the unit's record */
     return (uint)msg->args[0] < 0x800 && -1 <= msg->args[3] && msg->args[3] < 8 &&
            body[6] < 0x3e && body[7] < 8;
   case NM_CITYWIN_CHECK_UNIT:   /* a unit (< 0: none), x, y */
     return msg->args[0] < 0x800;
   case NM_FEAT_LOC_SET:   /* known_set: x, y, bits, civ (the coordinates where it is applied) */
-    return (uint)msg->args[3] < 8;
+    return (uint)msg->args[3] < CIV_SLOTS;
   }
   return 1;
 }
@@ -451,7 +451,7 @@ static int net_received_message_valid(const void *data,uint size)
       return 0;
     }
     const NetMsg *msg = (const NetMsg *)data;
-    if ((uint)msg->args[0] >= 8 || (uint)msg->args[1] >= 8 ||
+    if ((uint)msg->args[0] >= CIV_SLOTS || (uint)msg->args[1] >= CIV_SLOTS ||
         !memchr((const char *)data + sizeof(NetMsg),0,size - sizeof(NetMsg))) {
       return 0;
     }
@@ -1540,9 +1540,9 @@ void NetSession::recv_unit_bribed(int *msg,MsgArgs &a)
   unit5 = a.unit;
   civ = units[a.unit].owner;
   civs[a.civ3].gold -= a.unit3;
-  type_count = (char *)(units[a.unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+  type_count = (char *)(units[a.unit].type + (iptr)((u8 *)&civs + 216) + civ * CIV_SIZE);
   *type_count = *type_count - 1;
-  type_count = (char *)(units[a.unit].type + (iptr)((u8 *)&civs + 216) + a.civ3 * 0x594);
+  type_count = (char *)(units[a.unit].type + (iptr)((u8 *)&civs + 216) + a.civ3 * CIV_SIZE);
   *type_count = *type_count + 1;
   civs[a.civ3].subversion_count++;
   new_owner = (i8)a.civ3;

@@ -156,13 +156,13 @@ static void unit_move_dir_expel_notify(iptr unit2,uptr civ,uptr civ2,byte civ3)
                          ((rnd ^ sign) - sign & 3 ^ sign) - sign);
     }
     else if ((*(byte *)&civs[civ2].treaties[civ] & TREATY_HOSTILE_INTENT) == 0) {
-      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
       *treaty = *treaty | 0x20;
     }
     else {
-      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
       *treaty = *treaty & 0xffffffd9;
-      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * 0x594);
+      treaty = (uint *)(civ * 4 + (iptr)((u8 *)&civs + 32) + civ2 * CIV_SIZE);
       *treaty = *treaty | 0x40;
     }
   }
@@ -281,7 +281,7 @@ static void unit_move_dir_viewers(iptr unit,uptr civ,iptr x2,int y2,uptr city,ui
   uptr other_civ;
   iptr x5;
   uint shift_down;
-  for (other_civ = 1; (int)other_civ < 8; other_civ++) {
+  for (other_civ = 1; (int)other_civ < CIV_SLOTS; other_civ++) {
     civ_sees[other_civ] = 0;
     civ_animates[other_civ] = civ_sees[other_civ];
     if ((((1 << ((byte)other_civ & 0x1f) & (uint)game.civs_alive) != 0) &&
@@ -351,7 +351,7 @@ static void unit_move_dir_landing_alert(iptr unit,uptr civ,uptr civ2,iptr x2,int
        (unit_types[units[unit].type].domain == DOMAIN_LAND)) &&
       ((city3 = tile_landmass(x2,y2),
        *(short *)&civs[civ].continent_military[city3] == 0 &&
-       (continent_count = (short *)(city3 * 2 + (iptr)((u8 *)&civs + 402) + civ * 0x594), *continent_count = *continent_count + 1,
+       (continent_count = (short *)(city3 * 2 + (iptr)((u8 *)&civs + 402) + civ * CIV_SIZE), *continent_count = *continent_count + 1,
        (*(byte *)&civs[civ].treaties[civ2] & (TREATY_CEASEFIRE | TREATY_PEACE)) == 0)))) &&
      ((city3 = city_find_nearest(x3,y3,-1,0xffffffff,-1), 0 < city3 &&
       ((cities[city3].owner == (*(i8 *)&human_civ) && (autoplay.active == 0)))))) {
@@ -372,7 +372,7 @@ static int unit_move_dir_relocate(iptr unit,uptr civ2,iptr x2,int y2,int x3,int 
   unit_lift_off_map(unit,0);
   if (2 < game.multiplayer) {
     net_send_state_diff(0xff,2,0,0,1);
-    for (other_civ = 1; (int)other_civ < 8; other_civ++) {
+    for (other_civ = 1; (int)other_civ < CIV_SLOTS; other_civ++) {
       if (((*(i8 *)&human_civ) == other_civ) || (civ_animates[other_civ] == 0)) {
         if (((*(i8 *)&human_civ) != other_civ) && (civ_sees[other_civ] != 0)) {
           net_send_message(NM_DRAW_SQUARE,net.net_slots[net.net_civ_slots[other_civ]].id
@@ -490,7 +490,7 @@ static int unit_move_dir_relocate_via_host(iptr unit,uptr civ,uptr civ2,iptr x2,
       }
     }
   }
-  for (other_civ = 1; (int)other_civ < 8; other_civ++) {
+  for (other_civ = 1; (int)other_civ < CIV_SLOTS; other_civ++) {
     if (((*(i8 *)&human_civ) == other_civ) || (civ_animates[other_civ] == 0)) {
       if ((*(i8 *)&human_civ) != other_civ) {
         net_send_message(NM_DRAW_SQUARE,net.net_slots[net.net_civ_slots[other_civ]].id,
@@ -1265,7 +1265,7 @@ static int unit_move_dir_step(UnitMoveDir *m)
   }
   if (((unit_domain == DOMAIN_LAND) && (src_is_ocean != 0)) && (dst_is_ocean == 0)) {
     city3 = tile_landmass(x2,y2);
-    continent_count = (short *)(city3 * 2 + (iptr)((u8 *)&civs + 402) + civ * 0x594);
+    continent_count = (short *)(city3 * 2 + (iptr)((u8 *)&civs + 402) + civ * CIV_SIZE);
     *continent_count = *continent_count + 1;
   }
   if ((-1 < (int)city) && (civ2 != civ)) {

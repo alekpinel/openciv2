@@ -62,7 +62,7 @@ static int save_records_valid(void)
   for (unit = 0; unit < game.num_units; unit++) {
     u = units + unit;
     if (u->id == 0) continue;
-    if ((0x3d < u->type) || ((uint)(int)u->owner > 7) ||
+    if ((0x3d < u->type) || ((uint)(int)u->owner > CIV_SLOTS - 1) ||
        (u->prev_in_stack < -1) || (0x7ff < u->prev_in_stack) ||
        (u->next_in_stack < -1) || (0x7ff < u->next_in_stack)) {
       return 0;
@@ -83,7 +83,7 @@ static int save_records_valid(void)
   for (city = 0; city < game.num_cities; city++) {
     c = cities + city;
     if (c->id == 0) continue;
-    if (((uint)(int)c->owner > 7) || (3 < c->trade_routes) ||
+    if (((uint)(int)c->owner > CIV_SLOTS - 1) || (3 < c->trade_routes) ||
        (c->building < -0x42) || (0x3d < c->building) ||
        (save_text_terminated(c->name,sizeof c->name) == 0)) {
       return 0;
@@ -203,12 +203,12 @@ static int save_game_record_valid(void)
   int i;
 
   if ((5 < game.difficulty) || (3 < game.barbarian_activity) ||
-     ((uint)(int)game.turn_civ > 7) || ((uint)(int)game.player_civ > 7) ||
-     ((game.multiplayer < 3) && ((uint)(int)game.saved_current_civ > 7)) ||
+     ((uint)(int)game.turn_civ > CIV_SLOTS - 1) || ((uint)(int)game.player_civ > CIV_SLOTS - 1) ||
+     ((game.multiplayer < 3) && ((uint)(int)game.saved_current_civ > CIV_SLOTS - 1)) ||
      (7 < game.best_human_rank) || (7 < game.worst_human_rank) || (6 < game.num_enemies)) {
     return 0;
   }
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     if (((uint)(int)civs[civ].tribe > 0x14) || (civs[civ].researching < -1) ||
        (99 < civs[civ].researching) || (6 < civs[civ].government) ||
        (save_text_terminated(civ_names[civ].leader_name,0x18) == 0) ||
@@ -240,7 +240,7 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
     if ((version != 0x26) && (version != 0x27)) {
       return 0;
     }
-    for (civ2 = 0; civ2 < 8; civ2++) {
+    for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
       for (civ = 0; civ < 0x3e; civ++) {
         *(i8 *)&civs[civ2].units_active[civ] = 0;
         *(i8 *)&civs[civ2].units_lost[civ] = 0;
@@ -250,11 +250,11 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
     for (civ = 0; civ < 100; civ++) {
       game.first_discoverer[civ] = '\0';
       game.advance_known_by[civ] = '\0';
-      for (civ2 = 0; civ2 < 8; civ2++) {
+      for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
         *(i8 *)&civs[civ2].advance_source[civ] = 0;
       }
     }
-    for (civ2 = 0; civ2 < 8; civ2++) {
+    for (civ2 = 0; civ2 < CIV_SLOTS; civ2++) {
       for (civ = 0; civ < 0xd; civ++) {
         *(i8 *)&civs[civ2].advances[civ] = 0;
       }
@@ -288,7 +288,7 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
     if (nread == 0) {
       return 0;
     }
-    for (civ = 0; civ < 8; civ++) {
+    for (civ = 0; civ < CIV_SLOTS; civ++) {
       nread = _fread(civs + civ,0x58,1,file);
       if (nread == 0) {
         return 0;
@@ -590,7 +590,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
         game.game_flags = game.game_flags | GAME_SAVED_AS_SCENARIO;
         for (advance = 0; advance < ADV_COUNT; advance++) {
           game.advance_known_by[advance] = '\0';
-          for (civ = 1; civ < 8; civ++) {
+          for (civ = 1; civ < CIV_SLOTS; civ++) {
             rc = civ_has_advance(civ,advance);
             if (rc != 0) {
               game.advance_known_by[advance] =
@@ -600,7 +600,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
           if (game.advance_known_by[advance] != '\0') {
             rc = bits_count8((int)(char)game.advance_known_by[advance]);
             if (rc == 1) {
-              for (civ = 1; civ < 8; civ++) {
+              for (civ = 1; civ < CIV_SLOTS; civ++) {
                 rc = civ_has_advance(civ,advance);
                 if (rc != 0) {
                   game.first_discoverer[advance] = (byte)civ;
@@ -612,12 +612,12 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             }
           }
         }
-        for (civ = 1; civ < 8; civ++) {
+        for (civ = 1; civ < CIV_SLOTS; civ++) {
           civs[civ].flags = civs[civ].flags & ~(CIVF_REVOLUTION | CIVF_GOV_CHANGED | CIVF_FREE_ADVANCE | CIVF_UNUSED_40);
         }
       }
       if ((is_scenario != 0) || ((game.game_flags & GAME_SCENARIO) != 0)) {
-        for (civ = 1; civ < 8; civ++) {
+        for (civ = 1; civ < CIV_SLOTS; civ++) {
           if (-1 < leaders[civs[civ].tribe].adjective) {
             str_clear((char *)(civ * 0xf2 + (iptr)((u8 *)&civ_names + 50)));
             str_append_string_id(civ_names[civ].adjective,
@@ -663,7 +663,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
           }
           else {
             civ = (iptr)game.player_civ;
-            for (leader = 0; leader < 8; leader++) {
+            for (leader = 0; leader < CIV_SLOTS; leader++) {
               if ((1 << ((byte)leader & 0x1f) & (uint)game.human_players) != 0) {
                 game.player_civ = (byte)leader;
                 nwritten = _fwrite(leaders + civs[(char)(byte)leader].tribe,0x30,1,file);
@@ -684,7 +684,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
             save_pack_layout_rects();
             nwritten = _fwrite(((i16 *)&grey_palette_block.save_layout_record),0x6a,1,file);
             if (nwritten != 0) {
-              for (leader = 0; leader < 8; leader++) {
+              for (leader = 0; leader < CIV_SLOTS; leader++) {
                 nwritten = _fwrite(&map_views_block.map_view_recs[leader].open,2,1,file);
                 if (((nwritten == 0) ||
                     (nwritten = _fwrite(&map_views_block.map_view_recs[leader].track_moves,2,1,file), nwritten == 0))
@@ -1258,7 +1258,7 @@ void __cdecl passwords_reset(void)
     sign = (byte)(rnd >> 0x1f);
     civ_saved_cursor_x_block.civ_passwords_bytes[i] = (((byte)rnd ^ sign) - sign ^ sign) - sign;
   }
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     civ_saved_cursor_x_block.civ_passwords[civ][0] = 0;
     map_views_block.civ_password_prompt_pending[civ] = 0;
     map_views_block.civ_has_password[civ] = 0;
@@ -1274,7 +1274,7 @@ void __cdecl passwords_refresh_flags(void)
   int civ;
   
   passwords_unscramble();
-  for (civ = 0; civ < 8; civ++) {
+  for (civ = 0; civ < CIV_SLOTS; civ++) {
     if (civ_saved_cursor_x_block.civ_passwords[civ][0] == '\0') {
       map_views_block.civ_password_prompt_pending[civ] = 0;
       map_views_block.civ_has_password[civ] = 0;
