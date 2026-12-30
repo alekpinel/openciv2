@@ -102,14 +102,14 @@ u32 HOST(usable_size)(Host *h, u32 w, u32 hh)
     PUT32(hh, (u32)b);
     return r;
 }
-u32 HOST(bot_open)(Host *h, u32 command) { (void)h; return (u32)host_bot_open(MEM(command)); }
-u32 HOST(bot_write)(Host *h, u32 text, u32 n) { (void)h; return (u32)host_bot_write(MEM(text), (int)n); }
-u32 HOST(bot_read_line)(Host *h, u32 buf, u32 size, u32 timeout_ms)
+u32 HOST(bot_open)(Host *h, u32 bot, u32 command) { (void)h; return (u32)host_bot_open((int)bot, MEM(command)); }
+u32 HOST(bot_write)(Host *h, u32 bot, u32 text, u32 n) { (void)h; return (u32)host_bot_write((int)bot, MEM(text), (int)n); }
+u32 HOST(bot_read_line)(Host *h, u32 bot, u32 buf, u32 size, u32 timeout_ms)
 {
     (void)h;
-    return (u32)host_bot_read_line(MEM(buf), (int)size, (int)timeout_ms);
+    return (u32)host_bot_read_line((int)bot, MEM(buf), (int)size, (int)timeout_ms);
 }
-void HOST(bot_close)(Host *h) { (void)h; host_bot_close(); }
+void HOST(bot_close)(Host *h, u32 bot) { (void)h; host_bot_close((int)bot); }
 u32 HOST(full_screen)(Host *h, u32 set)
 {
     (void)h;

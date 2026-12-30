@@ -66,7 +66,8 @@ A program of your own can play your civilization: each turn it gets what your ci
 and answers with the moves and orders a human gives, and it answers the game's questions
 (`CIV2_BOT="python3 tools/bots/example.py"`; [BOTS.md](docs/BOTS.md)). `--new`, `--map=FILE` (a
 premade world, as `EARTHSM.MP`) and `--load=FILE` start a game without the menus, for a bot or for
-you.
+you. In a hot-seat game each player can be a person or a different bot:
+`--hotseat --player=human --player="python3 tools/bots/conqueror.py"`.
 
 ## Build and run
 

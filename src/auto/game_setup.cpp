@@ -171,6 +171,7 @@ i32 __cdecl setup_hotseat_game(void)
     for (;;) {  /* the number of players, again when the first player backs out */
       game.civs_alive = '\0';
       game.human_players = '\0';
+      bot_note_seat(-1,-1);  /* (port) the game's questions, no player's (docs/BOTS.md) */
       num_players = setup_choose_hotseat_players();
       if (num_players == 0) break;
       leaders_reset_custom_names();
@@ -182,6 +183,7 @@ i32 __cdecl setup_hotseat_game(void)
         if (i < 0) break;
       }
       if (i < 0) continue;
+      bot_note_seat(-1,-1);  /* (port) */
       setup_choose_opponents(num_players);
       prefs_save_civ2dat();
       rules_load_advances(1);
@@ -2796,6 +2798,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
   game.human_players = '\0';
   (*(byte *)&turn_loop.resume_civ) = 0;
   player_idx = 0;
+  bot_note_seat(0,-1);  /* (port) the bots' players (docs/BOTS.md) */
   do {
     if (num_players <= player_idx) {
       (*(byte *)&saved_turn.civ) = (*(byte *)&turn_loop.resume_civ);
@@ -2893,6 +2896,7 @@ i32 __cdecl scenario_pick_human_civs(int num_players)
              (short)(&government_titles[govt].male)[sex];
       }
     }
+    bot_note_seat(player_idx,(int)human_civ[0]);  /* (port) */
     player_idx++;
   } while( true );
 }

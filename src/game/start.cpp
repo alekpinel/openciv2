@@ -31,10 +31,11 @@ EXTERN_C int start_scenario_civ(void)
 
 EXTERN_C int start_main_menu_choice(void)
 {
-    if (menu_done && start_env && *start_env && bot_wanted() && start_game_was_played) {
+    if (menu_done && start_env && *start_env && bot_wanted() && !bot_person_wanted() && start_game_was_played) {
         plat_log("start: the bot's game has ended\n");
         exit(0);                        /* (the bot told: "end") */
     }
+    bot_new_game();
     if (menu_done) {
         /* (the menu again: the game did not start; the player chooses) */
         if (defaults)

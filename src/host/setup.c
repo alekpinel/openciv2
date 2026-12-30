@@ -571,7 +571,7 @@ int setup_choose_game(int argc, char **argv, char *game, size_t size)
     char game_data[SETUP_PATH], done[SETUP_PATH], source[SETUP_PATH], cd[SETUP_PATH] = "", image[SETUP_PATH] = "";
     char text[3 * SETUP_PATH + 256], music[SETUP_PATH + 32] = "";
     int again, ok, cancelled, music_only, cd_music = 0;
-    int i, n;
+    int i, n, player = 0;
 
     /* (--fix-cue-gaps, --no-fix-cue-gaps, --hd, --hd=N, --sharp, --sharp=N, any
        case: noted and left out of the arguments read here) */
@@ -595,6 +595,23 @@ int setup_choose_game(int argc, char **argv, char *game, size_t size)
                --sharp on, --sharp=0 off, as CIV2_SHARP_ARG */
             char kv[64];
             snprintf(kv, sizeof kv, "CIV2_SHARP_ARG=%s", argv[i][7] == '=' ? argv[i] + 8 : "1");
+#ifdef _WIN32
+            _putenv(kv);
+#else
+            putenv(strdup(kv));
+#endif
+        } else if (same_flag(argv[i], "--hide-bots")) {
+            /* a hot-seat game's bots' turns not shown to its people */
+#ifdef _WIN32
+            _putenv("CIV2_HIDE_BOTS=1");
+#else
+            putenv("CIV2_HIDE_BOTS=1");
+#endif
+        } else if (!strncmp(argv[i], "--player=", 9) || !strncmp(argv[i], "--PLAYER=", 9)) {
+            /* a hot-seat game's players in order (docs/BOTS.md): human, or a
+               bot's command, as CIV2_PLAYER1, CIV2_PLAYER2 ... */
+            char kv[SETUP_PATH + 32];
+            snprintf(kv, sizeof kv, "CIV2_PLAYER%d=%s", ++player, argv[i] + 9);
 #ifdef _WIN32
             _putenv(kv);
 #else

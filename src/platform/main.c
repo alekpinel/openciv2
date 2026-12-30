@@ -314,7 +314,7 @@ int main(int argc, char **argv)
        interface): left out of the arguments (the portable build's set-up
        passes them as CIV2_HD_ARG and CIV2_SHARP_ARG) */
     {
-        int k, n = argc > 0;
+        int k, n = argc > 0, player = 0;
         for (k = n; k < argc; k++)
             if (!strcasecmp(argv[k], "--hd") || !strncasecmp(argv[k], "--hd=", 5))
                 setenv("CIV2_HD_ARG", argv[k][4] == '=' ? argv[k] + 5 : "1", 1);
@@ -324,6 +324,12 @@ int main(int argc, char **argv)
                 setenv("CIV2_START", "new", 1);         /* src/game/start.cpp */
             else if (!strcasecmp(argv[k], "--hotseat"))
                 setenv("CIV2_START", "hotseat", 1);
+            else if (!strncasecmp(argv[k], "--player=", 9)) {
+                char name[32];                          /* src/game/bot.cpp: human, or a bot's command */
+                snprintf(name, sizeof name, "CIV2_PLAYER%d", ++player);
+                setenv(name, argv[k] + 9, 1);
+            } else if (!strcasecmp(argv[k], "--hide-bots"))
+                setenv("CIV2_HIDE_BOTS", "1", 1);
             else if (!strncasecmp(argv[k], "--load=", 7) || !strncasecmp(argv[k], "--map=", 6) ||
                      !strncasecmp(argv[k], "--scenario=", 11)) {
                 char v[1100];

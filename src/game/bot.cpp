@@ -16,8 +16,10 @@
  * the messages are a human's.  The civilization stays a human player's for
  * the other civilizations and the rules.
  *
- * In a hot-seat game (CIV2_START=hotseat) the one program plays every human
- * player, each in its turn: each message says whose it is ("player").
+ * In a hot-seat game (CIV2_START=hotseat) each player is a person or a
+ * program: CIV2_PLAYER1 to CIV2_PLAYER7, by the place in the set-up, "human"
+ * or a command, each its own program; CIV2_BOT's one program plays all the
+ * others, each in its turn (each message says whose it is, "player").
  */
 #include <stdarg.h>
 #include <stdlib.h>
@@ -32,11 +34,15 @@ extern "C" {
 
 enum { BOT_OFF, BOT_RUNNING, BOT_GONE };
 
-static int state = BOT_OFF;
+/* The programs: one for each place of CIV2_PLAYER1 ... with a command, and
+   CIV2_BOT's. */
+enum { SEATS = 7, SHARED = SEATS, PROGRAMS };
+static int state[PROGRAMS];             /* (BOT_OFF) */
 static int bot_civ = -1;                /* (hot seat: the player whose turn it is, -1 between turns) */
 static int hello_sent;                  /* (a bit for each civilization) */
-static int setup_seat;                  /* the player choosing a tribe in the set-up, from 0 */
-static int seat_of_civ[CIV_MAX];
+static int setup_seat = -1;             /* the player choosing a tribe in the set-up, from 0; -1 none */
+static int seat_of_civ[CIV_MAX];        /* (those of seats_known) */
+static unsigned seats_known;            /* (a bit for each civilization) */
 static int in_action;                   /* the messages go in the action's result */
 static std::string action_messages;     /* (JSON objects, comma separated) */
 static const char *name_for_city;       /* found_city's "name": the name dialog answered */
@@ -45,6 +51,23 @@ static int choice_for_next = -1;        /* airlift's "city": the choice of citie
    tests call the game's functions on a stack of their own, getenv's
    crashing there) */
 static const char *const bot_command = getenv("CIV2_BOT");
+static const char *const hide_bots = getenv("CIV2_HIDE_BOTS");
+static const struct Players {
+    const char *v[SEATS];
+    int count;                          /* (the last one given) */
+    Players() : count(0)
+    {
+        for (int i = 0; i < SEATS; i++) {
+            char name[16];
+            snprintf(name, sizeof name, "CIV2_PLAYER%d", i + 1);
+            v[i] = getenv(name);
+            if (v[i] && *v[i])
+                count = i + 1;
+            else
+                v[i] = 0;
+        }
+    }
+} players;
 
 /* ---- writing JSON ---- */
 
@@ -111,15 +134,23 @@ static void put_name(std::string &o, i32 string_id)
     put_text(o, b);
 }
 
-static void send(const std::string &o)
+static void send_to(int program, const std::string &o)
 {
     std::string line = o + "\n";
     if (bot_civ >= 0)
         line.insert(1, "\"player\":" + std::to_string(bot_civ) + ",");
-    if (state == BOT_RUNNING && host_bot_write(line.data(), (int)line.size()) < 0) {
-        plat_log("bot: its program has gone (writing)\n");
-        state = BOT_GONE;
+    if (program >= 0 && state[program] == BOT_RUNNING &&
+        host_bot_write(program, line.data(), (int)line.size()) < 0) {
+        plat_log("bot %d: its program has gone (writing)\n", program + 1);
+        state[program] = BOT_GONE;
     }
+}
+
+/* To the program that plays now. */
+static int program_now(void);
+static void send(const std::string &o)
+{
+    send_to(program_now(), o);
 }
 
 /* ---- reading JSON: an object of numbers, strings, true/false/null and
@@ -289,14 +320,15 @@ static int parse(const char *p, Message &m)
 static int receive(Message &m)
 {
     static char line[1 << 16];
+    int program = program_now();
     for (;;) {
         int n;
-        if (state != BOT_RUNNING)
+        if (program < 0 || state[program] != BOT_RUNNING)
             return 0;
-        n = host_bot_read_line(line, (int)sizeof line, -1);
+        n = host_bot_read_line(program, line, (int)sizeof line, -1);
         if (n < 0) {
-            plat_log("bot: its program has gone (reading)\n");
-            state = BOT_GONE;
+            plat_log("bot %d: its program has gone (reading)\n", program + 1);
+            state[program] = BOT_GONE;
             return 0;
         }
         if (n == 0)
@@ -312,10 +344,15 @@ static int receive(Message &m)
 
 static void stop(void)
 {
-    if (state == BOT_RUNNING)
-        send("{\"type\":\"end\"}");
-    host_bot_close();
-    state = BOT_GONE;
+    int i;
+    bot_civ = -1;
+    for (i = 0; i < PROGRAMS; i++)
+        send_to(i, "{\"type\":\"end\"}");
+    for (i = 0; i < PROGRAMS; i++)
+        if (state[i] != BOT_OFF) {
+            host_bot_close(i);
+            state[i] = BOT_GONE;
+        }
 }
 
 static int hot_seat(void)
@@ -323,35 +360,163 @@ static int hot_seat(void)
     return game.multiplayer == 1;
 }
 
-/* 1 if the bot plays civ, in a hot-seat game in its turn; -1: if it plays
-   (started now if CIV2_BOT asks for one). */
-static int running_for(int civ)
+EXTERN_C int bot_wanted(void)
 {
-    const char *command = bot_command;
-    int in_game = game_session_active && (!game.multiplayer || hot_seat()) && human_civ[0] >= 1 && human_civ[0] <= CIV_SLOTS - 1;
-    if (state == BOT_OFF) {
-        /* (in a game; or in a new game's set-up, --new: its questions) */
-        if (!command || !*command || !(in_game || start_setup()))
-            return 0;
-        if (!host_bot_open(command)) {
-            plat_log("bot: '%s' did not start\n", command);
-            state = BOT_GONE;
+    return (bot_command && *bot_command) || players.count > 0;
+}
+
+/* The program that plays the set-up's player seat (from 0), -1: a person. */
+static int program_for_seat(int seat)
+{
+    if (seat >= 0 && seat < SEATS && players.v[seat])
+        return __strcmpi(players.v[seat], "human") ? seat : -1;
+    return bot_command && *bot_command ? SHARED : -1;
+}
+
+/* 1 if a person is among the players asked for (those without a program). */
+EXTERN_C int bot_person_wanted(void)
+{
+    for (int i = 0; i == 0 || i < players.count; i++)
+        if (program_for_seat(i) < 0)
+            return 1;
+    return 0;
+}
+
+/* The players of the game at the table: a bit for each civilization.
+   (game.human_players is the one whose turn it is only, during it.) */
+static unsigned table(void)
+{
+    return net.hotseat_human_players ? net.hotseat_human_players : (unsigned)game.human_players;
+}
+
+/* The place of a player's civilization, as noted in the set-up; in a saved
+   game the players take the places left in the civilizations' order. */
+static int seat_of(int civ)
+{
+    if (!hot_seat())
+        return 0;
+    if (!(seats_known & 1u << civ)) {
+        unsigned taken = 0;
+        int c, seat = 0;
+        for (c = 1; c < CIV_SLOTS; c++)
+            if (seats_known & 1u << c)
+                taken |= 1u << seat_of_civ[c];
+        for (c = 1; c < CIV_SLOTS; c++)
+            if (((table() | 1u << civ) & ~seats_known) & 1u << c) {
+                while (taken & 1u << seat)
+                    seat++;
+                seat_of_civ[c] = seat;
+                taken |= 1u << seat;
+                seats_known |= 1u << c;
+                plat_log("bot: civilization %d is player %d\n", c, seat + 1);
+            }
+    }
+    return seat_of_civ[civ];
+}
+
+/* Between two players' turns of a hot-seat game (the computer's turns too). */
+static int between_turns(void)
+{
+    return game_session_active && hot_seat() && bot_civ < 0;
+}
+
+/* The program to talk to now: the player's whose turn it is; in a new game's
+   set-up (--new, --hotseat) the one choosing its tribe, and for the game's
+   own questions the first player's, or a person's if there is one.
+   -1: a person's, or nobody's. */
+static int program_now(void)
+{
+    if (game_session_active && (!game.multiplayer || hot_seat())) {
+        if (!hot_seat())
+            return program_for_seat(0);
+        return bot_civ < 0 ? -1 : program_for_seat(seat_of(bot_civ));
+    }
+    if (game_session_active || !(start_setup() || !game.multiplayer))
+        return -1;
+    if (!hot_seat())
+        return program_for_seat(0);
+    if (setup_seat < 0)
+        return bot_person_wanted() ? -1 : program_for_seat(0);
+    return program_for_seat(setup_seat);
+}
+
+/* 1 if program number i runs, started now if it has not been. */
+static int ready(int i)
+{
+    if (i < 0)
+        return 0;
+    if (state[i] == BOT_OFF) {
+        const char *command = i == SHARED ? bot_command : players.v[i];
+        static int at_exit;
+        if (!host_bot_open(i, command)) {
+            plat_log("bot %d: '%s' did not start\n", i + 1, command);
+            state[i] = BOT_GONE;
             return 0;
         }
-        plat_log("bot: '%s' started\n", command);
-        state = BOT_RUNNING;
-        atexit(stop);
+        plat_log("bot %d: '%s' started\n", i + 1, command);
+        state[i] = BOT_RUNNING;
+        if (!at_exit++)
+            atexit(stop);
     }
-    if (state == BOT_RUNNING && bot_civ < 0 && in_game && !hot_seat()) {
+    return state[i] == BOT_RUNNING;
+}
+
+/* 1 if a bot plays civ, in a hot-seat game in its turn; -1: if one plays
+   now (started now if one is wanted). */
+static int running_for(int civ)
+{
+    int i = program_now();
+    int in_game = game_session_active && human_civ[0] >= 1 && human_civ[0] <= CIV_SLOTS - 1;
+    if (i < 0 || (state[i] == BOT_OFF && !(in_game || start_setup())) || !ready(i))
+        return 0;
+    if (bot_civ < 0 && in_game && !hot_seat()) {
         bot_civ = human_civ[0];
         plat_log("bot: it plays civilization %d\n", bot_civ);
     }
-    return state == BOT_RUNNING && (civ < 0 || civ == bot_civ);
+    return civ < 0 || civ == bot_civ;
 }
 
-EXTERN_C int bot_wanted(void)
+/* The hot-seat players left that a person plays (bots 0; one whose program
+   has gone too), or a program (bots 1). */
+static int players_left(int bots)
 {
-    return bot_command && *bot_command;
+    int n = 0;
+    for (int c = 1; c < CIV_SLOTS; c++)
+        if (table() & 1u << c) {
+            int i = program_for_seat(seat_of(c));
+            n += (i >= 0 && state[i] != BOT_GONE) == bots;
+        }
+    return n;
+}
+
+/* 1 if a bot has part in this hot-seat game. */
+EXTERN_C int bot_at_table(void)
+{
+    return bot_wanted() && game_session_active && hot_seat() && players_left(1) > 0;
+}
+
+/* 1 in a bot's turn whose map is not shown: with CIV2_HIDE_BOTS=1
+   (--hide-bots), when a person is at the table. */
+EXTERN_C int bot_turn_hidden(void)
+{
+    return hide_bots && *hide_bots && hot_seat() && running_for(-1) && players_left(0) > 0;
+}
+
+/* What everyone at the table sees, to every player's program, once each. */
+static void send_all(const std::string &o)
+{
+    unsigned told = 0;
+    for (int c = 1; c < CIV_SLOTS; c++)
+        if (table() & 1u << c) {
+            int i = program_for_seat(seat_of(c));
+            if (i >= 0 && !(told & 1u << i) && ready(i))
+                send_to(i, o);
+            if (i >= 0)
+                told |= 1u << i;
+        }
+    if (!table())                       /* (none left: the game's last words) */
+        for (int i = 0; i < PROGRAMS; i++)
+            send_to(i, o);
 }
 
 /* A hot-seat game's turns (game_play_loop): civ's begins, or -1 between two
@@ -363,12 +528,33 @@ EXTERN_C void bot_player(int civ)
 }
 
 /* The set-up's player seat (from 0) chooses its tribe (setup_choose_tribe);
-   civ: the civilization chosen, -1 not yet. */
+   civ: the civilization chosen, -1 not yet; seat -1: nobody does. */
 EXTERN_C void bot_note_seat(int seat, int civ)
 {
     setup_seat = seat;
-    if (civ >= 0 && civ < CIV_SLOTS)
+    if (seat == 0 && civ < 0)
+        seats_known = 0;                /* (a new game's first) */
+    if (civ >= 0 && civ < CIV_SLOTS) {
+        for (int c = 0; c < CIV_SLOTS; c++)
+            if (seat_of_civ[c] == seat)
+                seats_known &= ~(1u << c);      /* (chosen before, and gone back on) */
         seat_of_civ[civ] = seat;
+        seats_known |= 1u << civ;
+    }
+}
+
+/* The main menu: the last game's programs ended, the next one's its own. */
+EXTERN_C void bot_new_game(void)
+{
+    if (!bot_wanted())
+        return;
+    stop();
+    for (int i = 0; i < PROGRAMS; i++)
+        state[i] = BOT_OFF;
+    hello_sent = 0;
+    setup_seat = -1;
+    seats_known = 0;
+    net.hotseat_human_players = 0;
 }
 
 /* ---- the state ---- */
@@ -408,7 +594,7 @@ static void send_hello(void)
     std::string o = "{\"type\":\"hello\",\"version\":2";
     int i;
     put(o, ",\"civ\":%d,\"seat\":%d,\"map\":{\"width\":%d,\"height\":%d,\"flat\":%s}", bot_civ,
-        seat_of_civ[bot_civ], map.width, map.height, map.flat ? "true" : "false");
+        seat_of(bot_civ), map.width, map.height, map.flat ? "true" : "false");
     put(o, ",\"move_fragments\":%d", cosmic.road_move_mult);
     o += ",\"options\":";
     put_options(o);
@@ -969,7 +1155,7 @@ static void put_ask(std::string &o, const Ask *a)
 {
     put(o, ",\"ask\":\"%s\"", a->ask);
     if (strstr(a->extra, "seat"))
-        put(o, ",\"seat\":%d", setup_seat);
+        put(o, ",\"seat\":%d", setup_seat < 0 ? 0 : setup_seat);
     if (strstr(a->extra, "diplomacy") && diplo_meeting.ai_meeting_active) {
         int other = diplo_eval.attitude_target == bot_civ ? diplo_eval.attitude_civ : diplo_eval.attitude_target;
         if (other >= 1 && other < CIV_SLOTS)
@@ -994,6 +1180,24 @@ static void put_ask(std::string &o, const Ask *a)
     }
 }
 
+/* The number of players, that of CIV2_PLAYER1, 2 ... (unless CIV2_BOT may
+   play more), where the game has room for them: 1 if answered. */
+static int answer_players(Dialog *d)
+{
+    const char *file, *section = section_of(d, &file);
+    if (game_session_active || !hot_seat() || players.count < 2 || (bot_command && *bot_command) || !section ||
+        strcmp(section, "HOTSEAT2"))
+        return 0;
+    for (DialogOption *opt = d->option_list; opt; opt = opt->next)
+        if (opt->id == players.count - 2 && !(opt->flags & 1)) {
+            d->result_extra = 0;
+            d->result_id = (u32)opt->id;
+            return 1;
+        }
+    plat_log("bot: no room for %d players among the civilizations chosen\n", players.count);
+    return 0;
+}
+
 /* A modal dialog of the game, while a bot plays: 1 if the bot has answered
    it (result_id, result_extra, the checkboxes' and the text fields' as the
    dialog's own loop leaves them), 0 to show it. */
@@ -1003,11 +1207,14 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
     DialogOption *opt;
     DialogLine *line;
     DialogEditField *edit;
-    int i, has_cancel = 0, question;
+    int i, has_cancel = 0, question, table_sees = between_turns() && bot_wanted(), shown = 0;
     Message m;
-    if (!running_for(-1))
+    if (answer_players(d))
+        return 1;
+    if (!table_sees && !running_for(-1))
         return 0;
-    greet();
+    if (!table_sees)
+        greet();
     for (i = 0; i < (int)d->std_button_count && i < 9; i++)
         if (d->buttons[i].kind == DLG_BUTTON_CANCEL)
             has_cancel = 1;
@@ -1028,6 +1235,14 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
         if (!question && section && !strncmp(section, "CITYCAPTURE", 11)) {
             put(o, ",\"civ\":%d,\"city\":", civ_named((const char *)text_args.strings[1]));
             put_text(o, (const char *)text_args.strings[0]);
+        }
+        /* (a person's civilization wiped out in a bot's turn: shown too) */
+        if (!question && !table_sees && hot_seat() && game_session_active && section && !strcmp(section, "DESTROYED")) {
+            int c = civ_named((const char *)text_args.strings[0]);
+            if (c > 0 && (table() & 1u << c)) {
+                int p = program_for_seat(seat_of(c));
+                shown = p < 0 || state[p] == BOT_GONE;
+            }
         }
     }
     o += ",\"title\":";
@@ -1083,6 +1298,18 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
         o += "]";
     }
     o += "}";
+    /* (hot seat, between two players' turns: what everyone at the table
+       sees, on the screen if a person is there; a question nobody's, its
+       default) */
+    if (table_sees) {
+        if (!question)
+            send_all(o);
+        if (players_left(0))
+            return 0;
+        d->result_extra = 0;
+        d->result_id = question && d->selected_option ? (u32)d->selected_option->id : 0;
+        return 1;
+    }
     d->result_extra = 0;
     if (!question) {
         d->result_id = 0;
@@ -1092,7 +1319,7 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
             action_messages += o.substr(0, o.size() - 1) + "}";
         } else
             send(o);
-        return 1;
+        return !shown;
     }
     /* a name for the city being founded (found_city's "name") */
     if (choice_for_next >= 0 && d->option_count > 0) {
@@ -1107,11 +1334,6 @@ EXTERN_C int bot_dialog(struct Dialog *d, char *out_text)
         snprintf(out_text, 256, "%s", name_for_city);
         name_for_city = 0;
         d->result_id = 0;
-        return 1;
-    }
-    /* (hot seat, between two players' turns: nobody's, its default) */
-    if (hot_seat() && game_session_active && bot_civ < 0) {
-        d->result_id = d->selected_option ? (u32)d->selected_option->id : 0;
         return 1;
     }
     plat_log("bot: question (%d options, %d fields, style %x)\n", (int)d->option_count, (int)d->edit_count,
@@ -1202,12 +1424,17 @@ EXTERN_C int bot_tax_rates(int civ)
 EXTERN_C int bot_victory(const char *text)
 {
     std::string o;
-    if (!running_for(-1))
+    int table_sees = between_turns() && bot_wanted();
+    if (!table_sees && !running_for(-1))
         return 0;
     plat_log("bot: victory\n");
     o = "{\"type\":\"message\",\"victory\":true,\"title\":\"Victory\",\"text\":[";
     put_text(o, text);
     o += "]}";
+    if (table_sees) {
+        send_all(o);
+        return !players_left(0);
+    }
     if (in_action) {
         if (!action_messages.empty())
             action_messages += ",";
@@ -1282,10 +1509,19 @@ static void hot_seat_over(int civ, int reason)
    civilization in its place, it is the computer's. */
 EXTERN_C void bot_destroyed(int civ)
 {
-    if (!hot_seat() || !running_for(-1) || !(net.hotseat_human_players & 1 << civ))
+    if (!bot_at_table() || !(net.hotseat_human_players & 1 << civ))
         return;
     hot_seat_over(civ, 4);
     net.hotseat_human_players &= ~(1 << civ);
+}
+
+/* The game about to be over (game_handle_game_over, before its screens): a
+   victory or the retirement is for everyone at the table, not the bot whose
+   turn it is, when a person is there to see it. */
+EXTERN_C void bot_game_ending(int reason)
+{
+    if (reason != 4 && bot_at_table() && players_left(0))
+        bot_civ = -1;
 }
 
 /* The game over (game_handle_game_over's reason: 1 lost, 2 the spaceship,
@@ -1294,9 +1530,13 @@ EXTERN_C void bot_destroyed(int civ)
 EXTERN_C int bot_game_over(int civ, int reason)
 {
     static const char *const kinds[6] = {"", "spaceship", "lost", "conquest", "defeat", "retired"};  /* (2: a rival's spaceship arrived) */
-    if (hot_seat() && running_for(-1)) {
-        hot_seat_over(civ, reason);
-        return 1;
+    if (hot_seat() && bot_wanted()) {
+        /* (the score's windows are a person's: its own defeat, or the end) */
+        int p = reason == 4 && civ > 0 ? program_for_seat(seat_of(civ)) : -1;
+        int screens = reason == 4 && civ > 0 ? p < 0 || state[p] == BOT_GONE : players_left(0) > 0;
+        if (players_left(1))
+            hot_seat_over(civ, reason);
+        return !screens;
     }
     if (!running_for(civ))
         return 0;
@@ -1309,12 +1549,12 @@ EXTERN_C int bot_game_over(int civ, int reason)
 
 EXTERN_C int bot_playing(void)
 {
-    return running_for(-1);
+    return between_turns() ? bot_wanted() && !players_left(0) : running_for(-1);
 }
 
 EXTERN_C int bot_city_notice(int city)
 {
-    return city >= 0 && city < game.num_cities && running_for(hot_seat() ? -1 : cities[city].owner);
+    return city >= 0 && city < game.num_cities && (hot_seat() ? bot_playing() : running_for(cities[city].owner));
 }
 
 /* ---- the actions ---- */
@@ -1846,7 +2086,7 @@ EXTERN_C int bot_play_turn(int civ)
         ;
     player_turn_active = 0;
     game.active_unit = -1;
-    if (state != BOT_RUNNING) {
+    if (!running_for(civ)) {
         plat_log("bot: the turn left to the human player\n");
         return 0;
     }

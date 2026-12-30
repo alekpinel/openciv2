@@ -2164,6 +2164,7 @@ uint __cdecl game_handle_game_over(void)
   uint quit;
   
   quit = 0;
+  bot_game_ending(game_over_reason);  /* (port) a table with bots (docs/BOTS.md) */
   switch(game_over_reason) {
   case 1:
   case 2:
@@ -2269,6 +2270,25 @@ static void play_loop_casualty_popup(Dialog *dialog2)
   }
 }
 
+/* Part of game_play_loop (0048b340): the windows play_loop_hide_views hid,
+   shown again. */
+static void play_loop_show_views(int *views_hidden)
+{
+  int view_index;
+
+  if (*views_hidden != 0) {
+    *views_hidden = 0;
+    ((SurfaceWindow *)((i8 *)&status_wnd.window))->SurfaceWindow::show();
+    ((SurfaceWindow *)((i8 *)&minimap_state.window))->SurfaceWindow::show();
+    for (view_index = 0; view_index < 8; view_index++) {
+      if (map_views_block.map_view_recs[view_index].open != 0) {
+        ((SurfaceWindow *)&map_views_block.map_view_recs[view_index])->SurfaceWindow::show()
+        ;
+      }
+    }
+  }
+}
+
 /* Part of game_play_loop (0048b340): the start of the turn of a human
    player: the password, in hotseat the turn popup and the cursor of the
    player, in play-by-email the game saved after the first player (then the
@@ -2278,7 +2298,6 @@ static int play_loop_human_turn_start(uptr civ,bool *pbem_saved,int *views_hidde
   char *name_str;
   iptr prev_human_civ;
   iptr city;
-  int view_index;
 
   bot_player((int)civ);  /* (port) the player a bot's messages are for (docs/BOTS.md) */
   game.player_civ = (byte)civ;
@@ -2291,6 +2310,9 @@ static int play_loop_human_turn_start(uptr civ,bool *pbem_saved,int *views_hidde
     name_str = civ_name_plural(civ);
     text_set_string_arg(1,name_str);
     if (!bot_playing()) {  /* (port) a bot has no seat to take (docs/BOTS.md) */
+      if (bot_at_table()) {
+        win_drain_input_msgs();  /* (port) clicks made during a bot's turn */
+      }
       popup_game_with_sprite(str_hotseatturn,(Sprite *)&popup_info_icon_sprite,0);
     }
     civ_view.saved_cursor_x[(*(i8 *)&human_civ)] = map_cursor.x[0];
@@ -2346,16 +2368,8 @@ static int play_loop_human_turn_start(uptr civ,bool *pbem_saved,int *views_hidde
   }
   status_draw_info(1);
   status_draw_civ_color(civ);
-  if (*views_hidden != 0) {
-    *views_hidden = 0;
-    ((SurfaceWindow *)((i8 *)&status_wnd.window))->SurfaceWindow::show();
-    ((SurfaceWindow *)((i8 *)&minimap_state.window))->SurfaceWindow::show();
-    for (view_index = 0; view_index < 8; view_index++) {
-      if (map_views_block.map_view_recs[view_index].open != 0) {
-        ((SurfaceWindow *)&map_views_block.map_view_recs[view_index])->SurfaceWindow::show()
-        ;
-      }
-    }
+  if (!bot_turn_hidden()) {  /* (port) a bot's map, with --hide-bots */
+    play_loop_show_views(views_hidden);
   }
   return 0;
 }
@@ -2377,12 +2391,54 @@ static void play_loop_hide_views(void)
   }
 }
 
+/* (port) The map centred on civ's first city, or with none its first unit. */
+static void play_loop_show_civ(int civ)
+{
+  int i;
+
+  for (i = 0; i < game.num_cities; i++) {
+    if ((cities[i].id != 0) && (cities[i].owner == civ)) {
+      mapview_center_if_moved(cities[i].x,cities[i].y);
+      return;
+    }
+  }
+  for (i = 0; i < game.num_units; i++) {
+    if ((units[i].id != 0) && (units[i].owner == civ)) {
+      mapview_center_if_moved(units[i].x,units[i].y);
+      return;
+    }
+  }
+}
+
+/* (port) A bot's turn, if one plays civ (docs/BOTS.md): 1 when it has. Its
+   map is shown, or (--hide-bots) the notice of a computer's turn. */
+static int play_loop_bot_turn(int civ)
+{
+  int played;
+
+  if (!bot_turn_hidden()) {
+    if (bot_playing() && (game.multiplayer == 1)) {
+      /* (the map on its first city or unit: a bot has moved no cursor) */
+      play_loop_show_civ(civ);
+      win_dispatch_all_paints();
+    }
+    return bot_play_turn(civ);
+  }
+  Dialog notice(0x4000);
+  notice.load_game_section((const char *)&str_hotseataiturn,0x2000008);
+  notice.show_modal(0);
+  win_dispatch_all_paints();
+  played = bot_play_turn(civ);
+  notice.close();
+  return played;
+}
+
 /* (port) The human players, for game_play_loop at a game over: the hot-seat
-   game goes on while one is left, but the bots' (docs/BOTS.md) only when a
+   game goes on while one is left, but one with bots (docs/BOTS.md) only when a
    player's civilization is destroyed; it ends at the first victory. */
 static int play_loop_humans_left(void)
 {
-  if (bot_playing() && (game_over_reason != 4)) {
+  if (bot_at_table() && (game_over_reason != 4)) {
     return 1;
   }
   return bits_count8((uint)game.human_players);
@@ -2522,13 +2578,19 @@ void __cdecl game_play_loop(void)
             game.human_players = game.human_players & (uint)(1 << ((byte)civ & 0x1f));
           }
           game_turn_start_popups();
-          if ((game.multiplayer == 1) && (civ_saved_cursor_x_block.mp_turn_time_limit_ms != 0)) {
-            mp_turn_timer_start(1);
-            game_player_move_loop();
-            mp_turn_timer_stop(1);
-          }
-          else if (!bot_play_turn((int)civ)) {  /* (port) or a bot's (docs/BOTS.md) */
-            game_player_move_loop();
+          if (!play_loop_bot_turn((int)civ)) {  /* (port) or a bot's (docs/BOTS.md) */
+            if (views_hidden != 0) {  /* (port) its program ended: the turn a person's */
+              play_loop_show_views(&views_hidden);
+              map_redraw_all_views((*(i8 *)&human_civ),1);
+            }
+            if ((game.multiplayer == 1) && (civ_saved_cursor_x_block.mp_turn_time_limit_ms != 0)) {
+              mp_turn_timer_start(1);
+              game_player_move_loop();
+              mp_turn_timer_stop(1);
+            }
+            else {
+              game_player_move_loop();
+            }
           }
           human_moved = true;
         }
@@ -2546,7 +2608,7 @@ void __cdecl game_play_loop(void)
         }
         if (game_over_reason != 0) {
           human_count = play_loop_humans_left();
-          bot_lost = bot_playing() && (game_over_reason == 4);
+          bot_lost = bot_at_table() && (game_over_reason == 4);
           quit = game_handle_game_over();
           if ((game.multiplayer == 1) &&
              ((~(1 << ((byte)(*(i8 *)&human_civ) & 0x1f)) & (uint)game.human_players) != 0)) {

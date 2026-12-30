@@ -134,6 +134,10 @@ EXTRAS_C int start_dialog(struct Dialog *d, char *out_text);
    if one is wanted: bot_wanted) */
 EXTRAS_C int start_setup(void);
 EXTRAS_C int bot_wanted(void);
+/* 1 if a person is among the players asked for (CIV2_PLAYER1 ...: "human");
+   bot_new_game: the main menu, the last game's programs ended */
+EXTRAS_C int bot_person_wanted(void);
+EXTRAS_C void bot_new_game(void);
 /* the text section a dialog is loaded from (a bot's question's "section") */
 EXTRAS_C void bot_note_dialog(const struct Dialog *d, const char *file, const char *section);
 /* the victory screen's text, for a bot (1: sent; no click awaited) */
@@ -143,11 +147,17 @@ EXTRAS_C int bot_game_over(int civ, int reason);
 /* A hot-seat game's bots.  bot_player: the player whose turn begins, -1
    between two players' (game_play_loop); bot_note_seat: the set-up's player
    choosing its tribe, and the civilization chosen (-1 not yet;
-   setup_choose_tribe); bot_destroyed: a civilization destroyed
+   setup_choose_tribe; seat -1: none, the game's own questions); bot_destroyed: a civilization destroyed
    (civ_check_destroyed), a player's no longer one */
 EXTRAS_C void bot_player(int civ);
 EXTRAS_C void bot_note_seat(int seat, int civ);
 EXTRAS_C void bot_destroyed(int civ);
+/* bot_at_table: 1 if a bot has part in the hot-seat game; bot_turn_hidden: 1
+   in a bot's turn whose map a person is not to see (CIV2_HIDE_BOTS);
+   bot_game_ending: before the screens of a game over */
+EXTRAS_C int bot_at_table(void);
+EXTRAS_C int bot_turn_hidden(void);
+EXTRAS_C void bot_game_ending(int reason);
 /* An AI fix (B43 to B50) for the decisions of civ: bugfix_state(n), and in a
    test (CIV2_TEST_AI_FIX_CIVS=mask of civs) only for those civs, so that the
    fixed and the unfixed AIs play in the same game (docs/DEVELOPMENT.md) */

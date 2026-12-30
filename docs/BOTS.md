@@ -211,6 +211,9 @@ the bot then plays. With one, no menu is shown:
 
 * `--hotseat`: Multiplayer Game, Begin a New Hot Seat Game, with its set-up's questions as `--new`'s
   (A hot-seat game, below).
+* `--player=WHO`, once for each player of a hot-seat game, in order: `human`, or a bot's command
+  (Several bots, and people, below). The same as `CIV2_PLAYER1=WHO`, `CIV2_PLAYER2=WHO` ... in the environment.
+* `--hide-bots` (`CIV2_HIDE_BOTS=1`): the bots' turns are not shown to the people at the table.
 
 Otherwise each question until the game has begun takes its default answer, as Enter would. If the game
 does not start (no such file), the main menu is shown. The same as `CIV2_START=load:FILE`,
@@ -242,7 +245,7 @@ Several games played at once share one copy of the original that way, each in a 
 
 The command runs under the system's shell (`/bin/sh -c`, or `cmd.exe /c` on Windows). The bot's
 standard error is the game's. The bot plays the player's civilization in a single-player game and
-every player's in a hot-seat game (below); the browser version and network games have none. If the bot's program ends, its turns are left to
+every player's in a hot-seat game, unless each is given its own (below); the browser version and network games have none. If the bot's program ends, its turns are left to
 you.
 
 ## Messages from the game
@@ -430,12 +433,53 @@ The bot is not told.
 
 ## A hot-seat game
 
-With `CIV2_START=hotseat` (`--hotseat`) the bot's program plays every human player, each in its turn,
+### Several bots, and people
+
+Each player can be a person or a bot of its own, not the same one:
+
+```sh
+build/OpenCiv2 --hotseat --player=human \
+    --player="python3 tools/bots/conqueror.py" --player="python3 tools/bots/example.py"
+```
+
+or `CIV2_PLAYER1=human CIV2_PLAYER2="python3 ..." CIV2_PLAYER3="python3 ..."` in the environment, up to
+seven, in the order of the set-up's players. Then:
+
+* The game has as many players as were given (it asks only if the civilizations chosen are too few).
+  With `CIV2_BOT` as well, its one program plays the players not given, and the number is asked;
+  without it they are people.
+* Each bot is a program of its own, told only of its own player: its `hello`, its turns, its
+  questions, its `game_over`. One written for a single-player game plays without changes.
+  The same command twice is two programs.
+* In the set-up each chooses its own gender, tribe and name. The game's own questions (the world's
+  size, the difficulty, the rivals ...) are a person's, on the screen, if there is one, else the
+  first player's bot's.
+* A person plays as in any hot-seat game. A bot's turn is seen on the screen, its map and its
+  moves, so a person sees what that bot knows; with `--hide-bots`, to play against them, only the
+  notice of a computer's turn. What everyone at the table sees between two turns comes to the screen and to
+  every bot. A turn's time limit is for the people; the bots have none.
+* A person whose civilization is destroyed, or who retires, is shown their score, and the bots play on.
+  A victory, or the retirement year, ends the game for all, people too.
+* If a bot's program ends, its player is a person's from then on.
+* When the game is over the main menu is shown if a person was asked for; with bots only the program ends.
+* Without `--hotseat` the main menu is shown: Multiplayer Game, Hot Seat starts a game with these
+  players (the set-up then all on the screen), or loads one saved. A saved game does not keep the
+  places: on loading, the players are taken in the order of their civilizations' numbers (the order
+  they play in), which may not be the set-up's. The log (`CIV2_HOOK_LOG`) says which is which
+  (`bot: civilization 4 is player 2`).
+* Two bots with `CIV2BOT_RECORD` in the environment would write to the same file: set it in each
+  one's command (`CIV2BOT_RECORD=a.jsonl python3 ...`; on Windows `set CIV2BOT_RECORD=a.jsonl&& python ...`).
+
+A single-player game's bot can be given as `CIV2_PLAYER1` too.
+
+### One program for every player
+
+With `CIV2_START=hotseat` (`--hotseat`) and `CIV2_BOT` the bot's program plays every human player, each in its turn,
 over the same standard input and output; the civilizations left over are the computer's. After
 `barbarians` and `rules` the set-up asks for the number of `players`, then for the `gender`, `tribe`
 and `leader_name` of each, with the player's `seat` (from 0). Two tribes of the same colour cannot
-play together: the second one is `disabled`. Leave the turn's time limit (section `GAMETIMER`) at none, its
-default: with one the turns are not the bot's. Each player's `hello` has its `civ` and its `seat`; from then on every
+play together: the second one is `disabled`. The turn's time limit (section `GAMETIMER`) does not
+bind the bot. Each player's `hello` has its `civ` and its `seat`; from then on every
 message has its `player`, and what one player may know is never in another's messages. The turns go
 by the civilization's number, not by seat.
 
@@ -470,7 +514,9 @@ its civilizations, with `CIV2_START=scenario:`, and checks the result each is to
 
 `make test-hotseat` has one bot (`tests/hotseat_bot.py`) play three players of a hot-seat game to its
 end and check what each is told, the session against the schema, then the same game with the game's
-files read from `CIV2_GAME_FILES`; `tests/bot_hotseat_test.cpp` (`make test`) who is told of a game
+files read from `CIV2_GAME_FILES`; `make test-players` has a program for each player
+(`tests/players_bot.py`, `example.py`), then two and a person whose keys are a script's
+(`tests/players_person.txt`), and checks that each is told only of its own player; `tests/bot_hotseat_test.cpp` (`make test`) who is told of a game
 over, and with which reason.
 
 A caravan's or a diplomat's choices on entering a city are the game's questions, as for a
